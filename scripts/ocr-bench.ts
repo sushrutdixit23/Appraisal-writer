@@ -4,6 +4,8 @@
 //   npm run ocr:bench                      all profiles, all variants, 2 pages each
 //   npm run ocr:bench -- --pages 1 --profiles clean,grey,noisy --variants baseline,upscale2
 //   npm run ocr:bench -- --dump out        also writes each page image and the text the engine returned
+//   npm run ocr:bench -- --variants baseline,auto,remote
+//                                          also scores the remote engine (SENTINEL_OCR_URL, SENTINEL_OCR_MODEL, SENTINEL_OCR_KEY) on the very same pages
 //
 // Synthetic pages are a floor, not a promise: score real scanned pages the same way (their figures typed in) before saying anything about them.
 
@@ -13,6 +15,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import { exactRate, formatIndian, scoreOcr, syntheticRows, type OcrScore, type TruthRow } from "../app/sentinel/lib/evaluation/ocrBench";
 import { rng } from "../app/sentinel/lib/evaluation/reviewSample";
 import { ocrImagesDetailed, type OcrOptions } from "../app/sentinel/lib/ocr";
+import { ocrRemote, remoteConfigFromEnv } from "../app/sentinel/lib/ocrRemote";
 
 const argv = process.argv.slice(2);
 const flag = (n: string, d?: string) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -84,19 +87,21 @@ async function main() {
   const want = (flag("profiles") ?? PROFILES.map((p) => p.id).join(",")).split(",");
   const variants = (flag("variants") ?? Object.keys(VARIANTS).join(",")).split(",");
   const dump = flag("dump");
+  const remote = remoteConfigFromEnv();
+  if (variants.includes("remote") && !remote) { console.error("The remote variant needs SENTINEL_OCR_URL (and usually SENTINEL_OCR_MODEL) in the environment."); process.exit(1); }
   if (dump) fs.mkdirSync(dump, { recursive: true });
   const totals: Record<string, OcrScore & { n: number }> = {};
   const table: string[] = [];
   for (const prof of PROFILES.filter((p) => want.includes(p.id))) {
     for (const v of variants) {
       const opts = VARIANTS[v];
-      if (!opts) { console.error(`Unknown variant ${v}`); process.exit(1); }
+      if (!opts && v !== "remote") { console.error(`Unknown variant ${v}`); process.exit(1); }
       const picked: Record<string, number> = {};
       const agg: OcrScore = { rows: 0, figures: 0, exact: 0, misread: 0, missing: 0, rowsExact: 0, errors: [] };
       for (let k = 0; k < pages; k++) {
         const rows = syntheticRows(100 + k);
         const png = render(rows, prof, 100 + k);
-        const [page] = await ocrImagesDetailed([{ num: 1, png }], opts);
+        const [page] = v === "remote" ? await ocrRemote([{ num: 1, png }], remote!) : await ocrImagesDetailed([{ num: 1, png }], opts);
         picked[page.variant] = (picked[page.variant] ?? 0) + 1;
         if (dump) { fs.writeFileSync(path.join(dump, `${prof.id}-${k}.png`), png); fs.writeFileSync(path.join(dump, `${prof.id}-${k}-${v}.txt`), page.text); }
         const s = scoreOcr(rows, page.text);

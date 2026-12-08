@@ -42,3 +42,5 @@ scores every figure as exact, **misread** (the dangerous kind) or missing. 6 deg
 These are pages made here with one font family at a time. They are a floor on how an engine does on a real scan, not a promise: real annual reports have
 stamps, show-through, ruled lines and typefaces this does not imitate. The 24 remaining misreads are all in the two hardest degradations. Run the same score
 on real scanned pages, with their figures typed in, before saying anything about accuracy on them. Until then: check every OCR figure against the page.
+
+To score a stronger engine on the same pages, see `docs/ocr-remote-test.md` (`npm run ocr:bench -- --variants baseline,auto,remote`).
