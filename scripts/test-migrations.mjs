@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { buildBundle, migrationFiles } from "./bundle-migrations.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations") + path.sep;
 
@@ -307,6 +308,27 @@ assert.equal((await db.query(`select annual_report_notes from sentinel_statement
 console.log("ok  annual-report notes migration");
 }
 
+async function bundleMigration() {
+// The one-paste bundle (npm run migrations:bundle) must run on a database that already has the base tables, and run twice without error.
+const db = new PGlite();
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid, is_public_reference boolean default false);
+  create table sentinel_statements (id uuid primary key default gen_random_uuid(), workspace_id uuid, period_label text, basis text, revenue_from_operations numeric, profit_after_tax numeric, updated_at timestamptz default now());
+  create table sentinel_investigations (id uuid primary key default gen_random_uuid(), workspace_id uuid, period_label text);
+`);
+const sql = buildBundle({});
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const made = (await db.query(`select count(*)::int as n from information_schema.tables where table_name like 'sentinel_%'`)).rows[0].n;
+assert.ok(made >= 12, `expected the migrations to add tables, found ${made} in all`);
+assert.ok(!sql.includes("PROPOSED, NOT APPLIED"), "the RLS proposal must not be in the default bundle");
+assert.equal(migrationFiles({ withRls: true }).length, migrationFiles({}).length + 1);
+console.log("ok  one-paste bundle runs twice");
+}
+
 await auditMigration();
 await otherMigrations();
 await filingsAndDiscussionMigration();
@@ -316,3 +338,4 @@ await annualChecksMigration();
 await covenantsMigration();
 await annualNotesMigration();
 await holdingsMigration();
+await bundleMigration();

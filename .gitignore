@@ -42,3 +42,6 @@ next-env.d.ts
 
 *.bak
 build-log.txt
+
+# built on demand by npm run migrations:bundle
+/supabase/sentinel-migrations.bundle.sql

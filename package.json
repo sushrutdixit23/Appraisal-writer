@@ -17,7 +17,8 @@
     "score:confidence": "node scripts/score-confidence.mjs",
     "seed:reference": "node scripts/seed-reference-universe.mjs",
     "tally:agent": "node scripts/tally-agent.mjs",
-    "test:migrations": "node scripts/test-migrations.mjs"
+    "test:migrations": "node scripts/test-migrations.mjs",
+    "migrations:bundle": "node scripts/bundle-migrations.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",

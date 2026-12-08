@@ -68,7 +68,8 @@ Charts are in `lib/viz`: colours and sizes come from `tokens.ts`, never green ag
 | `npm run dev` | the real app; needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `ANTHROPIC_API_KEY` in `.env.local` |
 | `npm run lint` | Sentinel code only (`lint:all` also covers the older Engage pages, which have findings) |
 | `npm run test:sentinel` | unit and route tests; `-- --test-name-pattern="text"` runs a subset |
-| `npm run test:migrations` | every migration in an embedded Postgres |
+| `npm run test:migrations` | every migration in an embedded Postgres, then the one-paste bundle twice |
+| `npm run migrations:bundle` | one SQL file of all migrations, in order, to paste into the Supabase SQL editor |
 | browser checks | start the fake backend and a dev server, then run `tests/sentinel/e2e/browser.cjs` (steps are in its header). Start from a clean fake backend each time: a second run against the same one fails |
 | `npm run score:*`, `ocr:bench`, `review:sample` | the measurement tools behind `docs/scorecard` and `docs/ocr.md` |
 
@@ -76,7 +77,7 @@ CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, the unit tests, the 
 
 ## Known gaps
 
-- Migrations are applied by hand in the Supabase SQL editor; there is no migration runner in the deploy.
+- Migrations are applied by hand in the Supabase SQL editor; there is no migration runner in the deploy. `npm run migrations:bundle` joins them into one file to paste (the proposed row-level-security file is left out unless you pass `--with-rls`); the migration tests run that bundle twice in an embedded Postgres. The base tables (`sentinel_workspaces`, `sentinel_statements`, `sentinel_investigations`, `sentinel_recommendations`, `sentinel_review_cycles`) are not defined in this repository.
 - The BSE fetch, the RBI wording and a real OCR model have not been run against the live services.
 - Statement figures were measured on two reports the fixes were built on; the notes readers have had no outside review (`docs/scorecard/REVIEWER-GUIDE.md`).
 - Sentinel shares a Next.js app, a Supabase project and a sign-in with an older product ("Engage") in `app/`; those pages are not part of Sentinel.
