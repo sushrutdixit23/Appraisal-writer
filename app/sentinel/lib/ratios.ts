@@ -106,6 +106,45 @@ export function effectiveTaxRate(s: Stmt): number | null {
   return div(s.tax_expense, s.profit_before_tax);
 }
 
+/** (Current assets less inventory) over current liabilities: the short-term cushion without stock, which may be slow to sell. */
+export function quickRatio(s: Stmt): number | null {
+  if (s.current_assets == null || s.inventory == null) return null;
+  return div(s.current_assets - s.inventory, s.current_liabilities);
+}
+
+/** Cash and equivalents over current liabilities: the strictest short-term test. */
+export function cashRatio(s: Stmt): number | null {
+  return div(s.cash_and_equivalents, s.current_liabilities);
+}
+
+/** EBIT over revenue from operations. EBIT is as reported (other income and exceptional items stay in), so this is a margin on the statement, not an adjusted one. */
+export function ebitMargin(s: Stmt): number | null {
+  return div(ebit(s), s.revenue_from_operations);
+}
+
+/** (Revenue less cost of goods sold) over revenue. Only where the filing prints a cost-of-goods line: a function-of-expense statement has none, and no proxy is used. */
+export function grossMargin(s: Stmt): number | null {
+  if (s.cost_of_goods_sold == null) return null;
+  return div(s.revenue_from_operations - s.cost_of_goods_sold, s.revenue_from_operations);
+}
+
+/** (Debt less cash) over equity. Negative when cash exceeds debt; a non-positive equity has no ratio. */
+export function netDebtToEquity(s: Stmt): number | null {
+  if (s.total_debt == null || s.cash_and_equivalents == null) return null;
+  return div(s.total_debt - s.cash_and_equivalents, s.total_equity);
+}
+
+/** Debt over total assets: how much of the asset base is funded by borrowing. */
+export function debtToAssets(s: Stmt): number | null {
+  return div(s.total_debt, s.total_assets);
+}
+
+/** Current assets less current liabilities over revenue: how much working capital each rupee of sales ties up. Full years only (a quarter's sales are a quarter's). Negative is real: suppliers fund the business. */
+export function workingCapitalToRevenue(s: Stmt): number | null {
+  if (!isYear(s) || s.current_assets == null || s.current_liabilities == null) return null;
+  return div(s.current_assets - s.current_liabilities, s.revenue_from_operations);
+}
+
 /** Revenue over average total assets: how much sales each rupee of assets supports. Full years only. */
 export function assetTurnover(s: Stmt, prior: Stmt | null): number | null {
   if (!isYear(s)) return null;
