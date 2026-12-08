@@ -8,8 +8,8 @@ import { buildTidyFacts, buildTidyFindings, FACT_COLUMNS, FINDING_COLUMNS, toCsv
 
 export const runtime = "nodejs";
 
-type Format = "xlsx" | "csv" | "sql";
-const FORMATS: Format[] = ["xlsx", "csv", "sql"];
+type Format = "xlsx" | "csv" | "sql" | "json";
+const FORMATS: Format[] = ["xlsx", "csv", "sql", "json"];
 
 export async function POST(req: Request) {
   // loadExportContext reads the JSON body itself, so the format is read from the query string, not the body.
@@ -30,6 +30,20 @@ export async function POST(req: Request) {
     if (wanted === "csv") {
       const text = which === "findings" ? toCsv(findings, FINDING_COLUMNS) : toCsv(facts, FACT_COLUMNS);
       return new NextResponse("﻿" + text, { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${base}_${which}.csv"` } });
+    }
+    if (wanted === "json") {
+      // For programs rather than people: the same rows as the CSV and the workbook, with a version number and the column names, so a script or an agent can
+      // read them without guessing. Findings keep their page and printed words; a finding is a reason to read the page, not a conclusion.
+      const body = {
+        schema_version: 1,
+        company: workspace.company_name,
+        unit: unitLabel,
+        note: "A blank value (null) means the filing did not give it or the ratio could not be worked out; it is never zero. A finding is a reason to read the page it names, not a conclusion about the company.",
+        columns: { facts: FACT_COLUMNS, findings: FINDING_COLUMNS },
+        facts,
+        findings,
+      };
+      return new NextResponse(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${base}_sentinel.json"` } });
     }
     if (wanted === "sql") {
       return new NextResponse(toSql(facts, findings), { status: 200, headers: { "Content-Type": "application/sql; charset=utf-8", "Content-Disposition": `attachment; filename="${base}_sentinel.sql"` } });

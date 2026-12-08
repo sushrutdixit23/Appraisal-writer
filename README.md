@@ -304,6 +304,7 @@ npm install
 npm run dev                  # http://localhost:3000/sentinel/projects
 npm run demo                 # no Supabase, no sign-in: fictional data, open http://localhost:3100/demo-signin
 npm run ocr:bench            # score OCR variants on pages with known figures (see docs/ocr.md)
+# a company's figures, ratios and findings as JSON, CSV, SQL or Excel: see docs/data-api.md
 # recording and posting: docs/recording-plan.md
 
 npm run test:sentinel        # unit and route tests against a fake Supabase and fake model

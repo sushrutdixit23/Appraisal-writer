@@ -129,6 +129,22 @@ test("route: CSV and SQL downloads", async () => {
   assert.ok(!sql.includes("Bravo"));
 });
 
+test("route: JSON gives the same rows with a version and the column names, and nothing of another company", async () => {
+  const res = await dataExport(post("?format=json", { workspace_id: wsA }));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /application\/json/);
+  const body = await res.json();
+  assert.equal(body.schema_version, 1);
+  assert.equal(body.company, "Alpha Ltd");
+  assert.deepEqual(body.columns.facts, [...FACT_COLUMNS]);
+  assert.deepEqual(body.columns.findings, [...FINDING_COLUMNS]);
+  const rev = body.facts.find((f: { item_key: string; period_label: string }) => f.item_key === "revenue_from_operations" && f.period_label === "FY26");
+  assert.equal(rev.value, 1200);
+  assert.ok(body.findings.some((f: { title: string; detail: string }) => /8\.5% of trade receivables/.test(f.title + " " + f.detail)));
+  assert.ok(!JSON.stringify(body).includes("Bravo"));
+  assert.equal((await dataExport(post("?format=json", { workspace_id: wsB }))).status, 404);
+});
+
 // ---- Cross-check sheet ----------------------------------------------------------------------------------------------
 import { buildDataWorkbook, CROSS_CHECKS } from "../../app/sentinel/lib/excel/data-export";
 
