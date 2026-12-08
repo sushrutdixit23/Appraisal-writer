@@ -91,14 +91,16 @@ export function parseLedgerCollection(xml: string): TallyReading {
     return { out, skipped };
   };
 
-  let { out: ledgers, skipped } = parsed(true);
+  const first = parsed(true);
+  const skipped = first.skipped;
+  let ledgers = first.out;
   // Under Tally's own convention a debit-nature group (debtors, bank, expenses) nets to debit. If every sign says the
   // opposite, the reply used the other convention: flip, and say so.
   const net = (rows: TallyLedger[], re: RegExp) => rows.filter((l) => re.test(l.group)).reduce((n, l) => n + l.debit - l.credit, 0);
   const debitGroupsNet = net(ledgers, DEBIT_NATURE);
   const creditGroupsNet = net(ledgers, CREDIT_NATURE);
   if (debitGroupsNet < 0 && creditGroupsNet > 0) {
-    ({ out: ledgers } = parsed(false));
+    ledgers = parsed(false).out;
     notes.push("This Tally reply showed debits as positive numbers (the opposite of Tally's usual XML); the groups confirmed it, so the balances were read that way.");
   }
   if (skipped) notes.push(`${skipped} ledger${skipped > 1 ? "s" : ""} had no name and ${skipped > 1 ? "were" : "was"} skipped.`);

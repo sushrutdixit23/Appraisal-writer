@@ -40,7 +40,7 @@ export default function PortfolioPage() {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     const r = await fetch(`/api/sentinel/holdings${query}`, { method, headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, any> };
+    return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
   }, []);
 
   const loadHoldings = useCallback(async () => {

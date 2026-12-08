@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
 // yet? still in Draft?) - not the full Review Checklist from the
 // roadmap (Phase 3), which needs task-level tracking this doesn't have.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
@@ -131,9 +132,9 @@ export default function ReviewOverviewPage() {
     return (
       <div>
         <p style={{ color: T.ink }}>{error ?? "This review cycle could not be found."}</p>
-        <a href="/sentinel/reviews" style={{ color: T.accent, fontSize: "0.85rem" }}>
+        <Link href="/sentinel/reviews" style={{ color: T.accent, fontSize: "0.85rem" }}>
           {"\u2190 Back to Review Cycles"}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -159,9 +160,9 @@ export default function ReviewOverviewPage() {
 
   return (
     <div>
-      <a href="/sentinel/reviews" style={{ color: T.inkSoft, fontSize: "0.78rem" }}>
+      <Link href="/sentinel/reviews" style={{ color: T.inkSoft, fontSize: "0.78rem" }}>
         {"\u2190 All reviews"}
-      </a>
+      </Link>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: "0.6rem" }}>
         <div>

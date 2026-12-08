@@ -37,7 +37,7 @@ async function session(browser, token, userId, email) {
     access_token: token, token_type: "bearer", expires_in: 31536000, expires_at: now + 31536000, refresh_token: "r-" + token,
     user: { id: userId, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" },
   };
-  await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch (e) {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
+  await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
   const page = await ctx.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(String(e)));
@@ -699,7 +699,7 @@ async function ready(page, url, waitFor) {
     const quiet = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
     const now = Math.floor(Date.now() / 1000);
     const payload = { access_token: "tok-a", token_type: "bearer", expires_in: 31536000, expires_at: now + 31536000, refresh_token: "r-tok-a", user: { id: IDS.A, aud: "authenticated", role: "authenticated", email: "a@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" } };
-    await quiet.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
+    await quiet.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
     const q = await quiet.newPage();
     await q.goto(BASE + "/sentinel/kpi?workspace=" + IDS.alpha, { waitUntil: "domcontentloaded" });
     await q.waitForSelector('figure[aria-label="Revenue by year"] svg path[fill^="url(#"]', { timeout: 60000 });
@@ -870,7 +870,7 @@ async function ready(page, url, waitFor) {
       await a.getByRole("button", { name: "Hide sidebar" }).waitFor();
     } finally {
       // Whatever happened above, leave the sidebar open for every check after this one.
-      await a.evaluate(() => { try { localStorage.setItem("sentinel-sidebar-collapsed", "0"); } catch (e) {} });
+      await a.evaluate(() => { try { localStorage.setItem("sentinel-sidebar-collapsed", "0"); } catch {} });
       await a.reload();
       await a.waitForSelector("#sentinel-sidebar");
     }

@@ -18,7 +18,6 @@ import {
   type BoardDeckFinding,
 } from "../../../../sentinel/lib/pptx/board-deck";
 import type { DisplayFormat } from "../../../../sentinel/lib/displayUnitCore";
-import type { FinancialStatement, Investigation, Workspace } from "../../../../sentinel/lib/types";
 
 export const runtime = "nodejs";
 

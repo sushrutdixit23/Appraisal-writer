@@ -85,9 +85,9 @@ export function planImport(files: ImportFile[], workspace: Workspace, existing: 
         periodNotes.push(note);
       }
 
-      let type: PeriodType | null = p.period_type;
+      const type: PeriodType | null = p.period_type;
       let label = p.period_label;
-      let end = p.period_end_date;
+      const end = p.period_end_date;
       // A year column with an end date but no printed label is named the way the rest of Sentinel names years.
       // A column whose type is unknown is never guessed to be a year.
       if (end && type === "FY" && !label) label = periodForEndDate(end, "year", workspace.fiscal_year_start_month).period_label;

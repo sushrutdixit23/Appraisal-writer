@@ -24,7 +24,7 @@ import {
   type MisPackStatementRow,
   type MisPackInvestigation,
 } from "../../../../sentinel/lib/pdf/mis-pack";
-import type { FinancialStatement, Investigation, Workspace } from "../../../../sentinel/lib/types";
+import type { FinancialStatement } from "../../../../sentinel/lib/types";
 
 export const runtime = "nodejs";
 

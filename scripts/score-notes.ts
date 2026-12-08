@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PDFParse } from "pdf-parse";
 import { autofillFromPdfPages } from "../app/sentinel/lib/autofill/pdf";
-import { ageingFindings, readReceivablesAgeing, summariseTable } from "../app/sentinel/lib/autofill/notes/ageing";
+import { readReceivablesAgeing, summariseTable } from "../app/sentinel/lib/autofill/notes/ageing";
 import { readCaro } from "../app/sentinel/lib/autofill/notes/caro";
 import { readContingentLiabilities } from "../app/sentinel/lib/autofill/notes/contingent";
 import { readAnnualNotes, NOTE_KINDS, NOTE_LABEL } from "../app/sentinel/lib/autofill/notes";

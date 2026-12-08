@@ -17,7 +17,6 @@ export type Cleaned = { ok: true; text: string } | { ok: false; error: string };
  * person is not left believing a half sentence was posted). */
 export function readComment(v: unknown): Cleaned {
   if (typeof v !== "string") return { ok: false, error: "Write a comment." };
-  // eslint-disable-next-line no-control-regex
   const text = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
   if (!text) return { ok: false, error: "Write a comment." };
   if (text.length > MAX_COMMENT_CHARS) return { ok: false, error: `Comments are limited to ${MAX_COMMENT_CHARS} characters; this one is ${text.length}.` };
@@ -27,7 +26,6 @@ export function readComment(v: unknown): Cleaned {
 /** A reviewer's name as they typed it; defaults to "Reviewer" so an anonymous link still produces a readable thread. */
 export function readLabel(v: unknown): string {
   if (typeof v !== "string") return "Reviewer";
-  // eslint-disable-next-line no-control-regex
   const t = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_CHARS);
   return t || "Reviewer";
 }

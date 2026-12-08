@@ -29,7 +29,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { sortWorkspaces } from "../lib/access";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
-import { LIFECYCLE, lifecycleLabel, nextStatus, PERIOD_TYPES, periodTypeLabel } from "../lib/reviewCycle";
+import { lifecycleLabel, nextStatus, PERIOD_TYPES, periodTypeLabel } from "../lib/reviewCycle";
 import { SERIF, T } from "../lib/theme";
 import type { ReviewCycle, ReviewCyclePeriodType, ReviewCycleStatus, Workspace } from "../lib/types";
 
@@ -82,11 +82,6 @@ const btnPrimary: React.CSSProperties = {
   background: T.accent,
   color: T.background,
   cursor: "pointer",
-};
-const btnGhost: React.CSSProperties = {
-  ...btnPrimary,
-  background: "transparent",
-  color: T.ink,
 };
 const linkBtn: React.CSSProperties = {
   fontSize: "0.78rem",

@@ -64,7 +64,7 @@ export function LineChart({
   ariaLabel,
   caption,
   unitHeader = "",
-  area = false,
+  area: _area = false,
 }: {
   xLabels: string[];
   /** ISO period-end dates, one per label: lets the chart state a compound annual growth rate. */

@@ -3,6 +3,7 @@
 // Sentinel shell - the project switcher in the top bar: the company you are in, and a searchable list of the
 // rest. Choosing one moves every page with you (the choice is shared; see useSelectedWorkspace).
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { workspaceOptionLabel } from "../access";
@@ -96,7 +97,7 @@ export function ProjectSwitcher({ currentId }: { currentId: string }) {
             ))}
           </ul>
           <div style={{ borderTop: `1px solid ${T.rule}`, display: "flex", justifyContent: "space-between", padding: "0.5rem 0.8rem", fontSize: "0.8rem" }}>
-            <a href="/sentinel/projects" style={{ color: T.ink }}>All projects</a>
+            <Link href="/sentinel/projects" style={{ color: T.ink }}>All projects</Link>
             <a href="/sentinel/new-project" style={{ color: T.accent, fontWeight: 600 }}>+ New project</a>
           </div>
         </div>

@@ -235,7 +235,6 @@ export default function FinancialStatementsPage() {
   // column happens to sit next to it, which could be a missing year or the other basis.
   const latestPeriod = periods[periods.length - 1] ?? null;
   const priorPeriod = latestPeriod ? findPriorYear(latestPeriod, statements) : null;
-  const showYoy = !commonSize && latestPeriod != null && priorPeriod != null;
   const sectorWorkspaces = workspaces.filter((w) => w.sector === workspace.sector);
   const peerRows = buildPeerTable(sectorWorkspaces, statements, subjectId, "FY");
   const showPeerCol = !commonSize && peerRows.length > 1;

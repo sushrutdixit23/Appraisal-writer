@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 // Deleting a company removes its dependent rows child-first and stops at the first failure with a message
 // naming the step - it does not carry on and leave the company half deleted.
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -475,7 +476,7 @@ export default function AddPeriodPage() {
             </Field>
             {reviewCycles.length === 0 && (
               <p style={{ fontSize: "0.75rem", color: T.inkSoft, marginTop: "0.4rem" }}>
-                No review cycles started for this company yet. <a href="/sentinel/reviews" style={{ color: T.accent }}>Start one</a>.
+                No review cycles started for this company yet. <Link href="/sentinel/reviews" style={{ color: T.accent }}>Start one</Link>.
               </p>
             )}
           </div>

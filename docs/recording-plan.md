@@ -18,7 +18,7 @@ Written after a full test on 2026-12-08. Nothing here is a claim about accuracy 
 
 Not tested, and why:
 
-- **Lint.** `npm run lint` fails before it starts: `eslint.config.mjs` cannot find `eslint-config-next/core-web-vitals` (the config predates this work). The build ignores lint. It is a one-line fix to be done separately.
+- **Lint.** Was broken (the config could not load `eslint-config-next`); fixed on 2026-12-08. `npm run lint` now covers Sentinel's code and is clean (0 errors, 0 warnings) and runs in CI. `npm run lint:all` also covers the older Engage pages, which still have about 110 findings (mostly unescaped quotes and `any`); they are outside Sentinel and untouched.
 - **Extraction on real annual reports in this session.** The PDFs are not in the build environment. The committed scorecard (`docs/scorecard/run-2026-11-14`) stands as the last measurement; it was not a held-out test.
 - **Anything against your real Supabase, the BSE fetch, the RBI wording, or a real OCR model.** Not reachable from here.
 - **The sign-in.** The Supabase project must be restored and `http://localhost:3000/**` added to its redirect URLs (see the earlier answer).
