@@ -55,6 +55,15 @@ const GLOBAL_CSS = `
   .sn-aside-inner { transition: opacity 150ms ease; }
   .sn-toggle:hover { background: ${T.accentSoft}; }
   @media (prefers-reduced-motion: reduce) { .sn-nav a, .sn-aside, .sn-aside-inner { transition: none; } }
+  /* Phone width. The pages are laid out with inline styles for a wide screen, so the narrow-screen rules below match on those styles: rows of
+     controls wrap instead of running off the right edge, wide stat grids fold to two columns, and the page margins shrink. Tables keep
+     their own sideways scroll. */
+  @media (max-width: 640px) {
+    #sentinel-main { padding: 1.25rem 1rem !important; }
+    #sentinel-main div[style*="display: flex"] { flex-wrap: wrap; }
+    #sentinel-main [style*="repeat(5, 1fr)"], #sentinel-main [style*="repeat(4, 1fr)"], #sentinel-main [style*="repeat(3, 1fr)"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #sentinel-main button, #sentinel-main select { max-width: 100%; }
+  }
 `;
 
 const SIDEBAR_KEY = "sentinel-sidebar-collapsed";
@@ -155,7 +164,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}
       {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
-        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.74rem", letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
+        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.74rem", letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
           Illustrative demo data: a fictional company, not a real filing
         </div>
       )}
