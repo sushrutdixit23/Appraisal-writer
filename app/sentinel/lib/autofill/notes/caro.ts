@@ -9,7 +9,7 @@
 // never as clear. Every result carries its clause, its page and the auditor's own words.
 //
 // It does not read the tables inside a clause (the disputed statutory dues schedule, the list of loans granted), judge whether an adverse answer is material,
-// or assess the clauses that are rarely adverse (valuation of PPE, benami property, struck-off companies). Clause (ix) holds six questions; (a) and (b) are read as the
+// or assess the clauses that are rarely adverse (valuation of PPE, benami property, struck-off companies). Clause (iii) holds six questions and is read the same way as (ix): (b) to (f) on their own, as ids "iii.b" to "iii.f", raised only when recognised. Clause (ix) holds six questions; (a) and (b) are read as the
 // clause, and (c) to (f) - term loans diverted, short-term funds used long-term, funds taken for subsidiaries, loans against pledged group shares - are read on their own
 // (ids "ix.c" to "ix.f") and only raised when the wording is recognised, because a "not defaulted" in (a) says nothing about (d). The wordings follow ICAI's Guidance Note
 // on CARO 2020 (June 2020 edition) and its illustrative reports.
@@ -116,6 +116,36 @@ const RULES: Rule[] = [
     id: "i", title: "Title deeds of immovable property", severity: "medium",
     clear: [/title deeds[^.]{0,450}(?:are|is) held in the name of the (?:Company|Group)(?![^.]{0,200}\bexcept\b)/i, /not applicable|no immovable propert/i],
     adverse: [{ re: /(?:except for|other than)[^.]{0,260}not held in the name of the (?:Company|Group)/i, direct: true }, { re: /title deeds[^.]{0,200}not held in the name/i, direct: true }],
+  },
+  {
+    // Clause 3(iii)(b): are the investments, guarantees, security and loan terms prejudicial to the company's interest. ICAI's unfavourable example: "...are prejudicial to the company's interest on account of ...". Every clean form says "not prejudicial".
+    id: "iii.b", clause: "iii", soft: true, title: "Terms of loans, guarantees or investments prejudicial to the company", severity: "high",
+    clear: [/not prejudicial to the (?:interests? of the )?(?:Company|company)/i],
+    adverse: [{ re: /prejudicial to the (?:interests? of the )?(?:Company|company)/i }],
+  },
+  {
+    // Clause 3(iii)(c): is a repayment schedule stipulated, and are repayments and interest receipts regular. ICAI para 50(e)-(f): where none is stipulated the auditor says so; where it is stipulated but not kept to, the auditor reports the fact and the number of cases.
+    id: "iii.c", clause: "iii", soft: true, title: "Loans granted without a repayment schedule, or not repaid regularly", severity: "medium",
+    clear: [/(?:has|have) been stipulated[^.]{0,220}(?:are|is|have been|has been) (?:generally )?regular/i],
+    adverse: [{ re: /(?:schedule of repayment|repayment of principal|payment of interest)[^.]{0,140}(?:has|have) not been stipulated/i, direct: true }, { re: /no stipulation of (?:the )?schedule of repayment/i, direct: true }, { re: /(?:repayments?|receipts?)[^.]{0,100}(?:are|is|were|was|have been|has been) not (?:generally |always )?regular/i, direct: true }, { re: /unable to (?:make|comment)[^.]{0,60}regularity of repayment/i, direct: true }],
+  },
+  {
+    // Clause 3(iii)(d): amount overdue for more than ninety days on loans granted, and whether reasonable steps were taken to recover it.
+    id: "iii.d", clause: "iii", soft: true, title: "Loans granted that are overdue for more than ninety days", severity: "high",
+    clear: [/no (?:amount|loan|advance|dues?)[^.]{0,80}overdue|no overdue amount|(?:not|none)[^.]{0,60}overdue (?:for|by) more than/i],
+    adverse: [{ re: /overdue[^.]{0,80}(?:for|since|beyond|more than|exceeding)[^.]{0,40}(?:ninety|90) days[^.]{0,220}(?:(?:Rs|\u20b9|`)\s*[\d,.]+|[\d,.]+\s*(?:million|crore|lakh))/i }, { re: /(?:overdue|outstanding)[^.]{0,120}(?:have|has) not been recovered|reasonable steps[^.]{0,80}(?:have|has) not been taken/i, direct: true }],
+  },
+  {
+    // Clause 3(iii)(e): loans that fell due and were renewed, extended, or settled by fresh loans to the same party. The Guidance Note says the clause was inserted to identify evergreening of loans.
+    id: "iii.e", clause: "iii", soft: true, title: "Loans renewed, extended or refinanced by fresh loans to the same party", severity: "high",
+    clear: [/no (?:loan|loans)[^.]{0,200}(?:renewed|extended)|not (?:been )?(?:renewed|extended)|(?:iii\)?\s*\(?e\)?)[^.]{0,60}not applicable/i],
+    adverse: [{ re: /(?:loans?|advances?)[^.]{0,200}(?:has|have) been (?:renewed|extended)[^.]{0,160}settle/i }, { re: /(?:has|have) (?:renewed|extended)[^.]{0,80}(?:loans?|advances?)[^.]{0,200}(?:(?:Rs|\u20b9|`)\s*[\d,.]+|[\d,.]+\s*(?:million|crore|lakh))/i }, { re: /fresh loans? (?:was|were|have been|has been) granted to settle/i }],
+  },
+  {
+    // Clause 3(iii)(f): loans repayable on demand or without stated terms, with the share granted to promoters and related parties.
+    id: "iii.f", clause: "iii", soft: true, title: "Loans repayable on demand or without stated terms", severity: "medium",
+    clear: [/not granted any loans? or advances?[^.]{0,80}(?:repayable on demand|without specifying)|(?:3\s*\(iii\)\s*\(f\)|clause \(iii\)\(f\))[^.]{0,60}not applicable/i],
+    adverse: [{ re: /(?:has|have) granted[^.]{0,100}(?:loans?|advances?)[^.]{0,100}(?:repayable on demand|without specifying any terms)/i }, { re: /(?:loans?|advances?)[^.]{0,80}(?:are|is|were) (?:repayable on demand|granted without specifying)/i }],
   },
   {
     id: "vii", title: "Statutory dues", severity: "high",
