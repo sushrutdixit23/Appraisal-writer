@@ -7,7 +7,8 @@ import "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import { autofillFromPdfPages } from "../../../sentinel/lib/autofill/pdf";
 import { AutofillError, type AutofillResult } from "../../../sentinel/lib/autofill/types";
-import { ocrImages, parsePageRange } from "../../../sentinel/lib/ocr";
+import { ocrImagesDetailed, parsePageRange, type OcrPage } from "../../../sentinel/lib/ocr";
+import { ocrRemote, remoteConfigFromEnv } from "../../../sentinel/lib/ocrRemote";
 import { authenticate, getAdmin, isFailure, rateLimit } from "../../../sentinel/lib/server";
 import { BASES } from "../../../sentinel/lib/fields";
 import type { Basis } from "../../../sentinel/lib/types";
@@ -53,7 +54,19 @@ export async function POST(req: Request) {
       return fail("Could not read those pages. Check the page numbers and that the file is not corrupted.", 400);
     }
     if (shots.pages.length === 0) return fail("None of those pages exist in this file.", 400);
-    const pages = await ocrImages(shots.pages.map((p) => ({ num: p.pageNumber, png: p.data })));
+    const images = shots.pages.map((p) => ({ num: p.pageNumber, png: p.data }));
+    // A remote engine is used only when the operator configured one; if it fails, the local engine reads the pages and the note says so.
+    let ocr: OcrPage[];
+    let engineNote: string;
+    const remote = remoteConfigFromEnv();
+    if (remote) {
+      try { ocr = await ocrRemote(images, remote); engineNote = "Read by the OCR service configured for this deployment."; }
+      catch (e) { console.error("Sentinel remote OCR failed, using the built-in engine:", e); ocr = await ocrImagesDetailed(images, "auto"); engineNote = "The configured OCR service could not be used, so the built-in engine (Tesseract) read these pages."; }
+    } else {
+      ocr = await ocrImagesDetailed(images, "auto");
+      engineNote = "Read by the built-in engine (Tesseract); nothing was sent to a third party.";
+    }
+    const pages = ocr.map((p) => ({ num: p.num, text: p.text }));
     if (pages.reduce((n, p) => n + p.text.trim().length, 0) < 100) return fail("No text could be recognised on those pages. Is the scan too faint or the range wrong?", 422);
 
     const result: AutofillResult = autofillFromPdfPages(pages, {
@@ -63,6 +76,9 @@ export async function POST(req: Request) {
     });
     // OCR can turn a 6 into a 5 and every identity check will still pass on a consistent misreading: nothing is "high".
     for (const p of result.periods) for (const hit of Object.values(p.fields)) if (hit) hit.confidence = "low";
+    const weak = ocr.filter((p) => p.confidence >= 0 && p.confidence < 70);
+    if (weak.length > 0) result.notes.unshift(`${weak.length === 1 ? "Page" : "Pages"} ${weak.map((p) => `${p.num} (${Math.round(p.confidence)}%)`).join(", ")} read at low confidence: the print may be faint, skewed or noisy. Check every figure on ${weak.length === 1 ? "that page" : "those pages"} against the scan.`);
+    result.notes.unshift(engineNote);
     result.notes.unshift(`Read from scanned images by OCR (pages ${range[0]}-${range[range.length - 1]}): every figure is marked for review - check each against the page.`);
     return NextResponse.json(result);
   } catch (e) {
