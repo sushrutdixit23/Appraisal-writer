@@ -102,7 +102,7 @@ test("route: the Excel file has named tables SentinelFacts and SentinelFindings,
   assert.match(res.headers.get("content-disposition") ?? "", /^attachment; filename="[A-Za-z0-9_.-]+"$/);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(Buffer.from(await res.arrayBuffer()) as unknown as ArrayBuffer);
-  assert.deepEqual(wb.worksheets.map((s) => s.name), ["Read me", "Facts", "Findings"]);
+  assert.deepEqual(wb.worksheets.map((s) => s.name), ["Read me", "Facts", "Cross-check", "Findings"]);
   const facts = wb.getWorksheet("Facts")!;
   assert.ok(facts.getTable("SentinelFacts"), "named table for pivots and Power BI");
   assert.ok(wb.getWorksheet("Findings")!.getTable("SentinelFindings"));
@@ -127,4 +127,31 @@ test("route: CSV and SQL downloads", async () => {
   const sql = await (await dataExport(post("?format=sql", { workspace_id: wsA }))).text();
   assert.match(sql, /CREATE TABLE IF NOT EXISTS sentinel_facts/);
   assert.ok(!sql.includes("Bravo"));
+});
+
+// ---- Cross-check sheet ----------------------------------------------------------------------------------------------
+import { buildDataWorkbook, CROSS_CHECKS } from "../../app/sentinel/lib/excel/data-export";
+
+async function crossRows(facts: ReturnType<typeof buildTidyFacts>) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await buildDataWorkbook({ company: "X", unitLabel: "u", facts, findings: [] })) as unknown as ArrayBuffer);
+  const out: { ratio: string; sentinel: unknown; mine: unknown; result: string }[] = [];
+  wb.getWorksheet("Cross-check")!.eachRow((r, n) => { if (n > 1) out.push({ ratio: String(r.getCell(3).value), sentinel: r.getCell(4).value, mine: (r.getCell(5).value as { result?: unknown })?.result, result: String((r.getCell(7).value as { result?: unknown })?.result) }); });
+  return out;
+}
+
+test("cross-check: ten ratios per period, recomputed from the reported lines, and every one agrees with what Sentinel stored (or says an input is missing)", async () => {
+  const rows = await crossRows(buildTidyFacts(W, [FY26, FY25], "INR crore"));
+  assert.equal(rows.length, 2 * CROSS_CHECKS.length);
+  assert.ok(rows.every((r) => r.result === "agrees" || /^not computed/.test(r.result)), JSON.stringify(rows.filter((r) => !/agrees|not computed/.test(r.result))));
+  const q = rows.find((r) => r.ratio === "Quick ratio" && r.result === "agrees")!;
+  assert.equal(q.mine, 1.2);
+});
+
+test("cross-check: a stored value that is wrong is flagged DIFFERS, so the sheet can actually catch a discrepancy", async () => {
+  const facts = buildTidyFacts(W, [FY26], "INR crore");
+  const tampered = facts.map((f) => (f.item_key === "current_ratio" ? { ...f, value: 3 } : f)); // the real figure is 2
+  const rows = await crossRows(tampered);
+  assert.equal(rows.find((r) => r.ratio === "Current ratio")!.result, "DIFFERS");
+  assert.equal(rows.filter((r) => r.result === "DIFFERS").length, 1);
 });
