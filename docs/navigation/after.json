@@ -1,0 +1,3593 @@
+{
+  "user": "A",
+  "base": "http://127.0.0.1:3100",
+  "start": "/sentinel/projects",
+  "pages": {
+    "/sentinel/projects": {
+      "clicks": 0,
+      "via": [],
+      "url": "/sentinel/projects",
+      "final": "/sentinel/projects",
+      "heads": [
+        "Projects",
+        "Your projects",
+        "Reference companies"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+New projectSet up a company in under a minute"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Open Alpha Tyres"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002",
+          "text": "Open Lakh Industries"
+        },
+        {
+          "href": "/sentinel/projects/20000000-0000-4000-8000-000000000001",
+          "text": "Open Apex Reference Tyres"
+        },
+        {
+          "href": "/sentinel/projects/20000000-0000-4000-8000-000000000002",
+          "text": "Open Meridian Reference Tyres"
+        },
+        {
+          "href": "/sentinel/projects/20000000-0000-4000-8000-000000000003",
+          "text": "Open Zenith Reference Tyres"
+        }
+      ]
+    },
+    "/sentinel/new-project": {
+      "clicks": 1,
+      "via": [
+        "+ New project"
+      ],
+      "url": "/sentinel/new-project",
+      "final": "/sentinel/new-project",
+      "heads": [
+        "New project"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Create project",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/digest": {
+      "clicks": 1,
+      "via": [
+        "Coverage digest"
+      ],
+      "url": "/sentinel/digest",
+      "final": "/sentinel/digest",
+      "heads": [
+        "Coverage digest",
+        "Your book under a finding (1)",
+        "New filings (1)",
+        "Results due (1)",
+        "Auditor's report (1)",
+        "From the notes to the accounts (1)",
+        "Covenants (2)",
+        "Waiting for your decision (1)",
+        "Reviewer comments (0)",
+        "Flagged, not yet investigated (0)",
+        "Recommendations to act on (0)",
+        "Figures not received (0)",
+        "Data that has gone stale (1)"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Alpha Tyres - 60.0% of your book (by cost): The auditor's CARO answer on fraud is not the "
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Lakh Industries - results filed 2026-10-09"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Lakh Industries - Q2 FY27 results past the deadline"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Alpha Tyres - FY26: the auditor has qualified the opinion"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Alpha Tyres - FY26: The auditor's CARO answer on fraud is not the clean one (standalone)"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Alpha Tyres - Working capital line: covenant breached"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Alpha Tyres - Term loan A: covenant tight"
+        },
+        {
+          "href": "/sentinel",
+          "text": "Alpha Tyres - FY25"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Lakh Industries - no annual statements"
+        }
+      ]
+    },
+    "/sentinel/portfolio": {
+      "clicks": 1,
+      "via": [
+        "Portfolio"
+      ],
+      "url": "/sentinel/portfolio",
+      "final": "/sentinel/portfolio",
+      "heads": [
+        "Portfolio",
+        "Add or change a holding",
+        "Upload a holdings file"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Edit",
+          "testid": ""
+        },
+        {
+          "text": "Remove Alpha Tyres",
+          "testid": ""
+        },
+        {
+          "text": "Edit",
+          "testid": ""
+        },
+        {
+          "text": "Remove Apex Reference Tyres",
+          "testid": ""
+        },
+        {
+          "text": "Edit",
+          "testid": ""
+        },
+        {
+          "text": "Remove Lakh Industries",
+          "testid": ""
+        },
+        {
+          "text": "Save holding",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Alpha Tyres"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "no price"
+        },
+        {
+          "href": "/sentinel/projects/20000000-0000-4000-8000-000000000001",
+          "text": "Apex Reference Tyres"
+        },
+        {
+          "href": "/sentinel/projects/20000000-0000-4000-8000-000000000001/settings",
+          "text": "no price"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002",
+          "text": "Lakh Industries"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/settings",
+          "text": "no price"
+        }
+      ]
+    },
+    "/sentinel/executive": {
+      "clicks": 1,
+      "via": [
+        "Executive dashboard"
+      ],
+      "url": "/sentinel/executive",
+      "final": "/sentinel/executive",
+      "heads": [
+        "Executive Dashboard",
+        "Alpha Tyres"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/calendar": {
+      "clicks": 1,
+      "via": [
+        "Results calendar"
+      ],
+      "url": "/sentinel/calendar",
+      "final": "/sentinel/calendar",
+      "heads": [
+        "Results calendar"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Lakh Industries"
+        }
+      ]
+    },
+    "/sentinel/calibration": {
+      "clicks": 1,
+      "via": [
+        "Confidence calibration"
+      ],
+      "url": "/sentinel/calibration",
+      "final": "/sentinel/calibration",
+      "heads": [
+        "Confidence calibration",
+        "What the drafts cost"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/projects/:id": {
+      "clicks": 1,
+      "via": [
+        "Open Alpha Tyres"
+      ],
+      "url": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Alpha Tyres",
+        "Set up this project",
+        "Health checks",
+        "Read first, FY26",
+        "Auditor's report, FY26",
+        "Read from the notes, FY26",
+        "Early warning signals, FY26",
+        "From RBI’s 2015 illustrative list",
+        "Also read from the filing (Sentinel's own, not on that list)",
+        "What changed since FY25",
+        "Periods on file",
+        "Operating metrics"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "1 more for information",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "How this is tested, and what it cannot see",
+          "testid": ""
+        },
+        {
+          "text": "Add metric",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import a file"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit the period"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Open the comparative statements"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001&statement=9e4a9711-0188-4c89-af8c-0d6168e646c2",
+          "text": "Edit Q2 FY27 consolidated"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001&statement=1ba4b485-031e-4c92-9225-aef813e89589",
+          "text": "Edit Q1 FY27 consolidated"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001&statement=4483257c-54ed-48c2-9c0c-f79d85457b85",
+          "text": "Edit FY26 consolidated"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001&statement=a3012bba-e3cc-4405-aa5b-0d22324185ad",
+          "text": "Edit Q2 FY26 consolidated"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001&statement=69a41dd8-5664-4401-b875-6691460bed22",
+          "text": "Edit FY25 consolidated"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations (1 pending)"
+        }
+      ]
+    },
+    "/sentinel/projects/:id/import": {
+      "clicks": 2,
+      "via": [
+        "Coverage digest",
+        "Lakh Industries - results filed 2026-10-09"
+      ],
+      "url": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+      "final": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+      "heads": [
+        "Import files",
+        "Fetch the latest annual report from BSE",
+        "Scanned PDF? Read with OCR",
+        "Ask the company or its CA for figures"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Lakh Industries. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Fetch the latest annual report",
+          "testid": ""
+        },
+        {
+          "text": "Create upload link",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Edit periods"
+        }
+      ]
+    },
+    "/sentinel/covenants": {
+      "clicks": 2,
+      "via": [
+        "Coverage digest",
+        "Alpha Tyres - Working capital line: covenant breached"
+      ],
+      "url": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Covenants",
+        "Tested on the latest annual statement",
+        "Add a covenant"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Remove Working capital line",
+          "testid": ""
+        },
+        {
+          "text": "Remove Term loan A",
+          "testid": ""
+        },
+        {
+          "text": "Add covenant",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel": {
+      "clicks": 2,
+      "via": [
+        "Coverage digest",
+        "Alpha Tyres - FY25"
+      ],
+      "url": "/sentinel",
+      "final": "/sentinel",
+      "heads": [
+        "Investigation Queue",
+        "Alpha Tyres3 flags",
+        "Zenith Reference Tyres1 flag"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Lakh Industries. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Discussion (0) ▸",
+          "testid": "discussion-toggle"
+        },
+        {
+          "text": "Re-open for review",
+          "testid": ""
+        },
+        {
+          "text": "Archive",
+          "testid": ""
+        },
+        {
+          "text": "Generate draft narrative",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000002",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000002/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/projects/:id/settings": {
+      "clicks": 2,
+      "via": [
+        "Portfolio",
+        "no price"
+      ],
+      "url": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+      "final": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+      "heads": [
+        "Settings",
+        "General",
+        "Market data",
+        "Reporting unit",
+        "Delete this project"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Save changes",
+          "testid": ""
+        },
+        {
+          "text": "Fetch latest price",
+          "testid": "fetch-price"
+        },
+        {
+          "text": "Save price",
+          "testid": ""
+        },
+        {
+          "text": "Check filings now",
+          "testid": "check-filings"
+        },
+        {
+          "text": "Convert to this unit",
+          "testid": ""
+        },
+        {
+          "text": "Delete project...",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/add-period": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Edit periods"
+      ],
+      "url": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Manage Periods"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_expenses"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cost_of_goods_sold"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-sga_expense"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-exceptional_items"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-profit_before_tax"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-profit_after_tax"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-unbilled_revenue"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_liabilities"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_debt"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-retained_earnings"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-shares_outstanding"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_operations"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_investing"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_financing"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-capex"
+        },
+        {
+          "text": "Save new period",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/data-entry",
+          "text": "Use the form that checks the figures on the server"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/reviews",
+          "text": "Start one"
+        }
+      ]
+    },
+    "/sentinel/statements": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Statements"
+      ],
+      "url": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Financial Statements",
+        "From revenue to profit"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Download CSV",
+          "testid": ""
+        },
+        {
+          "text": "Export Excel",
+          "testid": ""
+        },
+        {
+          "text": "Data for Excel and Power BI",
+          "testid": "export-data-xlsx"
+        },
+        {
+          "text": "Data as CSV",
+          "testid": "export-data-csv"
+        },
+        {
+          "text": "Findings as CSV",
+          "testid": "export-data-csv-findings"
+        },
+        {
+          "text": "Data as SQL",
+          "testid": "export-data-sql"
+        },
+        {
+          "text": "Data as JSON",
+          "testid": "export-data-json"
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/kpi": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "KPIs"
+      ],
+      "url": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Alpha Tyres",
+        "Business health",
+        "Key figures",
+        "Peer standing",
+        "Trend",
+        "Balance sheet mix",
+        "Capital structure"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Export PDF",
+          "testid": ""
+        },
+        {
+          "text": "Export PPTX",
+          "testid": ""
+        },
+        {
+          "text": "How is Revenue (latest FY, ₹ crore) worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is EBITDA margin worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is PAT margin worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Revenue YoY worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is PAT (latest FY, ₹ crore) worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is PAT YoY worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Current ratio worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Debt-to-equity worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Inventory days worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Receivable days worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is ROE worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Quick ratio worked out?",
+          "testid": ""
+        },
+        {
+          "text": "How is Working capital / revenue worked out?",
+          "testid": ""
+        },
+        {
+          "text": "30 more figures are not available yet, because a figure they need is not on file",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "View investigations for Alpha Tyres >"
+        }
+      ]
+    },
+    "/sentinel/analysis": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Peers and trends"
+      ],
+      "url": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Deep Analysis",
+        "Trend comparison",
+        "Peer benchmark"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Each peer",
+          "testid": ""
+        },
+        {
+          "text": "Peer range",
+          "testid": ""
+        },
+        {
+          "text": "Chart",
+          "testid": ""
+        },
+        {
+          "text": "Table",
+          "testid": ""
+        },
+        {
+          "text": "Lakh Industries",
+          "testid": ""
+        },
+        {
+          "text": "Apex Reference Tyres",
+          "testid": ""
+        },
+        {
+          "text": "Meridian Reference Tyres",
+          "testid": ""
+        },
+        {
+          "text": "Zenith Reference Tyres",
+          "testid": ""
+        },
+        {
+          "text": "Copy CSV",
+          "testid": ""
+        },
+        {
+          "text": "Download",
+          "testid": ""
+        },
+        {
+          "text": "Company▼",
+          "testid": ""
+        },
+        {
+          "text": "Revenue▼₹ crore",
+          "testid": ""
+        },
+        {
+          "text": "EBITDA margin▼",
+          "testid": ""
+        },
+        {
+          "text": "PAT margin▼",
+          "testid": ""
+        },
+        {
+          "text": "Revenue YoY▼",
+          "testid": ""
+        },
+        {
+          "text": "PAT YoY▼",
+          "testid": ""
+        },
+        {
+          "text": "Current ratio▼",
+          "testid": ""
+        },
+        {
+          "text": "Debt / equity▼",
+          "testid": ""
+        },
+        {
+          "text": "Inventory days▼",
+          "testid": ""
+        },
+        {
+          "text": "Receivable days▼",
+          "testid": ""
+        },
+        {
+          "text": "Payable days▼",
+          "testid": ""
+        },
+        {
+          "text": "Cash cycle▼",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "View investigations for Alpha Tyres >"
+        }
+      ]
+    },
+    "/sentinel/results": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Results brief"
+      ],
+      "url": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Results brief",
+        "Alpha Tyres - Q2 FY27 (consolidated, ₹ crore)",
+        "Trailing twelve months",
+        "What stands out",
+        "Management commentary",
+        "Against estimates",
+        "Against peers that have reported Q2 FY27",
+        "Estimates"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Download draft note (.docx)",
+          "testid": "download-note"
+        },
+        {
+          "text": "Read pasted text",
+          "testid": "read-transcript"
+        },
+        {
+          "text": "Save estimates",
+          "testid": "save-estimates"
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/reviews": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Reviews"
+      ],
+      "url": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Review Cycles",
+        "Start a new review",
+        "Alpha Tyres's reviews"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Start review",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        }
+      ]
+    },
+    "/sentinel/export": {
+      "clicks": 2,
+      "via": [
+        "Open Alpha Tyres",
+        "Export"
+      ],
+      "url": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+      "final": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+      "heads": [
+        "Export and share",
+        "Data for analysis",
+        "Reports",
+        "Share with others"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Excel tables for pivots and Power BISentinelFacts and SentinelFindings as Excel Tables, a ",
+          "testid": "export-data-xlsx"
+        },
+        {
+          "text": "Facts as CSVOne row per period and line, reported and computed ratios",
+          "testid": "export-data-csv"
+        },
+        {
+          "text": "Findings as CSVThe annual-report findings with page and printed words",
+          "testid": "export-data-csv-findings"
+        },
+        {
+          "text": "SQL scriptCREATE TABLE and INSERT statements for any SQL engine",
+          "testid": "export-data-sql"
+        },
+        {
+          "text": "Data as JSONFacts and findings in one file, with a schema version, for code to read",
+          "testid": "export-data-json"
+        },
+        {
+          "text": "Statements workbookThe income statement as a formatted Excel workbook",
+          "testid": "export-statements"
+        },
+        {
+          "text": "KPI pack (PDF)Key figures, health, peer standing and trend",
+          "testid": "export-kpi-pdf"
+        },
+        {
+          "text": "Board deck (PowerPoint)The same figures as slides",
+          "testid": "export-kpi-pptx"
+        },
+        {
+          "text": "Draft earnings note (Word)The latest quarter against estimates and peers, built from the R",
+          "testid": "export-note"
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Ask the company or its CA for figures"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Share an investigation for outside review"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Start a review cycle"
+        }
+      ]
+    },
+    "/sentinel/data-entry": {
+      "clicks": 3,
+      "via": [
+        "Open Alpha Tyres",
+        "Edit periods",
+        "Use the form that checks the figures on the server"
+      ],
+      "url": "/sentinel/data-entry",
+      "final": "/sentinel/data-entry",
+      "heads": [
+        "Add period"
+      ],
+      "buttons": [
+        {
+          "text": "Hide sidebar",
+          "testid": ""
+        },
+        {
+          "text": "Project: Alpha Tyres. Switch project",
+          "testid": ""
+        },
+        {
+          "text": "Open command palette",
+          "testid": ""
+        },
+        {
+          "text": "As reported",
+          "testid": ""
+        },
+        {
+          "text": "Cr",
+          "testid": ""
+        },
+        {
+          "text": "Lakh",
+          "testid": ""
+        },
+        {
+          "text": "Mn",
+          "testid": ""
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_expenses"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cost_of_goods_sold"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-sga_expense"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-exceptional_items"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-profit_before_tax"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-profit_after_tax"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-unbilled_revenue"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_liabilities"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-total_debt"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-retained_earnings"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-shares_outstanding"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_operations"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_investing"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-cash_from_financing"
+        },
+        {
+          "text": "Show where this figure came from",
+          "testid": "info-toggle-capex"
+        },
+        {
+          "text": "Save period",
+          "testid": ""
+        }
+      ],
+      "links": [
+        {
+          "href": "/sentinel/projects",
+          "text": "Sentinel"
+        },
+        {
+          "href": "/sentinel/new-project",
+          "text": "+ New project"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "All projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001",
+          "text": "Overview"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        },
+        {
+          "href": "/sentinel/add-period?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Edit periods"
+        },
+        {
+          "href": "/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Statements"
+        },
+        {
+          "href": "/sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "KPIs"
+        },
+        {
+          "href": "/sentinel/analysis?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Peers and trends"
+        },
+        {
+          "href": "/sentinel/results?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Results brief"
+        },
+        {
+          "href": "/sentinel?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Investigations"
+        },
+        {
+          "href": "/sentinel/covenants?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Covenants"
+        },
+        {
+          "href": "/sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Reviews"
+        },
+        {
+          "href": "/sentinel/export?workspace=10000000-0000-4000-8000-000000000001",
+          "text": "Export"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/settings",
+          "text": "Settings"
+        },
+        {
+          "href": "/sentinel/digest",
+          "text": "Coverage digest"
+        },
+        {
+          "href": "/sentinel/portfolio",
+          "text": "Portfolio"
+        },
+        {
+          "href": "/sentinel/executive",
+          "text": "Executive dashboard"
+        },
+        {
+          "href": "/sentinel/calendar",
+          "text": "Results calendar"
+        },
+        {
+          "href": "/sentinel/calibration",
+          "text": "Confidence calibration"
+        },
+        {
+          "href": "/sentinel/projects",
+          "text": "Projects"
+        },
+        {
+          "href": "/sentinel/projects/10000000-0000-4000-8000-000000000001/import",
+          "text": "Import files"
+        }
+      ]
+    }
+  },
+  "features": [
+    {
+      "id": "projects.list",
+      "name": "See your companies",
+      "page": "/sentinel/projects",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 0,
+      "how": "shown on the page",
+      "path": "Projects"
+    },
+    {
+      "id": "projects.reference",
+      "name": "Browse the reference companies",
+      "page": "/sentinel/projects",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 0,
+      "how": "shown on the page",
+      "path": "Projects"
+    },
+    {
+      "id": "projects.new",
+      "name": "Create a project",
+      "page": "/sentinel/new-project",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 2,
+      "how": "button or control on the page",
+      "path": "Projects > + New project > [Create project]"
+    },
+    {
+      "id": "global.palette",
+      "name": "Search or run a command (Ctrl K)",
+      "page": "/sentinel/projects",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 1,
+      "how": "button or control on the page",
+      "path": "Projects > [Open command palette]"
+    },
+    {
+      "id": "global.unit",
+      "name": "Switch display unit (As reported / Cr / Lakh / Mn)",
+      "page": "/sentinel/projects",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 1,
+      "how": "button or control on the page",
+      "path": "Projects > [the unit buttons]"
+    },
+    {
+      "id": "overview.health",
+      "name": "Health checks",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.readfirst",
+      "name": "Read-first brief",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.auditor",
+      "name": "Auditor's report findings",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.notes",
+      "name": "Notes to the accounts: CARO, ageing, contingent, related parties",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.ews",
+      "name": "Early warning signals (RBI list)",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.changes",
+      "name": "What changed since last year",
+      "page": "/sentinel/projects/:id",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres"
+    },
+    {
+      "id": "overview.metrics",
+      "name": "Operating metrics (add your own)",
+      "page": "/sentinel/projects/:id",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 2,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > [Add metric]"
+    },
+    {
+      "id": "statements.view",
+      "name": "Financial statements",
+      "page": "/sentinel/statements",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Statements"
+    },
+    {
+      "id": "statements.csv",
+      "name": "Download income statement as CSV",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [Download CSV]"
+    },
+    {
+      "id": "statements.excel",
+      "name": "Export formatted Excel workbook",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [Export Excel]"
+    },
+    {
+      "id": "export.xlsx",
+      "name": "Data for Excel and Power BI (with Cross-check sheet)",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [export-data-xlsx]"
+    },
+    {
+      "id": "export.csv",
+      "name": "Data as CSV",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [export-data-csv]"
+    },
+    {
+      "id": "export.findings",
+      "name": "Findings as CSV",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [export-data-csv-findings]"
+    },
+    {
+      "id": "export.sql",
+      "name": "Data as SQL",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [export-data-sql]"
+    },
+    {
+      "id": "export.json",
+      "name": "Data as JSON (findings API)",
+      "page": "/sentinel/statements",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Statements > [Data as JSON]"
+    },
+    {
+      "id": "import.files",
+      "name": "Import files: annual report PDF, Excel, trial balance",
+      "page": "/sentinel/projects/:id/import",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest > Lakh Industries - results filed 2026-10-09"
+    },
+    {
+      "id": "import.bse",
+      "name": "Fetch latest annual report from BSE",
+      "page": "/sentinel/projects/:id/import",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Coverage digest > Lakh Industries - results filed 2026-10-09 > [Fetch the latest annual report]"
+    },
+    {
+      "id": "import.ocr",
+      "name": "Read a scanned PDF with OCR",
+      "page": "/sentinel/projects/:id/import",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest > Lakh Industries - results filed 2026-10-09"
+    },
+    {
+      "id": "import.request",
+      "name": "Ask the company or its CA for figures (upload link)",
+      "page": "/sentinel/projects/:id/import",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Coverage digest > Lakh Industries - results filed 2026-10-09 > [Create upload link]"
+    },
+    {
+      "id": "periods.edit",
+      "name": "Edit periods",
+      "page": "/sentinel/add-period",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Edit periods"
+    },
+    {
+      "id": "periods.add",
+      "name": "Add a period (server-checked form)",
+      "page": "/sentinel/data-entry",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 3,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Edit periods > Use the form that checks the figures on the server"
+    },
+    {
+      "id": "kpi.view",
+      "name": "Key figures, health, peer standing, trend",
+      "page": "/sentinel/kpi",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > KPIs"
+    },
+    {
+      "id": "kpi.pdf",
+      "name": "Export KPI report as PDF",
+      "page": "/sentinel/kpi",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > KPIs > [Export PDF]"
+    },
+    {
+      "id": "kpi.pptx",
+      "name": "Export KPI deck as PowerPoint",
+      "page": "/sentinel/kpi",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > KPIs > [Export PPTX]"
+    },
+    {
+      "id": "kpi.formula",
+      "name": "See how a figure is worked out",
+      "page": "/sentinel/kpi",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > KPIs > [How is Revenue]"
+    },
+    {
+      "id": "analysis.trend",
+      "name": "Trend comparison",
+      "page": "/sentinel/analysis",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Peers and trends"
+    },
+    {
+      "id": "analysis.peers",
+      "name": "Peer benchmark",
+      "page": "/sentinel/analysis",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Peers and trends"
+    },
+    {
+      "id": "analysis.copy",
+      "name": "Copy or download peer table",
+      "page": "/sentinel/analysis",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Peers and trends > [Copy CSV]"
+    },
+    {
+      "id": "results.brief",
+      "name": "Results brief against estimates and peers",
+      "page": "/sentinel/results",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Results brief"
+    },
+    {
+      "id": "results.transcript",
+      "name": "Read pasted management commentary",
+      "page": "/sentinel/results",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Results brief > [read-transcript]"
+    },
+    {
+      "id": "results.estimates",
+      "name": "Save analyst estimates",
+      "page": "/sentinel/results",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Results brief > [save-estimates]"
+    },
+    {
+      "id": "results.docx",
+      "name": "Download draft earnings note (.docx)",
+      "page": "/sentinel/results",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Results brief > [download-note]"
+    },
+    {
+      "id": "covenants.view",
+      "name": "Covenant tests",
+      "page": "/sentinel/covenants",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest > Alpha Tyres - Working capital line: covenant breached"
+    },
+    {
+      "id": "covenants.add",
+      "name": "Add a covenant",
+      "page": "/sentinel/covenants",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Coverage digest > Alpha Tyres - Working capital line: covenant breached > [Add covenant]"
+    },
+    {
+      "id": "invest.queue",
+      "name": "Investigation queue",
+      "page": "/sentinel",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest > Alpha Tyres - FY25"
+    },
+    {
+      "id": "invest.narrative",
+      "name": "Generate draft narrative",
+      "page": "/sentinel",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Coverage digest > Alpha Tyres - FY25 > [Generate draft narrative]"
+    },
+    {
+      "id": "invest.discussion",
+      "name": "Discuss a flag; share a review link",
+      "page": "/sentinel",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Coverage digest > Alpha Tyres - FY25 > [discussion-toggle]"
+    },
+    {
+      "id": "reviews.start",
+      "name": "Start a review cycle",
+      "page": "/sentinel/reviews",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Reviews > [Start review]"
+    },
+    {
+      "id": "settings.price",
+      "name": "Fetch latest share price",
+      "page": "/sentinel/projects/:id/settings",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Portfolio > no price > [fetch-price]"
+    },
+    {
+      "id": "settings.filings",
+      "name": "Check for new filings",
+      "page": "/sentinel/projects/:id/settings",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Portfolio > no price > [check-filings]"
+    },
+    {
+      "id": "settings.unit",
+      "name": "Convert reporting unit",
+      "page": "/sentinel/projects/:id/settings",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Portfolio > no price > [Convert to this unit]"
+    },
+    {
+      "id": "settings.delete",
+      "name": "Delete project",
+      "page": "/sentinel/projects/:id/settings",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Portfolio > no price > [Delete project]"
+    },
+    {
+      "id": "portfolio.holdings",
+      "name": "Record holdings; weight findings by position",
+      "page": "/sentinel/portfolio",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Portfolio"
+    },
+    {
+      "id": "portfolio.upload",
+      "name": "Upload a holdings file",
+      "page": "/sentinel/portfolio",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Portfolio"
+    },
+    {
+      "id": "digest.view",
+      "name": "Coverage digest: what needs attention across the book",
+      "page": "/sentinel/digest",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest"
+    },
+    {
+      "id": "digest.requests",
+      "name": "Figures requested but not received",
+      "page": "/sentinel/digest",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Coverage digest"
+    },
+    {
+      "id": "calendar.view",
+      "name": "Results calendar",
+      "page": "/sentinel/calendar",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Results calendar"
+    },
+    {
+      "id": "calibration.view",
+      "name": "Confidence calibration and AI cost",
+      "page": "/sentinel/calibration",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Confidence calibration"
+    },
+    {
+      "id": "executive.view",
+      "name": "Executive dashboard",
+      "page": "/sentinel/executive",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 1,
+      "how": "shown on the page",
+      "path": "Projects > Executive dashboard"
+    },
+    {
+      "id": "export.hub",
+      "name": "Export and share: every download in one place",
+      "page": "/sentinel/export",
+      "kind": "section",
+      "reachable": true,
+      "clicks": 2,
+      "how": "shown on the page",
+      "path": "Projects > Open Alpha Tyres > Export"
+    },
+    {
+      "id": "hub.export-data-json",
+      "name": "Data as JSON (from the Export page)",
+      "page": "/sentinel/export",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Export > [export-data-json]"
+    },
+    {
+      "id": "hub.export-kpi-pdf",
+      "name": "KPI pack PDF (from the Export page)",
+      "page": "/sentinel/export",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Export > [export-kpi-pdf]"
+    },
+    {
+      "id": "hub.export-kpi-pptx",
+      "name": "Board deck PowerPoint (from the Export page)",
+      "page": "/sentinel/export",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Export > [export-kpi-pptx]"
+    },
+    {
+      "id": "hub.export-note",
+      "name": "Draft earnings note Word (from the Export page)",
+      "page": "/sentinel/export",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Export > [export-note]"
+    },
+    {
+      "id": "hub.export-statements",
+      "name": "Statements workbook (from the Export page)",
+      "page": "/sentinel/export",
+      "kind": "control",
+      "reachable": true,
+      "clicks": 3,
+      "how": "button or control on the page",
+      "path": "Projects > Open Alpha Tyres > Export > [export-statements]"
+    }
+  ]
+}

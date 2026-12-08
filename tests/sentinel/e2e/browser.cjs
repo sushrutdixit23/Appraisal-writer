@@ -751,12 +751,36 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
     const links = await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(own, ["Overview", "Statements", "Import files", "Edit periods", "KPIs", "Peers and trends", "Results brief", "Covenants", "Investigations", "Reviews", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  }, a);
+
+  await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
+    await ready(a, "/sentinel/projects", "h1");
+    await a.getByRole("link", { name: /Open Alpha Tyres/ }).first().click();
+    await a.waitForSelector("h1");
+    await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Export", exact: true }).click();
+    await a.waitForSelector('[data-testid="export-page"]');
+    await a.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+    for (const id of ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note"]) {
+      assert.equal(await a.locator(`[data-testid="${id}"]`).count(), 1, id);
+    }
+    const [dl] = await Promise.all([a.waitForEvent("download", { timeout: 60000 }), a.locator('[data-testid="export-data-json"]').click()]);
+    assert.match(dl.suggestedFilename(), /^Alpha_Tyres_sentinel\.json$/);
+    const j = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+    assert.equal(j.schema_version, 1);
+    assert.ok(Array.isArray(j.facts) && j.facts.length > 0 && Array.isArray(j.findings));
+    // The same JSON button sits on Statements, beside the other data downloads.
+    await ready(a, "/sentinel/statements?workspace=" + IDS.alpha, "h1");
+    assert.equal(await a.locator('[data-testid="export-data-json"]').count(), 1);
+    // Edit periods leads to the form that checks figures on the server.
+    await ready(a, "/sentinel/add-period?workspace=" + IDS.alpha, "h1");
+    await a.locator('[data-testid="to-checked-add"]').click();
+    await a.waitForSelector("h1:has-text('Add period')");
   }, a);
 
   await check("Shell: someone else's project, opened by its address, is 'not found' - and nothing of it is shown", async () => {

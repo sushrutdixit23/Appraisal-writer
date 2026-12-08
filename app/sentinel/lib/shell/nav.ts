@@ -4,40 +4,61 @@ import { findPriorYear } from "../engine";
 import { DISPLAY_UNITS, type DisplayUnit } from "../displayUnitCore";
 import type { FinancialStatement, Workspace } from "../types";
 
-export type NavItem = { href: string; label: string; exact?: boolean };
+export type NavItem = { href: string; label: string; exact?: boolean; /** What the page is for, shown on hover and found by the command palette. */ hint?: string; /** Extra words that find it: the other ways people say it. */ keywords?: string };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
-/** The side nav for one project. Read-only companies (the reference set) get the pages that only read. */
+/** The side nav for one project, in the order an analyst works: bring the figures in, read them, decide what to do, export and share. Read-only companies
+ * (the reference set) get the pages that only read. */
 export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
   const w = `?workspace=${projectId}`;
   const groups: NavGroup[] = [
-    { label: null, items: [{ href: `/sentinel/projects/${projectId}`, label: "Overview", exact: true }] },
+    { label: null, items: [{ href: `/sentinel/projects/${projectId}`, label: "Overview", exact: true, hint: "What to read first, early warnings, what changed" }] },
+    ...(canWrite
+      ? [
+          {
+            label: "Bring in data",
+            items: [
+              { href: `/sentinel/projects/${projectId}/import`, label: "Import files", hint: "Annual report PDF, Excel, trial balance, BSE fetch, scanned PDF", keywords: "upload pdf excel bse ocr trial balance tally request" },
+              { href: `/sentinel/add-period${w}`, label: "Edit periods", hint: "Add, correct or delete a period by hand", keywords: "add period enter figures manual" },
+            ],
+          },
+        ]
+      : []),
     {
-      label: "Data",
+      label: "Read",
       items: [
-        { href: `/sentinel/statements${w}`, label: "Statements" },
-        ...(canWrite
-          ? [
-              { href: `/sentinel/projects/${projectId}/import`, label: "Import files" },
-              { href: `/sentinel/add-period${w}`, label: "Edit periods" },
-            ]
-          : []),
+        { href: `/sentinel/statements${w}`, label: "Statements", hint: "Income statement, balance sheet and cash flow by period" },
+        { href: `/sentinel/kpi${w}`, label: "KPIs", hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
+        { href: `/sentinel/analysis${w}`, label: "Peers and trends", hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
+        { href: `/sentinel/results${w}`, label: "Results brief", hint: "The latest quarter against estimates and peers", keywords: "quarter earnings estimates transcript" },
       ],
     },
     {
-      label: "Analysis",
+      label: "Decide",
       items: [
-        { href: `/sentinel/kpi${w}`, label: "KPIs" },
-        { href: `/sentinel/analysis${w}`, label: "Peers and trends" },
-        { href: `/sentinel/results${w}`, label: "Results brief" },
-        ...(canWrite ? [{ href: `/sentinel/covenants${w}`, label: "Covenants" }] : []),
-        { href: `/sentinel${w}`, label: "Investigations", exact: true },
-        { href: `/sentinel/reviews${w}`, label: "Reviews" },
+        { href: `/sentinel${w}`, label: "Investigations", exact: true, hint: "Flagged items waiting for your decision", keywords: "flags narrative approve reject" },
+        ...(canWrite ? [{ href: `/sentinel/covenants${w}`, label: "Covenants", hint: "Tested on the latest annual statement", keywords: "breach headroom" }] : []),
+        { href: `/sentinel/reviews${w}`, label: "Reviews", hint: "Review cycles and sign-off", keywords: "sign off cycle" },
       ],
     },
-    { label: null, items: [{ href: `/sentinel/projects/${projectId}/settings`, label: "Settings" }] },
+    { label: "Export and share", items: [{ href: `/sentinel/export${w}`, label: "Export", hint: "Excel, CSV, SQL, JSON, PDF, PowerPoint and Word downloads", keywords: "download excel csv sql json pdf pptx powerpoint word docx power bi share" }] },
+    { label: null, items: [{ href: `/sentinel/projects/${projectId}/settings`, label: "Settings", hint: "Unit, share price, filing watch, delete" }] },
   ];
   return groups;
+}
+
+/** The pages that look across every company, in the order a morning goes: what needs attention, how big each position is, the whole book, what is due, how far to trust the drafts. */
+export function bookNav(): NavGroup {
+  return {
+    label: "Across your book",
+    items: [
+      { href: "/sentinel/digest", label: "Coverage digest", hint: "What needs attention across every company", keywords: "today attention todo morning" },
+      { href: "/sentinel/portfolio", label: "Portfolio", hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
+      { href: "/sentinel/executive", label: "Executive dashboard", hint: "One page for the whole book" },
+      { href: "/sentinel/calendar", label: "Results calendar", hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
+      { href: "/sentinel/calibration", label: "Confidence calibration", hint: "How far the drafts can be trusted, and what they cost", keywords: "accuracy trust score cost" },
+    ],
+  };
 }
 
 /** Where "switch to project <id>" goes from `pathname`. A page under a project's own address moves to the same
@@ -77,20 +98,18 @@ export function buildCommands(workspaces: Pick<Workspace, "id" | "company_name" 
   const out: Command[] = [
     { id: "go-projects", label: "All projects", hint: "Go to", group: "Go to", run: { href: "/sentinel/projects" } },
     { id: "new-project", label: "New project", hint: "Create a company", group: "Actions", run: { href: "/sentinel/new-project" } },
-    { id: "go-exec", label: "Executive dashboard", hint: "Go to", group: "Go to", run: { href: "/sentinel/executive" } },
-    { id: "go-portfolio", label: "Portfolio", hint: "Go to", group: "Go to", keywords: "holdings positions weights book exposure", run: { href: "/sentinel/portfolio" } },
-    { id: "go-digest", label: "Coverage digest", hint: "Go to", group: "Go to", keywords: "today attention todo morning", run: { href: "/sentinel/digest" } },
-    { id: "go-calendar", label: "Results calendar", hint: "Go to", group: "Go to", keywords: "results due deadline quarter earnings season", run: { href: "/sentinel/calendar" } },
-    { id: "go-calibration", label: "Confidence calibration", hint: "Go to", group: "Go to", keywords: "accuracy trust score", run: { href: "/sentinel/calibration" } },
+    ...bookNav().items.map((i) => ({ id: `go-${i.label}`, label: i.label, hint: "Go to", group: "Go to", keywords: i.keywords, run: { href: i.href } })),
   ];
   if (current) {
     const ws = workspaces.find((w) => w.id === current);
     const canWrite = !!ws && ws.owner_id === userId;
     for (const g of projectNav(current, canWrite)) {
       for (const item of g.items) {
-        out.push({ id: `go-${item.label}`, label: item.label, hint: ws ? `Go to, ${ws.company_name}` : "Go to", group: "Go to", run: { href: item.href } });
+        out.push({ id: `go-${item.label}`, label: item.label, hint: ws ? `Go to, ${ws.company_name}` : "Go to", group: "Go to", keywords: item.keywords, run: { href: item.href } });
       }
     }
+    // The form that checks a new period on the server, reached from Edit periods and from here.
+    if (canWrite) out.push({ id: "add-period-checked", label: "Add a period (checked on the server)", hint: ws ? `Go to, ${ws.company_name}` : "Go to", group: "Actions", keywords: "new period enter figures validate", run: { href: `/sentinel/data-entry?workspace=${current}` } });
   }
   for (const w of workspaces) {
     out.push({

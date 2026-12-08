@@ -11,7 +11,7 @@ that belongs to that project. Nothing about the data model changed; "project" is
 | Projects home: cards, one big "New project" | `/sentinel/projects` | You see every company, its latest year, health and open findings before you open anything. |
 | Project overview with a getting-started checklist | `/sentinel/projects/[id]` | A new project is never an empty page: it says what is missing (balance sheet, cash flow, a prior year) and what each step unlocks. |
 | Project switcher in the top bar | Top bar | Change company without going back to a list; the choice follows you to every page. |
-| Side nav that belongs to the project | Sidebar | Data, Analysis, Settings, in that order, for the company you are in. |
+| Side nav that belongs to the project | Sidebar | Overview, Bring in data, Read, Decide, Export and share, Settings, in that order (the order an analyst works), for the company you are in; the pages across every company sit below, under "Across your book". |
 | Command menu (Ctrl/Cmd+K) | Command palette | Jump anywhere, switch project, change the display unit, start a new project, from the keyboard. |
 | Import data from CSV | Import (PDF, CSV, Excel) | A multi-year sheet becomes several statements in one step, with a preview you confirm. |
 | Table editor | Statements | The statements are the table; Add, Import, Edit are actions on it. |

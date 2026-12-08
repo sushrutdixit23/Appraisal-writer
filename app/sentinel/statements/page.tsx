@@ -165,7 +165,7 @@ export default function FinancialStatementsPage() {
     .sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
 
   /** The tidy data files: Excel Tables for pivots and Power BI, plain CSV, or SQL. Amounts are as reported, whatever the Display unit says. */
-  async function exportData(format: "xlsx" | "csv" | "sql", table: "facts" | "findings" = "facts") {
+  async function exportData(format: "xlsx" | "csv" | "sql" | "json", table: "facts" | "findings" = "facts") {
     const key = `${format}${table === "findings" ? "-findings" : ""}`;
     setDownloadingData(key);
     try {
@@ -185,7 +185,7 @@ export default function FinancialStatementsPage() {
       const a = document.createElement("a");
       a.href = url;
       const base = workspace.company_name.replace(/[^\w.-]+/g, "_");
-      a.download = format === "xlsx" ? `${base}_Sentinel_data.xlsx` : format === "sql" ? `${base}_sentinel.sql` : `${base}_${table}.csv`;
+      a.download = format === "xlsx" ? `${base}_Sentinel_data.xlsx` : format === "sql" ? `${base}_sentinel.sql` : format === "json" ? `${base}_sentinel.json` : `${base}_${table}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -341,6 +341,7 @@ export default function FinancialStatementsPage() {
             ["csv", "facts", "Data as CSV", "One row per period and line, reported and computed ratios"],
             ["csv", "findings", "Findings as CSV", "The annual-report findings with page and printed words"],
             ["sql", "facts", "Data as SQL", "CREATE TABLE and INSERT statements for any SQL engine"],
+            ["json", "facts", "Data as JSON", "Facts and findings in one file, with a schema version, for code to read"],
           ] as const).map(([format, table, label, hint]) => {
             const key = `${format}${table === "findings" ? "-findings" : ""}`;
             return (

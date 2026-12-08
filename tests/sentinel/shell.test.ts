@@ -4,7 +4,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { displayFormat, parseDisplayUnit } from "../../app/sentinel/lib/displayUnitCore";
-import { buildCommands, filterCommands, isActive, projectNav, projectSwitchTarget, setupChecklist } from "../../app/sentinel/lib/shell/nav";
+import { bookNav, buildCommands, filterCommands, isActive, projectNav, projectSwitchTarget, setupChecklist } from "../../app/sentinel/lib/shell/nav";
+import { exportSections } from "../../app/sentinel/lib/exportClient";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { st } from "./helpers";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
@@ -50,14 +53,76 @@ test("display unit: anything unrecognised is 'as reported'", () => {
 // ---- side nav -------------------------------------------------------------------------------------------------
 const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map((i) => i.label));
 
-test("nav: an owner sees every page, in the order Overview, Data, Analysis, Settings", () => {
+test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, Export and share, Settings", () => {
   const nav = projectNav("p1", true);
-  assert.deepEqual(flat(nav), ["Overview", "Statements", "Import files", "Edit periods", "KPIs", "Peers and trends", "Results brief", "Covenants", "Investigations", "Reviews", "Settings"]);
-  assert.deepEqual(nav.map((g) => g.label), [null, "Data", "Analysis", null]);
+  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
 });
 
-test("nav: a reference company gets only the pages that read", () => {
-  assert.deepEqual(flat(projectNav("p1", false)), ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Settings"]);
+test("nav: a reference company gets only the pages that read, and still gets Export", () => {
+  const nav = projectNav("p1", false);
+  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", "Export and share", null]);
+});
+
+test("nav: every item says what it is for, so a hover or the command palette can answer 'where is the Excel download?'", () => {
+  for (const g of [...projectNav("p1", true), bookNav()]) for (const i of g.items) assert.ok(i.hint && i.hint.length > 10, i.label);
+  const found = filterCommands(buildCommands(ws, "me", "a"), "powerpoint").map((c) => c.label);
+  assert.ok(found.includes("Export"), found.join(", "));
+  const json = filterCommands(buildCommands(ws, "me", "a"), "json").map((c) => c.label);
+  assert.ok(json.includes("Export"), json.join(", "));
+});
+
+test("nav: the book-wide pages are in one group, in the order a morning goes", () => {
+  const b = bookNav();
+  assert.equal(b.label, "Across your book");
+  assert.deepEqual(b.items.map((i) => i.label), ["Coverage digest", "Portfolio", "Executive dashboard", "Results calendar", "Confidence calibration"]);
+});
+
+// Every page under app/sentinel is either in a nav, or named here with the way a person gets to it. A new page that is in neither fails this test, which is the
+// point: a feature with no button is the thing this guards against.
+const REACHED_OTHER_WAYS: Record<string, string> = {
+  "projects": "All projects, in the side nav and the top bar",
+  "new-project": "+ New project, in the side nav",
+  "projects/[id]": "Overview, in the side nav, and a project's card on Projects",
+  "projects/[id]/import": "Import files, in the side nav",
+  "projects/[id]/settings": "Settings, in the side nav",
+  "data-entry": "a link on Edit periods, and a command in the palette",
+  "reviews/[id]": "a review in the list on Reviews",
+  "home": "a redirect that keeps old links working; it is not a destination",
+};
+const pageRoutes = (dir: string, rel = ""): string[] => {
+  const out: string[] = [];
+  for (const e of readdirSync(join(dir, rel), { withFileTypes: true })) {
+    if (e.isDirectory() && e.name !== "lib" && e.name !== "e2e") out.push(...pageRoutes(dir, rel ? `${rel}/${e.name}` : e.name));
+    else if (e.isFile() && e.name === "page.tsx" && rel) out.push(rel);
+  }
+  return out;
+};
+
+test("nav: every page under app/sentinel is in a nav or has a named way in", () => {
+  const dir = join(process.cwd(), "app", "sentinel");
+  assert.ok(existsSync(dir));
+  const inNav = new Set<string>();
+  for (const g of [...projectNav("ID", true), bookNav()]) for (const i of g.items) inNav.add(i.href.split("?")[0].replace("/sentinel/", "").replace("/sentinel", "").replace("ID", "[id]"));
+  const missing = pageRoutes(dir).filter((r) => !inNav.has(r) && !(r in REACHED_OTHER_WAYS));
+  assert.deepEqual(missing, [], `pages with no nav entry and no named way in: ${missing.join(", ")}`);
+  for (const r of Object.keys(REACHED_OTHER_WAYS)) assert.ok(existsSync(join(dir, r, "page.tsx")), `${r} is listed as reached another way but has no page`);
+});
+
+test("export: every download on the Export page points at a route that exists, with a unique id and a file name", () => {
+  const sections = exportSections("w1", "Alpha Tyres Ltd", "INR_LAKH");
+  const entries = sections.flatMap((s) => s.entries);
+  assert.equal(new Set(entries.map((e) => e.testid)).size, entries.length);
+  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note"]);
+  for (const e of entries) {
+    const route = e.job.path.split("?")[0].replace("/api/", "");
+    assert.ok(existsSync(join(process.cwd(), "app", "api", route, "route.ts")), `${e.job.path} has no route`);
+    assert.match(e.job.filename, /^Alpha_Tyres_Ltd_.+\.(xlsx|csv|sql|json|pdf|pptx|docx)$/);
+    assert.equal(e.job.body.workspace_id, "w1");
+  }
+  assert.ok(entries.find((e) => e.testid === "export-data-json")!.job.path.includes("format=json"));
+  assert.equal(entries.find((e) => e.testid === "export-kpi-pdf")!.job.body.unit, "INR_LAKH");
 });
 
 test("nav: links carry the project so a pasted link opens on it", () => {

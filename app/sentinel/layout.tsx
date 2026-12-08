@@ -3,7 +3,8 @@
 // Sentinel - the shell. A company is a project, and everything hangs off the project you are in:
 //
 //   top bar   Projects / <project switcher> / <page>            Ctrl+K            Display: As reported | Crore | Lakh | Million
-//   sidebar   All projects, + New project, then THE PROJECT'S nav (Overview, Data, Analysis, Settings)
+//   sidebar   + New project and All projects (pick a company), then THE PROJECT'S nav in the order an analyst works: Overview, Bring in data, Read, Decide,
+//             Export and share, Settings, then the pages that look across the whole book
 //
 // The choice of project is shared (see useSelectedWorkspace): the switcher, the palette, every page's own picker
 // and every link move together. The side nav only offers a project's write pages (Add, Import, Edit) when the
@@ -17,7 +18,7 @@ import { MotionConfig } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { CommandPalette } from "./lib/shell/CommandPalette";
 import { DisplayUnitControl } from "./lib/shell/DisplayUnitControl";
-import { isActive, projectNav } from "./lib/shell/nav";
+import { bookNav, isActive, projectNav } from "./lib/shell/nav";
 import { ProjectSwitcher } from "./lib/shell/ProjectSwitcher";
 import { ShellProvider, useShell } from "./lib/shell/ShellData";
 import { SANS, SERIF, T } from "./lib/theme";
@@ -150,13 +151,18 @@ function Shell({ children }: { children: React.ReactNode }) {
     fontSize: "0.86rem",
     fontWeight: active ? 600 : 400,
     color: active ? T.sidebarText : T.sidebarTextMuted,
-    padding: "0.5rem 0.7rem",
+    padding: "0.36rem 0.7rem",
     background: active ? "rgba(0,33,71,0.09)" : "transparent",
     borderLeft: active ? `2px solid ${T.accent}` : "2px solid transparent",
   });
   const groupLabel: React.CSSProperties = {
-    fontSize: "0.62rem", fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "1rem 0 0.35rem 0.7rem",
+    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.64rem", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
   };
+  // A small gold diamond before each stage: the identity's own marker (decoration only, the word carries the meaning).
+  const stage = (text: string) => (
+    <p style={groupLabel}><span aria-hidden="true" style={{ width: 5, height: 5, background: T.gold, transform: "rotate(45deg)", flexShrink: 0 }} />{text}</p>
+  );
+  const book = bookNav();
 
   return (
     <div className="sn-root" style={{ display: "flex", minHeight: "100vh", background: T.background, fontFamily: SANS, color: T.ink }}>
@@ -208,7 +214,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
         {project && (
           <>
-            <div style={{ margin: "1.1rem 0 0.2rem 0", padding: "0.7rem 0.7rem 0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="project-block">
+            <div style={{ margin: "1.1rem 0 0.2rem 0", padding: "0.75rem 0.8rem 0.7rem", background: T.card, border: `1px solid ${T.rule}`, borderLeft: `3px solid ${T.accent}`, borderRadius: 3 }} data-testid="project-block">
               <p style={{ fontFamily: SERIF, fontSize: "1.02rem", fontWeight: 500, color: T.sidebarText, margin: "0 0 0.25rem 0", lineHeight: 1.25 }}>{project.company_name}</p>
               <p style={{ fontSize: "0.7rem", color: T.sidebarTextMuted, margin: 0, lineHeight: 1.5 }}>
                 {canWrite ? "Your project" : "Reference company, read-only"}
@@ -219,11 +225,11 @@ function Shell({ children }: { children: React.ReactNode }) {
             <nav aria-label={`${project.company_name} pages`} className="sn-nav">
               {nav.map((group, gi) => (
                 <div key={gi}>
-                  {group.label && <p style={groupLabel}>{group.label}</p>}
+                  {group.label && stage(group.label)}
                   {group.items.map((item) => {
                     const active = isActive(pathname, item.href, item.exact);
                     return (
-                      <Link key={item.label} href={item.href} style={linkStyle(active)} aria-current={active ? "page" : undefined}>
+                      <Link key={item.label} href={item.href} title={item.hint} style={linkStyle(active)} aria-current={active ? "page" : undefined}>
                         {item.label}
                       </Link>
                     );
@@ -239,22 +245,12 @@ function Shell({ children }: { children: React.ReactNode }) {
         )}
 
         <nav aria-label="Portfolio" className="sn-nav" style={{ marginTop: "0.4rem" }}>
-          <p style={groupLabel}>Portfolio</p>
-          <Link href="/sentinel/executive" style={linkStyle(pathname === "/sentinel/executive")} aria-current={pathname === "/sentinel/executive" ? "page" : undefined}>
-            Executive dashboard
-          </Link>
-          <Link href="/sentinel/portfolio" style={linkStyle(pathname === "/sentinel/portfolio")} aria-current={pathname === "/sentinel/portfolio" ? "page" : undefined}>
-            Portfolio
-          </Link>
-          <Link href="/sentinel/digest" style={linkStyle(pathname === "/sentinel/digest")} aria-current={pathname === "/sentinel/digest" ? "page" : undefined}>
-            Coverage digest
-          </Link>
-          <Link href="/sentinel/calendar" style={linkStyle(pathname === "/sentinel/calendar")} aria-current={pathname === "/sentinel/calendar" ? "page" : undefined}>
-            Results calendar
-          </Link>
-          <Link href="/sentinel/calibration" style={linkStyle(pathname === "/sentinel/calibration")} aria-current={pathname === "/sentinel/calibration" ? "page" : undefined}>
-            Confidence calibration
-          </Link>
+          {book.label && stage(book.label)}
+          {book.items.map((item) => (
+            <Link key={item.label} href={item.href} title={item.hint} style={linkStyle(pathname === item.href)} aria-current={pathname === item.href ? "page" : undefined}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         <p style={{ marginTop: "auto", paddingTop: "1.2rem", fontSize: "0.68rem", lineHeight: 1.5, color: T.sidebarTextMuted }}>
