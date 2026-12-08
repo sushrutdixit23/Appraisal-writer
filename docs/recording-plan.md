@@ -6,7 +6,7 @@ Written after a full test on 2026-12-08. Nothing here is a claim about accuracy 
 
 | Check | Result |
 | --- | --- |
-| Unit and route tests (`npm run test:sentinel`) | 848 pass, 0 fail, 1 skipped (849 in all) (the live-model test, which needs a real key) |
+| Unit and route tests (`npm run test:sentinel`) | 861 pass, 0 fail, 1 skipped (862 in all) (the live-model test, which needs a real key) |
 | Every migration in embedded Postgres (`npm run test:migrations`) | all 9 groups ok |
 | Typecheck (`tsc --noEmit`) | clean |
 | Production build (`npm run build`) | compiled, 62 pages |

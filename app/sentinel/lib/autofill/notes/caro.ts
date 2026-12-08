@@ -9,7 +9,10 @@
 // never as clear. Every result carries its clause, its page and the auditor's own words.
 //
 // It does not read the tables inside a clause (the disputed statutory dues schedule, the list of loans granted), judge whether an adverse answer is material,
-// or assess the clauses that are rarely adverse (valuation of PPE, benami property, struck-off companies, auditor resignation).
+// or assess the clauses that are rarely adverse (valuation of PPE, benami property, struck-off companies). Clause (ix) holds six questions; (a) and (b) are read as the
+// clause, and (c) to (f) - term loans diverted, short-term funds used long-term, funds taken for subsidiaries, loans against pledged group shares - are read on their own
+// (ids "ix.c" to "ix.f") and only raised when the wording is recognised, because a "not defaulted" in (a) says nothing about (d). The wordings follow ICAI's Guidance Note
+// on CARO 2020 (June 2020 edition) and its illustrative reports.
 
 import type { PdfPage } from "../../extraction";
 import type { NoteFinding } from "./ageing";
@@ -92,7 +95,12 @@ export function findCaroPages(pages: PdfPage[]): PdfPage[][] {
 
 type Pattern = { re: RegExp; /** The pattern carries its own negation ("not regular in depositing"), so the usual "a no/not earlier in the sentence cancels it" test is skipped. */ direct?: boolean };
 type Rule = {
+  /** The id the result carries: the clause numeral ("ix"), or the numeral and sub-clause ("ix.d") when a clause holds several separate questions. */
   id: string;
+  /** The clause the rule is read from, when that is not its id ("ix" for "ix.d"). */
+  clause?: string;
+  /** Raised only when the answer is recognised, either way. Wording it does not recognise says nothing here, because the clause is already read as a whole by another rule. */
+  soft?: boolean;
   title: string;
   /** Standard wording of a clean answer. */
   clear: RegExp[];
@@ -120,14 +128,49 @@ const RULES: Rule[] = [
     adverse: [{ re: /\bdefault(?:ed|s)?\b[^.]{0,80}(?:repayment|loans?|borrowings?|interest)/i }, { re: /delay(?:s|ed)? in (?:the )?(?:repayment|payment)[^.]{0,80}(?:loans?|borrowings?|interest|principal)/i }, { re: /(?:has|have) been declared (?:a )?wilful defaulter/i, direct: true }],
   },
   {
+    // Clause 3(ix)(c): were term loans applied for the purpose they were taken for. ICAI Guidance Note on CARO 2020, para 62.
+    id: "ix.c", clause: "ix", soft: true, title: "Term loans applied for another purpose", severity: "high",
+    clear: [/term loans? (?:were|was|have been|has been) (?:applied|utili[sz]ed|used) for the (?:purpose|purposes) for which[^.]{0,60}obtained|(?:not|never) (?:raised|obtained|taken|availed) any term loans?|(?:no|not any) term loans? (?:were|was) (?:raised|obtained|taken|availed)/i],
+    adverse: [{ re: /(?:were|was|have been|has been) not (?:been )?(?:applied|utili[sz]ed|used) for the (?:purpose|purposes) for which[^.]{0,60}obtained/i, direct: true }, { re: /\b(?:loans?|funds?)\b[^.]{0,60}\b(?:were|was|have been|has been) diverted\b|\bdiverted\b[^.]{0,80}(?:Rs|\u20b9|`|amounting|aggregating)/i }],
+  },
+  {
+    // Clause 3(ix)(d): short-term funds used for long-term purposes. The ICAI illustration of the unfavourable form is "has used funds raised on short-term basis aggregating to Rs. X crores for long-term purposes".
+    id: "ix.d", clause: "ix", soft: true, title: "Short-term funds used for long-term purposes", severity: "high",
+    clear: [/no funds raised on (?:a )?short[- ]?term basis (?:have|has) been used for long[- ]?term/i, /not used (?:any )?funds raised on (?:a )?short[- ]?term basis for long[- ]?term/i],
+    adverse: [{ re: /(?:has|have) used (?:the )?funds raised on (?:a )?short[- ]?term basis[^.]{0,120}long[- ]?term/i }, { re: /funds raised on (?:a )?short[- ]?term basis (?:have|has) been used for long[- ]?term/i }],
+  },
+  {
+    // Clause 3(ix)(e): funds taken on account of, or to meet the obligations of, subsidiaries, associates or joint ventures.
+    id: "ix.e", clause: "ix", soft: true, title: "Funds taken to meet obligations of subsidiaries, associates or joint ventures", severity: "medium",
+    clear: [/not taken any funds from any (?:entity|person)[^.]{0,120}(?:subsidiar|associate|joint venture)/i],
+    adverse: [{ re: /(?:has|have) taken funds from[^.]{0,160}(?:on account of|to meet the obligations)[^.]{0,80}(?:subsidiar|associate|joint venture)/i }],
+  },
+  {
+    // Clause 3(ix)(f): loans raised on the pledge of securities held in subsidiaries, joint ventures or associates. The clause asks for details and a default report, so raising such a loan is surfaced for reading, not as a default.
+    id: "ix.f", clause: "ix", soft: true, title: "Loans raised on the pledge of group-company securities", severity: "medium",
+    clear: [/not raised (?:any )?loans?[^.]{0,80}pledge of securities/i],
+    adverse: [{ re: /(?:has|have) raised loans?[^.]{0,80}pledge of securities/i }],
+  },
+  {
     id: "xi", title: "Fraud", severity: "high",
     clear: [/no fraud[^.]{0,120}(?:noticed|reported)|nor any fraud/i],
     adverse: [{ re: /fraud[^.]{0,160}(?:noticed|reported)[^.]{0,160}(?:Rs|\u20b9|`|amount)/i }, { re: /fraud[^.]{0,200}(?:Rs|\u20b9|`|amounting)[^.]{0,160}(?:noticed|reported)/i }, { re: /(?:sub-?section\s*\(12\)\s*of\s*section\s*143|section\s*143\s*\(12\))[^.]{0,200}(?:has|have) been (?:filed|submitted|reported)/i }, { re: /report[^.]{0,60}(?:has|have) been filed[^.]{0,120}ADT-?4/i }],
   },
   {
+    id: "xiii", title: "Related-party transactions", severity: "medium",
+    clear: [/in compliance with sections? 177 and 188|(?:comply|complied|compliance) with sections? 177 and 188|not applicable/i],
+    adverse: [{ re: /not in compliance with[^.]{0,60}(?:177|188)|not (?:been )?(?:complied|in compliance)[^.]{0,60}sections? 177/i, direct: true }],
+  },
+  {
     id: "xvii", title: "Cash losses", severity: "high",
     clear: [/not incurred (?:any )?cash losses?/i],
     adverse: [{ re: /incurred cash loss(?:es)?[^.]{0,60}(?:of|amounting|aggregating)/i }, { re: /cash loss(?:es)?[^.]{0,60}(?:Rs|\u20b9|`)\s*[\d,]+/i }],
+  },
+  {
+    // ICAI Guidance Note, clause 3(xviii): "There has been resignation of the statutory auditors during the year and we have taken into consideration the issues, objections or concerns raised by the outgoing auditors." The clean form is "There has been no resignation".
+    id: "xviii", title: "Resignation of the statutory auditors", severity: "high",
+    clear: [/no resignation of the statutory auditors?|statutory auditors? (?:has|have) not resigned|not applicable/i],
+    adverse: [{ re: /there (?:has|have) been (?:a |the )?resignations? of (?:the )?statutory auditors?/i, direct: true }, { re: /(?:issues|objections|concerns)[^.]{0,40}raised by the outgoing auditors?/i }],
   },
   {
     id: "xix", title: "Ability to meet liabilities within a year", severity: "high",
@@ -217,8 +260,11 @@ export function readCaro(pages: PdfPage[]): CaroResult[] {
     const scope = /consolidated/i.test(head) && !/standalone/i.test(head) ? "consolidated" : /standalone/i.test(head) ? "standalone" : "unknown";
     const clauses: CaroClause[] = [];
     for (const rule of RULES) {
-      const b = blocks.find((x) => x.id === rule.id);
-      if (b) clauses.push(assess(rule, b));
+      const b = blocks.find((x) => x.id === (rule.clause ?? rule.id));
+      if (!b) continue;
+      const c = assess(rule, b);
+      if (rule.soft && c.status === "read_it") continue;
+      clauses.push(c);
     }
     const x21 = blocks.find((x) => x.id === "xxi");
     if (x21) clauses.push(consolidatedClause(x21));
@@ -245,13 +291,13 @@ export function caroFindings(results: CaroResult[]): NoteFinding[] {
       const where = r.scope === "unknown" ? "" : ` (${r.scope})`;
       if (c.status === "adverse") {
         out.push({
-          id: `caro_${c.id}`, severity: rule?.severity ?? "high", page: c.page,
+          id: `caro_${c.id.replace(".", "_")}`, severity: rule?.severity ?? "high", page: c.page,
           title: `The auditor's CARO answer on ${c.title.toLowerCase()} is not the clean one${where}`,
-          detail: `Clause (${c.id}): "${c.excerpt}"`,
+          detail: `Clause (${c.id.replace(".", ")(")}): "${c.excerpt}"`,
         });
       } else if (rule?.severity === "high") {
         out.push({
-          id: `caro_${c.id}_read`, severity: "info", page: c.page,
+          id: `caro_${c.id.replace(".", "_")}_read`, severity: "info", page: c.page,
           title: `CARO clause (${c.id}) on ${c.title.toLowerCase()}: wording not recognised${where}`,
           detail: `Sentinel could not match this answer to the standard clean or adverse form, so it is not marked clear. Read it: "${cut(c.excerpt, 360)}"`,
         });
