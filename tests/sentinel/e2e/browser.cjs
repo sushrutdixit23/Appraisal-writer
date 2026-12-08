@@ -512,6 +512,32 @@ async function ready(page, url, waitFor) {
     assert.equal(await a.locator("tbody tr").count(), 4); // the four confidence buckets
   }, a);
 
+  await check("Balance sheet mix: when total assets are not on file the section says why and draws no ring (a ring that did not add up would mislead)", async () => {
+    await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
+    await a.waitForSelector("text=Balance sheet mix");
+    assert.equal(await a.locator('svg[role="img"][aria-label^="Where the assets sit"]').count(), 0);
+    assert.ok(await a.getByText(/Not drawn: the balance sheet needs total assets/).isVisible());
+  }, a);
+
+  await check("Data exports: Excel Tables, CSV, findings and SQL download from Statements, with the company's own rows", async () => {
+    await ready(a, "/sentinel/statements?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
+    const take = async (id) => { const [d] = await Promise.all([a.waitForEvent("download", { timeout: 120000 }), a.getByTestId(id).click()]); return d; };
+    const xlsx = await take("export-data-xlsx");
+    assert.match(xlsx.suggestedFilename(), /^Alpha_Tyres_Sentinel_data\.xlsx$/);
+    assert.equal(fs.readFileSync(await xlsx.path()).subarray(0, 2).toString(), "PK");
+    const csv = await take("export-data-csv");
+    assert.match(csv.suggestedFilename(), /^Alpha_Tyres_facts\.csv$/);
+    const text = fs.readFileSync(await csv.path(), "utf8");
+    assert.match(text, /^\uFEFFcompany,basis,period_label/);
+    assert.match(text, /Alpha Tyres,consolidated,FY26,.*,revenue_from_operations,Revenue from operations,/);
+    assert.ok(!/Bravo/.test(text), "another person's company never appears");
+    const sql = await take("export-data-sql");
+    assert.match(sql.suggestedFilename(), /^Alpha_Tyres_sentinel\.sql$/);
+    assert.match(fs.readFileSync(await sql.path(), "utf8"), /CREATE TABLE IF NOT EXISTS sentinel_facts/);
+    const findings = await take("export-data-csv-findings");
+    assert.match(findings.suggestedFilename(), /^Alpha_Tyres_findings\.csv$/);
+  }, a);
+
   await check("Export: the PDF download works from the dashboard and is a real PDF", async () => {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=Key figures");
@@ -823,7 +849,7 @@ async function ready(page, url, waitFor) {
       await a.waitForSelector("text=Key figures");
       await a.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const top = await a.evaluate(() => document.querySelector("#sentinel-sidebar").getBoundingClientRect().top);
-      assert.equal(top, 0, "the sidebar scrolled away with the page");
+      assert.ok(Math.abs(top) < 1, `the sidebar scrolled away with the page (top ${top})`); // sub-pixel rounding on a fractional page height is not a scroll
       assert.ok(await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).isVisible());
       await a.evaluate(() => window.scrollTo(0, 0));
 

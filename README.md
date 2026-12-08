@@ -303,6 +303,7 @@ Tables (all in the `public` schema, prefixed `sentinel_`): `workspaces` (a proje
 npm install
 npm run dev                  # http://localhost:3000/sentinel/projects
 npm run demo                 # no Supabase, no sign-in: fictional data, open http://localhost:3100/demo-signin
+npm run ocr:bench            # score OCR variants on pages with known figures (see docs/ocr.md)
 
 npm run test:sentinel        # unit and route tests against a fake Supabase and fake model
 npm run test:migrations      # every migration, in embedded Postgres

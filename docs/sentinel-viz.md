@@ -14,12 +14,13 @@ hover layer in by default, give every chart a table twin.
 | An amount over the years | **Columns on a zero baseline**; a loss hangs below it | KPIs: Trend |
 | Two margins over the years | Line, two featured series (bronze, steel blue) | KPIs: Trend |
 | Revenue to profit, step by step | **Waterfall**: always ends on the reported profit | Statements |
-| Debt against equity | One **split bar** (not a pie) | KPIs: Capital structure |
+| Debt against equity | One **split bar** | KPIs: Capital structure |
+| How one whole divides (where the assets sit, how they are funded) | **Ring** (donut): at most five slices, largest first from 12 o'clock, each named with its value and share beside the ring, the whole in the centre, a Table view | KPIs: Balance sheet mix |
 | A single figure and how it moved | **Stat tile**: value, change on last year, shape over the years, formula one press away | KPIs, Overview |
 | Companies against each other on many measures | **Benchmark table**, heat-shaded within each column, sortable | Peers and trends |
 | A statement over several periods | **Comparative statement table** with trend, YoY, CAGR and peer gap | Statements |
 
-Not used, on purpose: pie or donut charts, dual axes, a legend of ten colours, a number on every point,
+Not used, on purpose: a ring for anything that is not the parts of one whole, or with more than five slices (more are folded into "Other"); dual axes, a legend of ten colours, a number on every point,
 dashed grid lines, a rainbow.
 
 ## Colour
@@ -83,3 +84,12 @@ check for this). Figures are never counted up from zero: what you copy or screen
   re-converted by the Display switch.
 - Tested on the seeded demo data and a handful of periods. A company with dozens of quarters will exercise the
   label thinning and marker rules more than anything here has.
+
+## The ring (decided 2026-12)
+
+The earlier rule banned pies and donuts. They are allowed again for one job, a true part-to-whole with five or fewer parts, and only with what makes them readable:
+slices run largest first from 12 o'clock; a list beside the ring names every slice with its value and share, so nothing depends on telling two blues apart;
+the whole is written in the centre; hovering or focusing a row lifts its slice and dims the rest; the Table view carries every number; slices are separated by a
+gap of surface, not an outline; the colours are three blues stepped in lightness, the subject bronze, and a neutral for the remainder, each clearing 3:1 on the white
+card (checked in the tests). A ring is not drawn when its parts do not fit inside the whole, because a ring that did not add up would mislead. Used for the
+balance-sheet mix on the KPI page; anything that is not the parts of one whole stays a bar.

@@ -342,3 +342,23 @@ test("ring colours: every slice colour clears 3:1 on the white card, and no two 
   assert.equal(new Set(all).size, all.length);
   for (const c of all) assert.ok(contrastRatio(c, VIZ.surface) >= 3, c);
 });
+
+test("the ring renders its parts in the accessible name, a list with value and share, and the centre total; five at most", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { DonutChart } = await import("../../app/sentinel/lib/viz/DonutChart");
+  const parts = [
+    { id: "fixed", label: "Fixed assets", value: 700 }, { id: "recv", label: "Trade receivables", value: 120 }, { id: "inv", label: "Inventory", value: 100 },
+    { id: "cash", label: "Cash and equivalents", value: 110 }, { id: "x1", label: "Tiny one", value: 30 }, { id: "x2", label: "Tiny two", value: 20 }, { id: "rest", label: "Everything else", value: 220 },
+  ];
+  const html = renderToStaticMarkup(createElement(DonutChart, { parts, format: (v: number) => String(v), ariaLabel: "Where the assets sit", centreLabel: "Total assets", centreValue: "1,300" }));
+  assert.match(html, /aria-label="Where the assets sit: Fixed assets 54%, Everything else 17%, Trade receivables 9%, Cash and equivalents 8%, Other 12%"/);
+  assert.equal((html.match(/<li /g) ?? []).length, 5); // seven parts fold to five slices
+  assert.match(html, />Total assets</);
+  assert.match(html, />1,300</);
+  assert.match(html, /<title>Fixed assets: 700 \(53\.8%\)<\/title>/);
+  assert.match(html, />Chart</);
+  assert.match(html, />Table</);
+  const none = renderToStaticMarkup(createElement(DonutChart, { parts: [{ id: "a", label: "A", value: 0 }], format: String, ariaLabel: "x", centreLabel: "t", centreValue: "0" }));
+  assert.match(none, /No data for this selection/);
+});
