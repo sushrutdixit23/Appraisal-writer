@@ -33,6 +33,10 @@ export const VIZ = {
   favorableWash: "#EAF1F9",
   unfavorableWash: "#FBEEE6",
   neutralWash: "#F3EFE7",
+  // Part-to-whole ring: three blues stepped in lightness (largest slice darkest), a fourth in the subject bronze, then a neutral for "Other". Every step clears 3:1 on the white card (checked in the tests). Slices are also told apart by
+  // size order, a surface-coloured gap, and a direct label with the value and share beside the ring, so colour is never the only channel.
+  ramp: ["#14355A", "#2B6CB0", "#5C93C9", "#B0652B"],
+  other: "#8F897D",
   grid: "#ECE6DA",
   axis: "#CFC7B6",
   textSoft: "#6B6660",

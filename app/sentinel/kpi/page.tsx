@@ -39,6 +39,7 @@ import { useDisplayUnit } from "../lib/displayUnit";
 import type { DisplayFormat } from "../lib/displayUnitCore";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { ColumnChart } from "../lib/viz/ColumnChart";
+import { DonutChart } from "../lib/viz/DonutChart";
 import { LineChart } from "../lib/viz/LineChart";
 import { RankChart } from "../lib/viz/RankChart";
 import { SeverityMeter } from "../lib/viz/SeverityMeter";
@@ -475,6 +476,31 @@ export default function KpiDashboardPage() {
   // card needs maxScore too, since a criterion the company lacks data for (shares outstanding, cost of
   // goods sold) is left out of the denominator rather than counted as a point not earned.
   const piotroskiNow = latestOwnStatement ? piotroskiF(latestOwnStatement, priorOwnStatement) : null;
+
+  // Balance-sheet mix: two rings, each a true part of one whole (total assets). Drawn only when the named parts fit inside the whole; a statement
+  // whose parts overshoot it (a mis-keyed figure, or a debt line that overlaps another) is not drawn rather than drawn wrong.
+  const mixOf = (whole: number | null | undefined, named: { id: string; label: string; v: number | null | undefined }[], restLabel: string) => {
+    if (whole == null || whole <= 0) return null;
+    const have = named.filter((n) => n.v != null && n.v > 0);
+    if (have.length === 0) return null;
+    const used = have.reduce((acc, n) => acc + (n.v as number), 0);
+    if (used > whole * 1.0001 || named.some((n) => n.v != null && n.v < 0)) return null;
+    const parts = have.map((n) => ({ id: n.id, label: n.label, value: du.fromCompany(n.v as number, selected.currency_unit) }));
+    const rest = whole - used;
+    if (rest > whole * 0.0005) parts.push({ id: "rest", label: restLabel, value: du.fromCompany(rest, selected.currency_unit) });
+    return { parts, whole: du.fromCompany(whole, selected.currency_unit) };
+  };
+  const assetMix = latestOwnStatement ? mixOf(latestOwnStatement.total_assets, [
+    { id: "fixed", label: "Fixed assets", v: latestOwnStatement.fixed_assets },
+    { id: "recv", label: "Trade receivables", v: latestOwnStatement.trade_receivables },
+    { id: "inv", label: "Inventory", v: latestOwnStatement.inventory },
+    { id: "cash", label: "Cash and equivalents", v: latestOwnStatement.cash_and_equivalents },
+  ], "Everything else") : null;
+  const fundingMix = latestOwnStatement ? mixOf(latestOwnStatement.total_assets, [
+    { id: "equity", label: "Equity", v: latestOwnStatement.total_equity },
+    { id: "debt", label: "Debt", v: latestOwnStatement.total_debt },
+    { id: "pay", label: "Trade payables", v: latestOwnStatement.trade_payables },
+  ], "Other liabilities") : null;
 
   const tiles: { label: string; value: string; note: string | null; formula: string; delta: TileDelta | null; spark: number[] }[] = [
     {
@@ -1010,6 +1036,27 @@ export default function KpiDashboardPage() {
             <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>Margins, as a share of revenue</p>
             <LineChart xLabels={trendLabels} xDates={trendStatements.map((st) => st.period_end_date)} series={marginSeries} kind="percent" ariaLabel="EBITDA and PAT margin by year" height={240} />
           </div>
+        )}
+      </Schedule>
+
+      <Schedule title="Balance sheet mix" subtitle={latestOwnStatement ? `${latestOwnStatement.period_label}, as a share of total assets` : null}>
+        {assetMix || fundingMix ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "2rem" }}>
+            {assetMix && (
+              <div>
+                <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>Where the assets sit</p>
+                <DonutChart parts={assetMix.parts} format={(v) => num(v)} ariaLabel="Where the assets sit" centreLabel="Total assets" centreValue={num(assetMix.whole)} unitHeader={du.ownLabel(selected.currency_unit)} />
+              </div>
+            )}
+            {fundingMix && (
+              <div>
+                <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>How the assets are funded</p>
+                <DonutChart parts={fundingMix.parts} format={(v) => num(v)} ariaLabel="How the assets are funded" centreLabel="Total assets" centreValue={num(fundingMix.whole)} unitHeader={du.ownLabel(selected.currency_unit)} />
+              </div>
+            )}
+          </div>
+        ) : (
+          <p style={{ fontSize: "0.88rem", color: T.inkSoft, margin: 0 }}>Not drawn: the balance sheet needs total assets and at least one named part that fits inside it. A ring that did not add up would mislead.</p>
         )}
       </Schedule>
 
