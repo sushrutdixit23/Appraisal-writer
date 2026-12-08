@@ -1319,7 +1319,7 @@ async function ready(page, url, waitFor) {
   await check("Early warning signals: the checklist separates hit, clear, not read and not readable, with pages and the source caveat", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="ews"]');
     assert.match(await a.locator('[data-testid="ews-summary"]').textContent(), /2 hit, 4 clear, 4 not read, 3 not readable from filings\./);
-    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /not checked against the RBI text.*starting template/);
+    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /Appendix I of RBI's circular of 7 May 2015.*starting template/);
     const status = async (id) => a.locator(`[data-testid="ews-item"][data-id="${id}"]`).getAttribute("data-status");
     assert.equal(await status("caro_fraud"), "hit");
     assert.equal(await status("opinion"), "hit");

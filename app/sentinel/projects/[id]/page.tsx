@@ -413,7 +413,7 @@ export default function ProjectOverviewPage() {
                 <span style={{ color: T.inkSoft }}>&quot;Clear&quot; means the note or figures were read and the signal was absent; &quot;not read&quot; is not clear.</span>
               </p>
               <p style={{ margin: "0.5rem 0 0.2rem 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="ews-source">{EWS_SOURCE_NOTE}</p>
-              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From the RBI-derived list</h3>
+              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From RBI&rsquo;s 2015 illustrative list</h3>
               {group("rbi_list").map(row)}
               <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "1rem 0 0.1rem 0" }}>Also read from the filing (Sentinel&apos;s own, not on that list)</h3>
               {group("also_read").map(row)}

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseNotes, serialiseNotes, type AnnualNotes } from "../../app/sentinel/lib/autofill/notes";
-import { buildEws, EWS_THRESHOLDS, type EwsChecklist } from "../../app/sentinel/lib/ews";
+import { buildEws, EWS_SOURCE_NOTE, EWS_THRESHOLDS, type EwsChecklist } from "../../app/sentinel/lib/ews";
 import { st, ws } from "./helpers";
 
 const W = ws("a", { owner_id: "me", is_public_reference: false, sector: "technology", comparison_basis: "consolidated" });
@@ -120,4 +120,24 @@ test("every item carries its test and its limit, the RBI-derived group is seven,
   assert.equal(c.items.filter((i) => i.group === "rbi_list").length, 7);
   assert.ok(c.items.every((i) => i.how.length > 0 && i.limit.length > 0 && i.reason.length > 0));
   assert.ok(c.items.filter((i) => i.status === "not_readable").every((i) => /Cannot be read from/.test(i.reason)));
+});
+
+// These strings are copied from Appendix I of RBI circular RBI/2014-15/590 (7 May 2015) as published on rbi.org.in, read on 8 December 2026. They are the independent
+// check on the list: if one of them is edited, the checklist no longer says what the regulator's page says.
+const RBI_APPENDIX_I = [
+  "Default in payment to the banks/ sundry debtors and other statutory bodies, etc., bouncing of the high value cheques",
+  "Liabilities appearing in ROC search report, not reported by the borrower in its annual report.",
+  "Substantial increase in unbilled revenue year after year.",
+  "Significant inconsistencies within the annual report (between various sections).",
+  "Poor disclosure of materially adverse information and no qualification by the statutory auditors.",
+  "Increase in borrowings, despite huge cash and cash equivalents in the borrower\u2019s balance sheet.",
+  "Reduction in the stake of promoter / director.",
+];
+
+test("the seven RBI-list indicators are worded exactly as in RBI's 2015 Appendix I, and the source note says what that list is and is not", () => {
+  const c = buildEws(W, [fy()]);
+  assert.deepEqual(c.items.filter((i) => i.group === "rbi_list").map((i) => i.wording), RBI_APPENDIX_I);
+  assert.match(EWS_SOURCE_NOTE, /RBI\/2014-15\/590/);
+  assert.match(EWS_SOURCE_NOTE, /list no indicators/);
+  assert.match(EWS_SOURCE_NOTE, /not checked/);
 });
