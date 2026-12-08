@@ -752,6 +752,14 @@ export default function KpiDashboardPage() {
       spark: series("altman_z"),
     },
     {
+      label: "Accruals ratio",
+      value: pct(ratioNow("accrual_ratio")),
+      note: ratioNow("accrual_ratio") == null ? "Needs profit after tax, cash from operations and total assets, for a full year" : ratioNow("accrual_ratio")! > 0 ? "Profit is ahead of operating cash; compare with earlier years and with peers" : "Operating cash is at or above profit",
+      formula: "(Profit after tax - cash from operations) / average total assets. Sloan (1996) found profit that is not backed by cash persists less; the cash-flow form follows Hribar and Collins (2002). No published cutoff is applied, so read it against this company's own years and its peers. Not meaningful for a bank or NBFC. Full years only",
+      delta: makeDelta("percent", "lower", ratioNow("accrual_ratio"), ratioPrev("accrual_ratio"), vs),
+      spark: series("accrual_ratio"),
+    },
+    {
       label: "Beneish M score",
       value: ratioNow("beneish_m") == null ? "-" : ratioNow("beneish_m")!.toFixed(2),
       note: ratioNow("beneish_m") == null ? "Needs cost of goods sold and SG&A for this and last year, which many filings do not print" : ratioNow("beneish_m")! > BENEISH_THRESHOLD ? `Above ${BENEISH_THRESHOLD}: the pattern resembles earnings manipulators - look closer` : `Below ${BENEISH_THRESHOLD}: the pattern does not resemble manipulators`,

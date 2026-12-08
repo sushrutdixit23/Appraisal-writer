@@ -211,6 +211,17 @@ export function altmanZ(s: Stmt): AltmanResult | null {
   };
 }
 
+/** Accruals ratio, cash-flow approach: (profit after tax - cash from operations) / average total assets. This is the measure Hribar and Collins (2002) argue for
+ * over the balance-sheet version Sloan (1996) used, because changes in working capital also move with acquisitions and disposals, which are not accruals. A positive
+ * value means profit ran ahead of cash; Sloan's finding was that such profit tends to persist less than cash-backed profit. Unlike cash_from_operations / PAT
+ * it is scaled by size, so companies and years compare. Average total assets follows this file's convention (closing alone with no prior year). Full years only.
+ * No absolute cutoff is applied: Sloan sorted companies into tenths, and no published threshold has been checked here, so it is read against the company's own
+ * history and its peers. Not meaningful for a bank or NBFC, whose cash from operations includes lending. */
+export function accrualRatio(s: Stmt, prior: Stmt | null): number | null {
+  if (!isYear(s) || s.profit_after_tax == null || s.cash_from_operations == null) return null;
+  return div(s.profit_after_tax - s.cash_from_operations, averageBalance(s.total_assets, prior && isYear(prior) ? prior.total_assets : null));
+}
+
 export const BENEISH_THRESHOLD = -1.78;
 
 export type BeneishResult = {

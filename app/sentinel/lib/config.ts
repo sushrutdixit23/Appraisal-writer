@@ -8,6 +8,7 @@
 
 import type { FinancialStatement } from "./types";
 import {
+  accrualRatio,
   altmanZ,
   assetTurnover,
   cashRatio,
@@ -192,6 +193,7 @@ const DERIVED_RATIOS: RatioDef[] = [
   { id: "debt_to_assets", compute: (s) => debtToAssets(s) },
   { id: "working_capital_to_revenue", compute: (s) => workingCapitalToRevenue(s) },
   { id: "altman_z", compute: (s) => altmanZ(s)?.score ?? null },
+  { id: "accrual_ratio", compute: (s, p) => accrualRatio(s, p) },
   { id: "beneish_m", compute: (s, p) => beneishM(s, p)?.score ?? null },
   { id: "piotroski_f", compute: (s, p) => piotroskiF(s, p)?.score ?? null },
 ];

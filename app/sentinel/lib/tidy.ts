@@ -78,6 +78,7 @@ export const RATIO_META: Record<string, RatioMeta> = {
   effective_tax_rate: { label: "Effective tax rate", unit: "fraction", formula: "Tax expense / profit before tax" },
   asset_turnover: { label: "Asset turnover", unit: "x", formula: "Revenue / average total assets; full years only" },
   altman_z: { label: "Altman Z-double-prime score", unit: "score", formula: "Altman's non-manufacturer model; a screen, not a verdict" },
+  accrual_ratio: { label: "Accruals ratio", unit: "fraction", formula: "(Profit after tax - cash from operations) / average total assets; full years only. Positive means profit ran ahead of cash" },
   beneish_m: { label: "Beneish M score", unit: "score", formula: "Beneish's eight-variable model; a screen, not a verdict" },
   piotroski_f: { label: "Piotroski F-score", unit: "score", formula: "Count of nine signals that point the right way; a screen, not a verdict" },
 };
