@@ -304,6 +304,7 @@ npm install
 npm run dev                  # http://localhost:3000/sentinel/projects
 npm run demo                 # no Supabase, no sign-in: fictional data, open http://localhost:3100/demo-signin
 npm run ocr:bench            # score OCR variants on pages with known figures (see docs/ocr.md)
+# check a PDF reading against the company's own XBRL file: npm run xbrl:check (see docs/xbrl-check.md)
 # how the code is organised and the rules every change keeps: docs/architecture.md
 # a company's figures, ratios and findings as JSON, CSV, SQL or Excel: see docs/data-api.md
 # recording and posting: docs/recording-plan.md

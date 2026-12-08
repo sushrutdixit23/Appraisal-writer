@@ -12,6 +12,7 @@
     "test:sentinel": "node scripts/test-sentinel.mjs",
     "score:extraction": "node scripts/score-extraction.mjs",
     "score:notes": "node scripts/score-notes.mjs",
+    "xbrl:check": "node scripts/xbrl-check.mjs",
     "ocr:bench": "node scripts/ocr-bench.mjs",
     "review:sample": "node scripts/review-sample.mjs",
     "score:confidence": "node scripts/score-confidence.mjs",
