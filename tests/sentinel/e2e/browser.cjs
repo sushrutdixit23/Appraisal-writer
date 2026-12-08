@@ -1395,6 +1395,25 @@ async function ready(page, url, waitFor) {
     assert.equal(await a.locator('[data-testid="operating-metrics"]').count(), 0);
   }, a);
 
+  // ------------------------------------------------------------------------------- first run
+  await check("First run: someone with no projects is told how to start and pointed at a company already read; owners are not", async () => {
+    const N = await session(browser, "tok-n", IDS.N, "n@example.com");
+    try {
+      await ready(N.page, "/sentinel/projects", "h1");
+      const panel = N.page.locator('[data-testid="first-run"]');
+      await panel.waitFor({ timeout: 15000 });
+      const text = await panel.innerText();
+      assert.match(text, /Create a project/);
+      assert.match(text, /Import a file/);
+      assert.match(text, /Read first/);
+      assert.match(text, /not read.*never means clean/i);
+      assert.ok(await panel.getByRole("link", { name: /Reference Tyres/ }).count() > 0, "a link to a company that has been read");
+      assert.deepEqual(N.page.errors, []);
+    } finally { await N.ctx.close(); }
+    await ready(a, "/sentinel/projects", "h1");
+    assert.equal(await a.locator('[data-testid="first-run"]').count(), 0);
+  }, a);
+
   // ------------------------------------------------------------------------------- console health
   await check("no uncaught page errors on any page visited", async () => {
     assert.deepEqual([...a.errors, ...b.errors], []);

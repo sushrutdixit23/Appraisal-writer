@@ -13,6 +13,7 @@ b.rls = true;
 const IDS = {
   A: "00000000-0000-4000-8000-00000000000a",
   B: "00000000-0000-4000-8000-00000000000b",
+  N: "00000000-0000-4000-8000-00000000000c",
   alpha: "10000000-0000-4000-8000-000000000001",
   lakh: "10000000-0000-4000-8000-000000000002",
   bravo: "10000000-0000-4000-8000-000000000003",
@@ -22,6 +23,7 @@ const IDS = {
 };
 b.addUser("tok-a", IDS.A, "a@example.com");
 b.addUser("tok-b", IDS.B, "b@example.com");
+b.addUser("tok-n", IDS.N, "n@example.com"); // a newcomer: owns nothing
 
 const base = { sector: "tyre", industry: null, fiscal_year_start_month: 4, currency: "INR", currency_unit: "INR_CRORE", comparison_basis: "consolidated" };
 b.tables.sentinel_workspaces = [

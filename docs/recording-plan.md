@@ -6,12 +6,12 @@ Written after a full test on 2026-12-08. Nothing here is a claim about accuracy 
 
 | Check | Result |
 | --- | --- |
-| Unit and route tests (`npm run test:sentinel`) | 847 pass, 0 fail, 1 skipped (848 in all) (the live-model test, which needs a real key) |
+| Unit and route tests (`npm run test:sentinel`) | 848 pass, 0 fail, 1 skipped (849 in all) (the live-model test, which needs a real key) |
 | Every migration in embedded Postgres (`npm run test:migrations`) | all 9 groups ok |
 | Typecheck (`tsc --noEmit`) | clean |
 | Production build (`npm run build`) | compiled, 62 pages |
 | Production server (`next start`) | every page returned 200; the export, OCR and statement APIs returned 401 with no login |
-| Browser checks on a fresh server (`tests/sentinel/e2e`) | 89 of 89 |
+| Browser checks on a fresh server (`tests/sentinel/e2e`) | 90 of 90 |
 | Recording path walked in the demo (sign-in, project, Read first, early warnings, What changed, KPIs and rings, Peers and trends, data download) | all steps ok, no page errors; screenshots read by eye |
 | The downloaded data workbook, recalculated from scratch in LibreOffice | 56 ratio rows agree with Sentinel's, 24 are "an input is missing" (correct), 0 differ |
 | OCR bake-off (`npm run ocr:bench`) | 78.5% to 95.8% exact on made pages; see `docs/ocr.md` for the limits |
