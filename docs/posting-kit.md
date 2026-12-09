@@ -50,6 +50,8 @@ If any box is empty, do not post. Nothing here is urgent enough to skip it.
 
 ## 4. Alt text for the images in `docs/media`
 
+The stills and the 30-second silent clip (`sentinel-motion.mp4`) were retaken on 2026-12-09 in the current layout. The clip has no voice; record your own over the shot list above, or post it as it is with a caption. Each frame carries the fictional-data banner.
+
 - `reading-brief.jpg`: "A list of annual-report pages to open first, each with the reason and the page number."
 - `key-figures.jpg`: "Key ratios for a fictional company, each with its change on last year."
 - `peer-standing.jpg`: "A ranking of a fictional company against three peers on one ratio."

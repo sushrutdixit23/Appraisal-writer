@@ -6,6 +6,18 @@ Sentinel reads an annual report the way a forensic analyst would: the auditor's 
 
 > This repository also holds other Zyntask pages. This README covers Sentinel: `app/sentinel/` (screens and logic), `app/api/sentinel/` (server routes), `supabase/migrations/` (database), `tests/sentinel/` (tests), `docs/` (design, evidence, protocols).
 
+> **A personal project.** Sentinel is something I built and am showing as a portfolio piece. It is not a commercial product, and it has not had an outside review of its findings (that is the first item under [What is next](#what-is-next)). Everything below says what was tested and what was not.
+
+### See it in two minutes, with nothing to sign up for
+
+```bash
+npm install
+npm run demo        # a fictional company, "Alpha Tyres", on a fake backend; no database, key or sign-in
+# then open http://localhost:3100/demo-signin
+```
+
+Or watch the 30-second silent walk-through, [`docs/media/sentinel-motion.mp4`](docs/media/sentinel-motion.mp4). Every demo screen carries a banner saying the company is fictional.
+
 A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentinel-overview.pdf) (7 pages, A4).
 
 ---
@@ -55,7 +67,8 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | Accuracy: precision and recall of the findings | **Not measured**: needs an outside person to mark the findings. The review pack (a reproducible 100-row sample, an overlap for a second reviewer, an agreement measure) and a reviewer guide are ready: `docs/scorecard/REVIEWER-GUIDE.md`. |
 | Backtest on five known collapses and fifteen controls | **Designed and pre-registered, not run**: needs the filings (`docs/backtest/PROTOCOL.md`). A dated amendment (`docs/backtest/EXPANSION.md`) adds the research report's 14 cases and finds that only about 8 can be tested with an annual-report reader; 6 are exchange or MCA events. |
 | Statement figures read from a whole annual report | **Improved on 2026-11-14: TCS 23 of 23 and Infosys 22 of 24 typed figures match** (was 65% and 58%). Not a held-out test: the fixes were developed on these two reports, so other layouts are unproven. |
-| Automated tests | 816 pass (1 opt-in live-model test skipped), plus migration tests and 87 browser checks |
+| Automated tests | 875 pass (1 opt-in live-model test skipped), plus migration tests and 91 browser checks (re-run 2026-12-08) |
+| Navigation | Every one of 60 screens and features is reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); ordered by an analyst's route: bring in data, read, decide, export and share, across your book |
 
 ## What it does
 
@@ -68,7 +81,7 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 **Around the reader**
 - **Import** any way a file arrives: text PDF, CSV, Excel, an exchange XBRL file, scanned PDFs by OCR on the pages you name, a trial balance, large uploads, a link a borrower's CA fills in.
 - **Statements**, **Edit periods**, and a source and change history behind every figure.
-- **KPIs**: Piotroski F, Altman Z'', Beneish M, credit ratios (ROE, ROCE, interest cover, net debt/EBITDA, CFO/PAT, DuPont), free cash flow and conversion, capex intensity, tax rate, asset turnover; valuation (P/E, EV/EBITDA, P/B, FCF yield) where a price is on file. Each shows its formula.
+- **KPIs**: Piotroski F, Altman Z'', Beneish M, accruals ratio (cash-flow method; no cutoff, see `docs/earnings-quality-research.md`), credit ratios (ROE, ROCE, interest cover, net debt/EBITDA, CFO/PAT, DuPont), free cash flow and conversion, capex intensity, tax rate, asset turnover; valuation (P/E, EV/EBITDA, P/B, FCF yield) where a price is on file. Each shows its formula.
 - **Business health**: eight checks with their thresholds written out, "no data" instead of a guess.
 - **Peers and trends**, with the peer set limited to companies the caller may see.
 - **Covenant tracker**: enter a lender's limit once; it is tested against the latest annual figures with the room left.
@@ -106,7 +119,7 @@ Everything below exists in the app today. "Verified" means exercised by automate
 | **Auditor's report checks** | Reads the audit opinion (unmodified, qualified, adverse, disclaimer), emphasis-of-matter and going-concern paragraphs, and the Key Audit Matters, with pages. |
 | **Anomaly detectors** | Year-on-year swings, peer-relative outliers (EBITDA and PAT margin), exceptional items, liquidity risk, leverage risk, working-capital stress, and unbilled-revenue growth, against sector thresholds (tyre, technology, FMCG, general). |
 | **Transparent confidence** | An investigation's confidence is computed from flag count, corroborating flag types, maximum severity and the size of the peer sample. It is not a number a model guessed. |
-| **Forensic scores** | Piotroski F, Altman Z'', Beneish M (threshold -1.78), each showing its formula and its inputs; "needs figures not on file" instead of a guess. |
+| **Forensic scores** | Piotroski F, Altman Z'', Beneish M (threshold -1.78), accruals ratio (a trend to read, with no pass/fail line), each showing its formula and its inputs; "needs figures not on file" instead of a guess. |
 | **Peer context** | Rank, percentile, closest peer and industry average on the same period, among companies the caller is allowed to see. Sector-wide pattern detection says when a flag is up across the sector. |
 
 ### Analysis an analyst does anyway
@@ -243,7 +256,7 @@ Reading the notes of a loaded report takes 0.3-0.5 s.
 
 ## Screens
 
-Screenshots are from the real app running on seeded demo data (a fictional company, "Alpha Tyres"); the wording of the findings mirrors ones the reader raised on real reports.
+Screenshots were retaken on 2026-12-09 from the real app, in the current layout, running on seeded demo data (a fictional company, "Alpha Tyres"); the wording of the findings mirrors ones the reader raised on real reports.
 
 | | |
 |---|---|
