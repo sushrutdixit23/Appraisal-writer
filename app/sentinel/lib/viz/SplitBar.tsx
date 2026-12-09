@@ -10,6 +10,7 @@ import { T } from "../theme";
 import { ChartShell } from "./ChartShell";
 import { formatPercent, labelFits } from "./format";
 import { useElementWidth } from "./hooks";
+import { mixHex } from "./peers";
 import { MOTION, VIZ } from "./tokens";
 
 export type Segment = { id: string; label: string; value: number; color: string; display: string };
@@ -54,7 +55,7 @@ export function SplitBar({ segments, ariaLabel, caption, unitHeader = "" }: { se
               animate={{ flexGrow: share, opacity: hover && hover !== s.id ? 0.55 : 1 }}
               transition={{ flexGrow: { duration: MOTION.draw * 0.8, ease: MOTION.ease, delay: reduce ? 0 : i * 0.08 }, opacity: { duration: MOTION.fast } }}
               title={`${s.label}: ${s.display} (${formatPercent(share, 1)})`}
-              style={{ flexBasis: 0, minWidth: share > 0 ? 3 : 0, background: s.color, borderRadius: i === 0 ? "3px 0 0 3px" : i === segments.length - 1 ? "0 3px 3px 0" : 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "visible" }}
+              style={{ flexBasis: 0, minWidth: share > 0 ? 3 : 0, background: mixHex(s.color, "#000000", 0.08), borderRadius: i === 0 ? "3px 0 0 3px" : i === segments.length - 1 ? "0 3px 3px 0" : 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "visible" }}
             >
               {fits && <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#FFFFFF", whiteSpace: "nowrap" }}>{text}</span>}
             </motion.div>

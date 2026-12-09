@@ -272,7 +272,7 @@ export default function ReviewCyclesPage() {
 
       <div style={{ marginBottom: "1.6rem", maxWidth: 640 }}>
         <Field label="Company">
-          <select style={inputStyle} value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}>
+          <select aria-label="Company" style={inputStyle} value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}>
             {workspaces.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.company_name}
@@ -306,6 +306,7 @@ export default function ReviewCyclesPage() {
           </Field>
           <Field label="Cadence">
             <select
+              aria-label="Cadence"
               style={inputStyle}
               value={newPeriodType}
               onChange={(e) => setNewPeriodType(e.target.value as ReviewCyclePeriodType)}

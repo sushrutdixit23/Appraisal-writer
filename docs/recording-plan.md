@@ -12,6 +12,7 @@ Written after a full test on 2026-12-08. Nothing here is a claim about accuracy 
 | Production build (`npm run build`) | compiled, 62 pages |
 | Production server (`next start`) | every page returned 200; the export, OCR and statement APIs returned 401 with no login |
 | Browser checks on a fresh server (`tests/sentinel/e2e`) | 91 of 91 |
+| Accessibility (`npm run test:a11y`, axe-core, WCAG 2 A/AA, desktop) | 19 pages, 0 violations after fixes (first run: unlabeled selects, chip ARIA, link-in-text, 2 low-contrast copper text uses). Not a manual screen-reader test |
 | Recording path walked in the demo (sign-in, project, Read first, early warnings, What changed, KPIs and rings, Peers and trends, data download) | all steps ok, no page errors; screenshots read by eye |
 | The downloaded data workbook, recalculated from scratch in LibreOffice | 56 ratio rows agree with Sentinel's, 24 are "an input is missing" (correct), 0 differ |
 | OCR bake-off (`npm run ocr:bench`) | 78.5% to 95.8% exact on made pages; see `docs/ocr.md` for the limits |

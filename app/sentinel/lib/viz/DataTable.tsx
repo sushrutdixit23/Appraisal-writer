@@ -190,7 +190,7 @@ export function DataTable<R>({
                       >
                         {ci === 0 && subject && subjectLabel ? (
                           <>
-                            {cellText(c, r)} <span style={{ fontSize: "0.62rem", fontWeight: 600, color: VIZ.subject, letterSpacing: "0.05em", textTransform: "uppercase", marginLeft: 4 }}>{subjectLabel}</span>
+                            {cellText(c, r)} <span style={{ fontSize: "0.62rem", fontWeight: 600, color: VIZ.subjectText, letterSpacing: "0.05em", textTransform: "uppercase", marginLeft: 4 }}>{subjectLabel}</span>
                           </>
                         ) : (
                           cellText(c, r)

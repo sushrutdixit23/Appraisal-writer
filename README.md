@@ -68,6 +68,7 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | Backtest on five known collapses and fifteen controls | **Designed and pre-registered, not run**: needs the filings (`docs/backtest/PROTOCOL.md`). A dated amendment (`docs/backtest/EXPANSION.md`) adds the research report's 14 cases and finds that only about 8 can be tested with an annual-report reader; 6 are exchange or MCA events. |
 | Statement figures read from a whole annual report | **Improved on 2026-11-14: TCS 23 of 23 and Infosys 22 of 24 typed figures match** (was 65% and 58%). Not a held-out test: the fixes were developed on these two reports, so other layouts are unproven. |
 | Automated tests | 875 pass (1 opt-in live-model test skipped), plus migration tests and 91 browser checks (re-run 2026-12-08) |
+| Accessibility | axe-core (WCAG 2.0/2.1 A and AA rules) finds no violations on 19 Sentinel pages at desktop width (`npm run test:a11y`, run 2026-12-09; it first found 5 kinds of issue, now fixed). Automated rules catch only part of what a screen-reader user meets; no manual screen-reader or keyboard test has been done. |
 | Navigation | Every one of 60 screens and features is reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); ordered by an analyst's route: bring in data, read, decide, export and share, across your book |
 
 ## What it does

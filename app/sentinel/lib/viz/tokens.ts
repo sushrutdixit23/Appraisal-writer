@@ -18,6 +18,8 @@
 export const VIZ = {
   surface: "#FFFFFF",
   subject: "#B0652B",
+  // For small text in the subject colour: #B0652B is 4.4:1 on white, just under the 4.5:1 that text needs. Marks keep #B0652B.
+  subjectText: "#A55C25",
   secondary: "#2B6CB0",
   context: "#BDB6A8",
   contextLine: "#8F897D",

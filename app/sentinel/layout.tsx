@@ -40,6 +40,8 @@ const PORTFOLIO_LABELS: Record<string, string> = {
 };
 
 const GLOBAL_CSS = `
+  /* Links inside running text are underlined so they do not rely on colour alone (WCAG 1.4.1). */
+  #sentinel-main p a, #sentinel-main li a { text-decoration: underline; text-underline-offset: 2px; }
   @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Source+Serif+4:opsz,ital,wght@8..60,0,400;8..60,0,600;8..60,1,400&family=Source+Sans+3:wght@400;500;600&display=swap");
   /* Cormorant Garamond's default figures are oldstyle (uneven height, can read as letters at
      display size - "100" looked like "lOO"). Lining, tabular numerals everywhere, matching the

@@ -965,7 +965,7 @@ export default function KpiDashboardPage() {
         title="Peer standing"
         subtitle={formatIndustryLine(rankingBenchmark, rankingDef.unit, du)}
         right={
-          <select value={rankingMetric} onChange={(e) => setRankingMetric(e.target.value)} style={selectStyle}>
+          <select aria-label="Peer ranking metric" value={rankingMetric} onChange={(e) => setRankingMetric(e.target.value)} style={selectStyle}>
             {PEER_RANKING_METRICS.map((m) => (
               <option key={m.metric} value={m.metric}>
                 {m.label}
