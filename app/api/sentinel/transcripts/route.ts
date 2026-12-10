@@ -10,7 +10,7 @@ import { isUuid } from "../../../sentinel/lib/access";
 import { normaliseUsage, summariseUsage, type TurnUsage } from "../../../sentinel/lib/aiUsage";
 import { isRealDate } from "../../../sentinel/lib/requestDates";
 import { EXTRACTION_SYSTEM, extractionUser, MAX_TRANSCRIPT_CHARS, MIN_TRANSCRIPT_CHARS, parseModelItems, verifyItems } from "../../../sentinel/lib/transcript";
-import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimit } from "../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../sentinel/lib/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "transcripts", 6, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "transcripts", 6, 10 * 60_000);
   if (limited) return limited.error;
   if (!process.env.ANTHROPIC_API_KEY) return fail("The AI service is not configured on this server.", 503);
 

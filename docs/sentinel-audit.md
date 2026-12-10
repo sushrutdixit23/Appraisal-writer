@@ -242,9 +242,10 @@ In order of value for the effort:
   average opening and closing balances when last year is on file. A zero or negative denominator gives no
   ratio rather than a misleading one. Capital Allocation in the health score now grades ROCE against a sector
   floor (`roce_min`: tyre 10%, FMCG 15%, general 10%) - starting assumptions, not calibrated on filings.
-- **Rate limit** on the two model routes (extract, narrative): 20 calls per person per 10 minutes, held in
-  each server instance's memory, so on serverless hosting it stops loops and misuse but is not a hard spend
-  cap; set that at the model provider.
+- **Rate limit** on the routes that call a model or write (extract, narrative and others): per person per 10
+  minutes. Counted in the database when migration `20261114000000_sentinel_rate_limit.sql` is applied, so every
+  server instance shares one count; otherwise held in each instance's memory, which stops loops and misuse but
+  is not a hard spend cap. Either way, set a spend cap at the model provider.
 - **CI** (`.github/workflows/sentinel.yml`): typecheck, `npm run test:sentinel` and `next build` on every push
   and pull request. The browser checks are not in CI yet (they need Chromium and two dev servers).
 - **RLS** (`supabase/migrations/20261027000000_sentinel_rls.sql`): read-only policies on the five core tables, tested on a

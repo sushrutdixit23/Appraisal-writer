@@ -51,22 +51,38 @@ export async function authenticate(
 // misbehaving client; a hard spend cap belongs at the model provider.
 const hits = new Map<string, number[]>();
 
+function tooMany(retryAfter: number): Failure {
+  return {
+    error: NextResponse.json(
+      { error: `Too many requests. Please wait ${retryAfter} seconds and try again.` },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    ),
+  };
+}
+
 export function rateLimit(userId: string, bucket: string, max: number, windowMs: number, now = Date.now()): Failure | null {
   const key = `${bucket}:${userId}`;
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= max) {
     hits.set(key, recent);
-    const retryAfter = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
-    return {
-      error: NextResponse.json(
-        { error: `Too many requests. Please wait ${retryAfter} seconds and try again.` },
-        { status: 429, headers: { "Retry-After": String(retryAfter) } }
-      ),
-    };
+    return tooMany(Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000)));
   }
   recent.push(now);
   hits.set(key, recent);
   return null;
+}
+
+/** The same ceiling, counted in the database so every server instance shares it (migration 20261114, function sentinel_rate_hit). If the
+ * function is not there yet, or the database does not answer, this falls back to the per-instance count above: a limit that is a little
+ * loose is better than a route that refuses everyone. */
+export async function rateLimitShared(admin: SupabaseClient, userId: string, bucket: string, max: number, windowMs: number): Promise<Failure | null> {
+  try {
+    const { data, error } = await admin.rpc("sentinel_rate_hit", { p_bucket: bucket, p_key: userId, p_max: max, p_window_seconds: Math.ceil(windowMs / 1000) });
+    if (!error && typeof data === "number") return data > 0 ? tooMany(data) : null;
+  } catch {
+    // fall through to the in-memory count
+  }
+  return rateLimit(userId, bucket, max, windowMs);
 }
 
 export function resetRateLimits(): void {

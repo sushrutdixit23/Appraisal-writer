@@ -19,7 +19,7 @@ import { NOTE_LABEL, parseNotes } from "../../../sentinel/lib/autofill/notes";
 import { checkNarrativeGrounding } from "../../../sentinel/lib/narrativeGrounding";
 import { DECIDED_STATUSES, renderDecisionMemory, type PriorInvestigation } from "../../../sentinel/lib/decisionMemory";
 import { renderSectorPatterns, sectorPatterns } from "../../../sentinel/lib/sectorPatterns";
-import { authenticate, rateLimit, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor } from "../../../sentinel/lib/server";
+import { authenticate, rateLimitShared, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor } from "../../../sentinel/lib/server";
 import { operatingContext, type MetricRow } from "../../../sentinel/lib/metrics";
 import { formatMoney } from "../../../sentinel/lib/units";
 import type {
@@ -250,7 +250,7 @@ export async function POST(req: Request) {
   const { admin: supabase } = a;
   const who = await authenticate(req, supabase);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "narrative", 20, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "narrative", 20, 10 * 60_000);
   if (limited) return limited.error;
   const userId = who.userId;
 

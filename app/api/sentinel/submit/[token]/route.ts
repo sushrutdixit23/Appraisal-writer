@@ -5,7 +5,7 @@
 
 import { NextResponse } from "next/server";
 import { readFileToResult, ReadFileError } from "../../../../sentinel/lib/autofill/readFile";
-import { getAdmin, isFailure, rateLimit } from "../../../../sentinel/lib/server";
+import { getAdmin, isFailure, rateLimitShared } from "../../../../sentinel/lib/server";
 import { hashToken, looksLikeToken, MAX_SUBMISSION_BYTES } from "../../../../sentinel/lib/requests";
 
 export const runtime = "nodejs";
@@ -22,7 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   if (isFailure(a)) return a.error;
 
   const hash = hashToken(token);
-  const limited = rateLimit(hash, "submit", 10, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, hash, "submit", 10, 10 * 60_000);
   if (limited) return limited.error;
 
   const { data: request } = await a.admin.from("sentinel_data_requests").select("id,workspace_id,period_end_date,status").eq("token_hash", hash).maybeSingle();

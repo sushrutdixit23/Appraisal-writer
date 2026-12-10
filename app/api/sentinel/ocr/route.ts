@@ -9,7 +9,7 @@ import { autofillFromPdfPages } from "../../../sentinel/lib/autofill/pdf";
 import { AutofillError, type AutofillResult } from "../../../sentinel/lib/autofill/types";
 import { ocrImagesDetailed, parsePageRange, type OcrPage } from "../../../sentinel/lib/ocr";
 import { ocrRemote, remoteConfigFromEnv } from "../../../sentinel/lib/ocrRemote";
-import { authenticate, getAdmin, isFailure, rateLimit } from "../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, rateLimitShared } from "../../../sentinel/lib/server";
 import { BASES } from "../../../sentinel/lib/fields";
 import type { Basis } from "../../../sentinel/lib/types";
 
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "ocr", 6, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "ocr", 6, 10 * 60_000);
   if (limited) return limited.error;
 
   let form: FormData;

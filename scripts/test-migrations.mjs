@@ -308,6 +308,24 @@ assert.equal((await db.query(`select annual_report_notes from sentinel_statement
 console.log("ok  annual-report notes migration");
 }
 
+async function rateLimitMigration() {
+const db = new PGlite();
+const sql = fs.readFileSync(root + "20261114000000_sentinel_rate_limit.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const hit = async (key, max = 3, window = 600, bucket = "narrative") => (await db.query(`select sentinel_rate_hit('${bucket}', '${key}', ${max}, ${window}) as r`)).rows[0].r;
+assert.deepEqual([await hit("a"), await hit("a"), await hit("a")], [0, 0, 0], "the first three are allowed");
+const wait = await hit("a");
+assert.ok(wait >= 1 && wait <= 600, `the fourth is refused with a wait in seconds, got ${wait}`);
+assert.equal(await hit("b"), 0, "another person is counted separately");
+assert.equal(await hit("a", 3, 600, "ocr"), 0, "another bucket is counted separately");
+// Hits older than the window stop counting.
+await db.exec(`update sentinel_rate_hits set hit_at = now() - interval '11 minutes' where key = 'a' and bucket = 'narrative'`);
+assert.equal(await hit("a"), 0, "after the window the person may go again");
+assert.equal((await db.query(`select relrowsecurity from pg_class where relname = 'sentinel_rate_hits'`)).rows[0].relrowsecurity, true);
+console.log("ok  shared rate limit migration");
+}
+
 async function bundleMigration() {
 // The one-paste bundle (npm run migrations:bundle) must build a database from nothing, run twice without error, and also run on a database that
 // already has the five base tables (the live one). Then, on the fresh database, two accounts must not be able to see or change each other's rows.
@@ -405,4 +423,5 @@ await annualChecksMigration();
 await covenantsMigration();
 await annualNotesMigration();
 await holdingsMigration();
+await rateLimitMigration();
 await bundleMigration();
