@@ -28,3 +28,29 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:4010
           NEXT_PUBLIC_SUPABASE_ANON_KEY: anon
+
+  browser:
+    # Real-browser checks, the axe-core accessibility check and a screenshot of every reachable page,
+    # against the seeded fake backend. Screenshots and reports are kept as a download on the run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Browser, accessibility and crawl checks
+        run: npm run test:e2e
+      - name: Keep screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-browser-checks
+          path: |
+            e2e-shots/
+            e2e-report/
+          if-no-files-found: ignore

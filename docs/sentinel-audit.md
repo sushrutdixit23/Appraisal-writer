@@ -247,7 +247,7 @@ In order of value for the effort:
   server instance shares one count; otherwise held in each instance's memory, which stops loops and misuse but
   is not a hard spend cap. Either way, set a spend cap at the model provider.
 - **CI** (`.github/workflows/sentinel.yml`): typecheck, `npm run test:sentinel` and `next build` on every push
-  and pull request. The browser checks are not in CI yet (they need Chromium and two dev servers).
+  and pull request. Since 11 Dec 2026 a second CI job runs the browser checks too (`npm run test:e2e`).
 - **RLS** (`supabase/migrations/20261027000000_sentinel_rls.sql`): read-only policies on the five core tables, tested on a
   database built from the repository (two accounts); **not applied to the live database**; read the header before running it.
 

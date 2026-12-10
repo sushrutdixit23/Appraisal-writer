@@ -328,7 +328,7 @@ npm run score:notes -- <folder of annual-report PDFs>   # the accuracy scorecard
 npm run build
 ```
 
-Browser checks (Playwright, 84 checks against a seeded fake backend): see the header of `tests/sentinel/e2e/browser.cjs` for the four commands (compile the fake, start `serve-fake.cjs`, start `next dev` pointed at it, run `browser.cjs`). CI (`.github/workflows/sentinel.yml`) runs typecheck, unit and route tests, migrations and the build on every push to `main` and every pull request.
+Browser checks (Playwright, 91 checks against a seeded fake backend), the accessibility check and a screenshot crawl run with one command, `npm run test:e2e` (first time: `npx playwright install chromium`). CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, unit and route tests, migrations and the build, and in a second job the browser, accessibility and crawl checks, keeping the screenshots as a download on the run, on every push to `main` and every pull request.
 
 ## Database migrations
 
