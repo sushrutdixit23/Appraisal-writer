@@ -16,7 +16,11 @@
 // autofill/derive.ts and the per-field grounding check in extraction.ts - this is that same idea
 // applied to prose instead of a structured field.
 
-const RUPEE_NUMBER = /₹\s*(-?[\d,]+(?:\.\d+)?)/g;
+// A rupee amount can be written four ways: "₹22.7", "Rs 22.7" / "Rs. 22.7" / "INR 22.7", or with the unit after it, "22.7 crore",
+// "22.7 cr", "3 lakh". All four count, or a narrative could state an invented "Rs 40 crore" and pass because only the rupee sign was read.
+const RUPEE_NUMBER = /(?:₹|\bRs\.?|\bINR)\s*(-?[\d,]+(?:\.\d+)?)/gi;
+const UNIT_NUMBER = /(-?[\d,]+(?:\.\d+)?)\s*(?:crores?|lakhs?|cr)\b/gi;
+const CURRENCY_BEFORE = /(?:₹|\bRs\.?|\bINR)\s*$/i;
 const PERCENT_NUMBER = /(-?[\d,]+(?:\.\d+)?)\s*%/g;
 
 const DAYS_NUMBER = /(-?\d[\d,]*(?:\.\d+)?)[\s-]*days?\b/gi;
@@ -32,6 +36,12 @@ function parseClaims(text: string): Claim[] {
       const v = Number(m[1].replace(/,/g, ""));
       if (Number.isFinite(v)) claims.push({ raw: m[0].trim(), value: v });
     }
+  }
+  // "22.7 crore" with no currency sign in front. When a sign is in front ("₹22.7cr"), the match above already has it: do not count it twice.
+  for (const m of text.matchAll(UNIT_NUMBER)) {
+    if (CURRENCY_BEFORE.test(text.slice(0, m.index))) continue;
+    const v = Number(m[1].replace(/,/g, ""));
+    if (Number.isFinite(v)) claims.push({ raw: m[0].trim(), value: v });
   }
   return claims;
 }
@@ -75,6 +85,15 @@ function derivable(value: number, pool: number[], abs = 0.05): boolean {
   return false;
 }
 
+/** The prompt with every rupee amount ("₹22.7cr", "Rs. 40 crore", "INR 5,000", "3 lakh") and fiscal-year label ("FY25") blanked out: those are
+ * numbers too, but not day counts, and must not vouch for one. */
+function withoutAmounts(groundedText: string): string {
+  return groundedText
+    .replace(/(?:\u20b9|\bRs\.?|\bINR)\s*-?[\d,]+(?:\.\d+)?(?:\s*(?:cr|crores?|lakhs?|million))?/gi, " ")
+    .replace(/-?[\d,]+(?:\.\d+)?\s*(?:crores?|lakhs?|million)\b/gi, " ")
+    .replace(/\bFY\d{2,4}\b/gi, " ");
+}
+
 /** Figures in `narrative` that cannot be traced to `groundedText` (what the model was actually
  * given, verbatim - the user-turn prompt text, not the model's own prior turns). Returns the
  * figure as printed ("+15.2%", "cr1.6cr"), so a reviewer can find it in the text; empty when
@@ -85,7 +104,7 @@ function derivable(value: number, pool: number[], abs = 0.05): boolean {
  * thousands cannot accidentally vouch for an invented "120 days". */
 function daysGrounded(value: number, groundedText: string): boolean {
   // Rupee amounts and fiscal-year labels ("FY25") are numbers too, but not day counts.
-  const stripped = groundedText.replace(/\u20b9\s*-?[\d,]+(?:\.\d+)?(?:\s*(?:cr|crore|lakh|million))?/gi, " ").replace(/\bFY\d{2,4}\b/gi, " ");
+  const stripped = withoutAmounts(groundedText);
   const pool = [...stripped.matchAll(ANY_NUMBER)].map((m) => Number(m[0].replace(/,/g, ""))).filter((n) => Number.isFinite(n) && Math.abs(n) <= 1000).slice(0, 200);
   // Narratives round days to whole numbers, so half a day of slack either way.
   const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.5, Math.abs(b) * 0.01);
@@ -97,7 +116,7 @@ function daysGrounded(value: number, groundedText: string): boolean {
 /** The day-sized figures a prompt carries (a trend line's "88.17 in FY25 -> 94.46 in FY26", "94 days", a peer's days), so a
  * percentage change between two of them - "+7%" for 88.17 to 94.46 - is recognised as derived, not invented. */
 function dayFigures(groundedText: string): number[] {
-  const stripped = groundedText.replace(/\u20b9\s*-?[\d,]+(?:\.\d+)?(?:\s*(?:cr|crore|lakh|million))?/gi, " ").replace(/\bFY\d{2,4}\b/gi, " ");
+  const stripped = withoutAmounts(groundedText);
   const out: number[] = [];
   for (const m of stripped.matchAll(/(-?\d[\d,]*(?:\.\d+)?)\s*(?:in\s*)?(?:->|days?\b|-day\b)/gi)) out.push(Number(m[1].replace(/,/g, "")));
   for (const m of stripped.matchAll(/->\s*(-?\d[\d,]*(?:\.\d+)?)/g)) out.push(Number(m[1].replace(/,/g, "")));
