@@ -21,6 +21,7 @@ import { DisplayUnitControl } from "./lib/shell/DisplayUnitControl";
 import { bookNav, isActive, projectNav } from "./lib/shell/nav";
 import { ProjectSwitcher } from "./lib/shell/ProjectSwitcher";
 import { ShellProvider, useShell } from "./lib/shell/ShellData";
+import { fontVariables } from "./fonts";
 import { SANS, SERIF, T } from "./lib/theme";
 import { unitLabel } from "./lib/units";
 import { setSelectedWorkspace, useSelectedWorkspace } from "./lib/useSelectedWorkspace";
@@ -42,7 +43,7 @@ const PORTFOLIO_LABELS: Record<string, string> = {
 const GLOBAL_CSS = `
   /* Links inside running text are underlined so they do not rely on colour alone (WCAG 1.4.1). */
   #sentinel-main p a, #sentinel-main li a { text-decoration: underline; text-underline-offset: 2px; }
-  @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Source+Serif+4:opsz,ital,wght@8..60,0,400;8..60,0,600;8..60,1,400&family=Source+Sans+3:wght@400;500;600&display=swap");
+  /* Fonts are self-hosted by next/font - see ./fonts.ts for why the old @import here never loaded. */
   /* Cormorant Garamond's default figures are oldstyle (uneven height, can read as letters at
      display size - "100" looked like "lOO"). Lining, tabular numerals everywhere, matching the
      brand spec, also keeps ledger columns aligned. */
@@ -167,7 +168,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const book = bookNav();
 
   return (
-    <div className="sn-root" style={{ display: "flex", minHeight: "100vh", background: T.background, fontFamily: SANS, color: T.ink }}>
+    <div className={`sn-root ${fontVariables}`} style={{ display: "flex", minHeight: "100vh", background: T.background, fontFamily: SANS, color: T.ink }}>
       <style>{GLOBAL_CSS}</style>
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}

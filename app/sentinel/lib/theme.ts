@@ -39,8 +39,8 @@ export const T = {
 
 // Display and figures: an elegant serif with lining numerals, used for the wordmark,
 // headings and the big ledger-style figures.
-export const SERIF = `"Cormorant Garamond", Georgia, "Times New Roman", serif`;
+export const SERIF = `var(--sn-font-display), "Cormorant Garamond", Georgia, "Times New Roman", serif`;
 // Reading text: a sturdier serif for commentary - the AI-drafted and signed-off narrative.
-export const READING = `"Source Serif 4", Georgia, "Times New Roman", serif`;
+export const READING = `var(--sn-font-reading), "Source Serif 4", Georgia, "Times New Roman", serif`;
 // Labels and controls: quiet contrast to the two serifs, used for small-caps metadata.
-export const SANS = `"Source Sans 3", -apple-system, "Segoe UI", sans-serif`;
+export const SANS = `var(--sn-font-sans), "Source Sans 3", -apple-system, "Segoe UI", sans-serif`;
