@@ -51,6 +51,8 @@ const appEnv = {
   ANTHROPIC_API_KEY: "k",
   ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_PORT}`,
   NEXT_TELEMETRY_DISABLED: "1",
+  // bseindia.com is reachable from CI runners but not from every laptop: switch it off so the BSE check means the same everywhere.
+  NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require ${e2e("offline-bse.cjs")}`.trim(),
 };
 
 let fake = start(node, [e2e("serve-fake.cjs"), String(FAKE_PORT)]);
@@ -59,6 +61,8 @@ start(node, [join(root, "node_modules", "next", "dist", "bin", "next"), "dev", "
 await waitFor(`http://127.0.0.1:${APP_PORT}/sentinel/projects`, 180);
 
 const results = {};
+mkdirSync(join(root, "e2e-shots", "failures"), { recursive: true });
+process.env.SHOTS_DIR = join(root, "e2e-shots", "failures"); // failure screenshots land in the uploaded artifact
 results.browser = run(e2e("browser.cjs"));
 
 process.kill(-fake.pid, "SIGTERM");
