@@ -246,12 +246,6 @@ function InvestigationExtras({ inv }: { inv: Investigation }) {
           Closest comparable peer: <strong style={{ color: T.ink }}>{inv.named_peer}</strong>
         </p>
       )}
-      {inv.financial_impact && (
-        <>
-          <Eyebrow>Financial impact</Eyebrow>
-          <p style={{ fontSize: "0.93rem", lineHeight: 1.65, margin: 0 }}>{inv.financial_impact}</p>
-        </>
-      )}
       {(inv.possible_causes ?? []).length > 0 && (
         <>
           <Eyebrow>Possible causes</Eyebrow>
@@ -321,11 +315,6 @@ function RecommendationCard({
       <p style={{ fontSize: "0.85rem", lineHeight: 1.6, color: T.ink, margin: "0 0 0.5rem 0" }}>
         {rec.business_value}
       </p>
-      {rec.financial_impact && (
-        <p style={{ fontSize: "0.82rem", color: T.inkSoft, margin: "0 0 0.5rem 0" }}>
-          Impact: {rec.financial_impact}
-        </p>
-      )}
       <p style={{ fontSize: "0.75rem", color: T.inkSoft, margin: "0 0 0.6rem 0" }}>
         {rec.owner} - {rec.timeline} - {rec.difficulty}
         {rec.confidence_score != null ? ` - Confidence: ${rec.confidence_score}%` : ""}
