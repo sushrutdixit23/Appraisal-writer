@@ -55,13 +55,13 @@ const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map(
 
 test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, Export and share, Settings", () => {
   const nav = projectNav("p1", true);
-  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
 });
 
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
-  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", "Export and share", null]);
 });
 
@@ -76,7 +76,7 @@ test("nav: every item says what it is for, so a hover or the command palette can
 test("nav: the book-wide pages are in one group, in the order a morning goes", () => {
   const b = bookNav();
   assert.equal(b.label, "Across your book");
-  assert.deepEqual(b.items.map((i) => i.label), ["Coverage digest", "Portfolio", "Executive dashboard", "Results calendar", "Confidence calibration"]);
+  assert.deepEqual(b.items.map((i) => i.label), ["Coverage digest", "Portfolio", "Results calendar"]);
 });
 
 // Every page under app/sentinel is either in a nav, or named here with the way a person gets to it. A new page that is in neither fails this test, which is the
@@ -90,6 +90,9 @@ const REACHED_OTHER_WAYS: Record<string, string> = {
   "data-entry": "a link on Edit periods, and a command in the palette",
   "reviews/[id]": "a review in the list on Reviews",
   "home": "a redirect that keeps old links working; it is not a destination",
+  "results": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
+  "executive": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
+  "calibration": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
 };
 const pageRoutes = (dir: string, rel = ""): string[] => {
   const out: string[] = [];
@@ -151,7 +154,7 @@ const ws = [
 test("commands: navigation, project switching and the display units are all there", () => {
   const cmds = buildCommands(ws, "me", "a");
   const labels = cmds.map((c) => c.label);
-  for (const l of ["All projects", "New project", "Executive dashboard", "KPIs", "Import files", "Edit periods", "Switch to Alpha Tyres", "Switch to Reference Tyres", "Show figures in lakh", "Show figures in crore", "Show figures in million", "Show figures as reported"]) {
+  for (const l of ["All projects", "New project", "Portfolio", "KPIs", "Import files", "Edit periods", "Switch to Alpha Tyres", "Switch to Reference Tyres", "Show figures in lakh", "Show figures in crore", "Show figures in million", "Show figures as reported"]) {
     assert.ok(labels.includes(l), l);
   }
 });

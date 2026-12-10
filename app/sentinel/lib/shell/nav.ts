@@ -30,7 +30,6 @@ export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
         { href: `/sentinel/statements${w}`, label: "Statements", hint: "Income statement, balance sheet and cash flow by period" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
-        { href: `/sentinel/results${w}`, label: "Results brief", hint: "The latest quarter against estimates and peers", keywords: "quarter earnings estimates transcript" },
       ],
     },
     {
@@ -47,16 +46,14 @@ export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
   return groups;
 }
 
-/** The pages that look across every company, in the order a morning goes: what needs attention, how big each position is, the whole book, what is due, how far to trust the drafts. */
+/** The pages that look across every company, in the order a morning goes: what needs attention, how big each position is, what is due. (The Executive dashboard, Results brief and Confidence calibration pages still exist; they are reached by address, not from the menu.) */
 export function bookNav(): NavGroup {
   return {
     label: "Across your book",
     items: [
       { href: "/sentinel/digest", label: "Coverage digest", hint: "What needs attention across every company", keywords: "today attention todo morning" },
       { href: "/sentinel/portfolio", label: "Portfolio", hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
-      { href: "/sentinel/executive", label: "Executive dashboard", hint: "One page for the whole book" },
       { href: "/sentinel/calendar", label: "Results calendar", hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
-      { href: "/sentinel/calibration", label: "Confidence calibration", hint: "How far the drafts can be trusted, and what they cost", keywords: "accuracy trust score cost" },
     ],
   };
 }
@@ -207,7 +204,7 @@ export function setupChecklist(input: {
     },
     {
       id: "first-approval", title: "Approve a finding", done: investigations.some((i) => i.status === "approved" || i.status === "edited"),
-      detail: "Nothing is final until a person approves it. Approved findings appear on the executive dashboard.",
+      detail: "Nothing is final until a person approves it, and an approved or edited finding is recorded as such.",
       href: `/sentinel${w}`, cta: "Review",
     },
   ];

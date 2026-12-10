@@ -298,6 +298,7 @@
  },
  {
   "id": "results.brief",
+  "urlOnly": true,
   "name": "Results brief against estimates and peers",
   "page": "/sentinel/results",
   "kind": "section",
@@ -307,6 +308,7 @@
  },
  {
   "id": "results.transcript",
+  "urlOnly": true,
   "name": "Read pasted management commentary",
   "page": "/sentinel/results",
   "kind": "control",
@@ -316,6 +318,7 @@
  },
  {
   "id": "results.estimates",
+  "urlOnly": true,
   "name": "Save analyst estimates",
   "page": "/sentinel/results",
   "kind": "control",
@@ -325,6 +328,7 @@
  },
  {
   "id": "results.docx",
+  "urlOnly": true,
   "name": "Download draft earnings note (.docx)",
   "page": "/sentinel/results",
   "kind": "control",
@@ -469,6 +473,7 @@
  },
  {
   "id": "calibration.view",
+  "urlOnly": true,
   "name": "Confidence calibration and AI cost",
   "page": "/sentinel/calibration",
   "kind": "section",
@@ -478,6 +483,7 @@
  },
  {
   "id": "executive.view",
+  "urlOnly": true,
   "name": "Executive dashboard",
   "page": "/sentinel/executive",
   "kind": "section",

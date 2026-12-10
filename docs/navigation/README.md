@@ -97,6 +97,18 @@ Clicks from Projects. "Did not exist" means the page or button is new.
 
 Screenshots, same pages, before and after: `before/` and `after/` (for example `before/sentinel_projects_id.png` and `after/sentinel_projects_id.png`).
 
+## By address only, on purpose (added 2026-12-11)
+
+These three pages (six features) were taken out of the side menu to keep it short; the pages are intact and work at their address. The crawl lists them as unreachable by link, which is now the intended state, so the "60 of 60" above is no longer true of the current menu: it is 54 of 60. `docs/forensic-positioning.md` is the reasoning.
+
+| Page | Address | Features |
+|---|---|---|
+| Results brief | `/sentinel/results` | Results brief against estimates and peers; read pasted management commentary; save analyst estimates; download the draft earnings note |
+| Executive dashboard | `/sentinel/executive` | Executive dashboard |
+| Confidence calibration | `/sentinel/calibration` | Confidence calibration and AI cost |
+
+In `tests/sentinel/e2e/features.json` these carry `"urlOnly": true`.
+
 ## Command-line only, on purpose
 
 These have no button, and should not: they run for a developer or an operator, read local files, or need a secret that must not sit in a browser.

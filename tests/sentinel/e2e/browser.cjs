@@ -105,9 +105,11 @@ async function ready(page, url, waitFor) {
     await a.locator('select[aria-label="Company"]').selectOption({ label: "Meridian Reference Tyres (reference)" });
     assert.match(a.url(), new RegExp("workspace=" + IDS.ref2));
     await a.getByRole("link", { name: "Statements", exact: true }).click();
+    await a.waitForURL(/\/sentinel\/statements/); // wait for the page to change; the Company select is on both pages, so seeing it proves nothing
     await a.waitForSelector('select[aria-label="Company"]');
     await a.waitForFunction((id) => document.querySelector('select[aria-label="Company"]').value === id, IDS.ref2);
     await a.getByRole("link", { name: "Peers and trends", exact: true }).click();
+    await a.waitForURL(/\/sentinel\/analysis/);
     await a.waitForSelector('select[aria-label="Viewing as"]');
     await a.waitForFunction((id) => document.querySelector('select[aria-label="Viewing as"]').value === id, IDS.ref2);
   }, a);
@@ -751,12 +753,12 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
     const links = await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   }, a);
 
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
