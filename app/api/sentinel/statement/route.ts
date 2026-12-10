@@ -94,24 +94,52 @@ export async function POST(req: Request) {
       .eq("workspace_id", workspace.id);
     if (error) return fail(error.message, 500);
     const all = data ?? [];
-    // The database's unique key is (company, label, basis), so that is what identifies "the same
-    // statement". A different period type under the same label would be a different statement.
-    const same = all.find((s) => s.period_label === row.period_label && s.basis === row.basis);
-    if (same && same.period_type !== row.period_type) {
-      return fail(
-        `A ${row.basis} statement labelled "${row.period_label}" already exists as ${same.period_type}. ` +
-          `Use a different label, or edit that statement.`,
-        409
-      );
+    const wantedId = typeof body.statement_id === "string" && body.statement_id ? body.statement_id : null;
+    if (wantedId) {
+      // Editing one specific statement (the Edit periods page): it must belong to this company, and a changed label or basis must not collide
+      // with another statement of the same company.
+      const target = all.find((s) => s.id === wantedId);
+      if (!target) return fail("That statement does not exist for this company.", 404);
+      const clash = all.find((s) => s.id !== wantedId && s.period_label === row.period_label && s.basis === row.basis);
+      if (clash) return fail(`A ${row.basis} statement labelled "${row.period_label}" already exists for this company.`, 409);
+      existingId = target.id;
+      existingRow = target;
+      others = all.filter((s) => s.id !== wantedId);
+    } else {
+      // The database's unique key is (company, label, basis), so that is what identifies "the same
+      // statement". A different period type under the same label would be a different statement.
+      const same = all.find((s) => s.period_label === row.period_label && s.basis === row.basis);
+      if (same && same.period_type !== row.period_type) {
+        return fail(
+          `A ${row.basis} statement labelled "${row.period_label}" already exists as ${same.period_type}. ` +
+            `Use a different label, or edit that statement.`,
+          409
+        );
+      }
+      existingId = same?.id ?? null;
+      existingRow = same ?? null;
+      others = all.filter((s) => s.id !== existingId);
     }
-    existingId = same?.id ?? null;
-    existingRow = same ?? null;
-    others = all.filter((s) => s.id !== existingId);
+  } else if (body.statement_id) {
+    return fail("statement_id needs a workspace_id.", 400);
   }
 
   const { errors, warnings } = validateStatement(row, others);
   if (errors.length > 0) {
     return fail(errors.length === 1 ? errors[0] : `${errors.length} data quality issues found`, 422, errors);
+  }
+
+  // Optional link to one of this company's review cycles (the Edit periods page sends it). The cycle must belong to the same company.
+  const cycleFields: Record<string, unknown> = {};
+  if (body.review_cycle_id !== undefined) {
+    if (body.review_cycle_id === null || body.review_cycle_id === "") cycleFields.review_cycle_id = null;
+    else {
+      if (!workspace || typeof body.review_cycle_id !== "string") return fail("review_cycle_id must be one of this company's review cycles.", 400);
+      const { data: cycle, error: cycleError } = await admin.from("sentinel_review_cycles").select("id").eq("id", body.review_cycle_id).eq("workspace_id", workspace.id).maybeSingle();
+      if (cycleError) return fail(cycleError.message, 500);
+      if (!cycle) return fail("That review cycle does not exist for this company.", 404);
+      cycleFields.review_cycle_id = cycle.id;
+    }
   }
 
   // Everything is valid: create the company now, if there is one to create.
@@ -123,7 +151,7 @@ export async function POST(req: Request) {
     createdWorkspaceId = workspace.id;
   }
 
-  const record = withoutUnsetOptionalColumns({ ...row, workspace_id: workspace.id }, existingRow);
+  const record = { ...withoutUnsetOptionalColumns({ ...row, workspace_id: workspace.id }, existingRow), ...cycleFields };
   // A column added after the first release (each has a hand-run migration) may not exist yet. The figures matter more than the extra text, so a save that fails
   // on one of those columns is retried without them rather than refused.
   const missingColumn = (e: { code?: string; message?: string } | null) => !!e && (e.code === "PGRST204" || /could not find the .* column|column .* does not exist/i.test(e.message ?? ""));
@@ -158,4 +186,33 @@ export async function POST(req: Request) {
   });
   await recordSources(admin, workspace.id, inserted.id, readSources(body.sources, record));
   return NextResponse.json({ status: "created", workspace_id: workspace.id, statement_id: inserted.id, warnings, history_recorded: history });
+}
+
+/** Delete one statement of a company the caller owns. Same rules as the save: the caller must own the company, and a public reference company is read-only. */
+export async function DELETE(req: Request) {
+  const a = getAdmin();
+  if (isFailure(a)) return a.error;
+  const { admin } = a;
+  const who = await authenticate(req, admin);
+  if (isFailure(who)) return who.error;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("The request body is not valid JSON.", 400);
+  }
+  if (!body || typeof body !== "object" || typeof body.statement_id !== "string" || !body.statement_id) return fail("Provide workspace_id and statement_id.", 400);
+  const loaded = await loadWorkspaceFor(admin, who.userId, body.workspace_id, "write");
+  if (isFailure(loaded)) return loaded.error;
+  const workspace = loaded.workspace;
+
+  const { data: target, error: readError } = await admin.from("sentinel_statements").select("id, period_label, basis").eq("workspace_id", workspace.id).eq("id", body.statement_id).maybeSingle();
+  if (readError) return fail(readError.message, 500);
+  if (!target) return fail("That statement does not exist for this company.", 404);
+  const { error } = await admin.from("sentinel_statements").delete().eq("id", target.id).eq("workspace_id", workspace.id);
+  if (error) return fail(error.message, 500);
+  // The statement row is gone, so the history line carries no statement id.
+  const history = await recordChange(admin, { workspaceId: workspace.id, statementId: null, periodLabel: target.period_label, basis: target.basis, action: "deleted", userId: who.userId, changes: {} });
+  return NextResponse.json({ status: "deleted", workspace_id: workspace.id, statement_id: target.id, history_recorded: history });
 }

@@ -17,11 +17,14 @@ you saw (text or screenshot) and stop there until it is sorted.
 - [ ] B4. Reload /sentinel/projects: the tyre reference companies are gone. Any companies you made yourself are still there.
 
 ## C. Lock down access (do this before real data goes in)
-- [ ] C1. Read the header of `supabase/migrations/20261027000000_sentinel_rls_proposed.sql`. Check that
+- [ ] C1. Read the header of `supabase/migrations/20261027000000_sentinel_rls.sql`. Check that
   `sentinel_investigations`, `sentinel_recommendations` and `sentinel_review_cycles` each have a `workspace_id` column.
-- [ ] C2. Run it in the SQL editor. Any error: stop and tell Claude.
+  (`npm run test:migrations` already proves the policies on a database built from the repository; this step checks the live one.)
+- [ ] C2. Run it in the SQL editor. Any error: stop and tell Claude. It makes the five core tables read-only from the browser;
+  the app saves through its server routes, so nothing in the app should change.
 - [ ] C3. With two different logins (A and B): A creates a project; B cannot see it in the list or by pasting its address.
-  A cannot edit a company B owns.
+  A cannot edit a company B owns. Then, as A, open the browser console and try a write to the table with the public key:
+  it must be refused.
 
 ## C2. Apply the three database steps (one at a time, in this order)
 Each is safe to run twice and the app works before and after. Run them in the Supabase SQL editor.

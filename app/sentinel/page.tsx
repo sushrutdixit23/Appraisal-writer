@@ -15,6 +15,7 @@ import { groupFlagsByWorkspace, runAllChecks } from "./lib/anomaly";
 import { buildPeerTable } from "./lib/engine";
 import { parseVerdict } from "./lib/format";
 import { Discussion } from "./lib/Discussion";
+import { writeRecords } from "./lib/recordsClient";
 import { READING, SERIF, T } from "./lib/theme";
 import type { AnomalyFlag, FinancialStatement, Investigation, Recommendation, Workspace } from "./lib/types";
 
@@ -490,60 +491,36 @@ export default function InvestigationQueuePage() {
     const key = `${inv.workspace_id}|${inv.period_label}`;
     const editedText = edits[key] ?? inv.ai_narrative ?? "";
     const reviewerNotes = notes[key] || null;
-    const update =
-      decision === "approve"
-        ? {
-            status: editedText === inv.ai_narrative ? "approved" : "edited",
-            final_narrative: editedText,
-            reviewer_notes: reviewerNotes,
-            updated_at: new Date().toISOString(),
-          }
-        : {
-            status: "rejected",
-            final_narrative: null,
-            reviewer_notes: reviewerNotes,
-            updated_at: new Date().toISOString(),
-          };
-    const { error: updateError } = await supabase.from("sentinel_investigations").update(update).eq("id", inv.id);
-    if (updateError) {
-      alert(updateError.message);
+    const saved = await writeRecords({ op: "investigation.update", investigation_id: inv.id, action: decision, text: decision === "approve" ? editedText : undefined, reviewer_notes: reviewerNotes });
+    if (!saved.ok) {
+      alert(saved.error);
       return;
     }
     await loadAll();
   }
 
   async function archive(inv: Investigation) {
-    const { error: updateError } = await supabase
-      .from("sentinel_investigations")
-      .update({ status: "archived", archived_at: new Date().toISOString() })
-      .eq("id", inv.id);
-    if (updateError) {
-      alert(updateError.message);
+    const saved = await writeRecords({ op: "investigation.update", investigation_id: inv.id, action: "archive" });
+    if (!saved.ok) {
+      alert(saved.error);
       return;
     }
     await loadAll();
   }
 
   async function reopen(inv: Investigation) {
-    const { error: updateError } = await supabase
-      .from("sentinel_investigations")
-      .update({ status: "pending", final_narrative: null, archived_at: null, updated_at: new Date().toISOString() })
-      .eq("id", inv.id);
-    if (updateError) {
-      alert(updateError.message);
+    const saved = await writeRecords({ op: "investigation.update", investigation_id: inv.id, action: "reopen" });
+    if (!saved.ok) {
+      alert(saved.error);
       return;
     }
     await loadAll();
   }
 
   async function decideRecommendation(rec: Recommendation, decision: "approve" | "reject" | "implement") {
-    const status = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "implemented";
-    const { error: updateError } = await supabase
-      .from("sentinel_recommendations")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", rec.id);
-    if (updateError) {
-      alert(updateError.message);
+    const saved = await writeRecords({ op: "recommendation.decide", recommendation_id: rec.id, decision });
+    if (!saved.ok) {
+      alert(saved.error);
       return;
     }
     await loadAll();

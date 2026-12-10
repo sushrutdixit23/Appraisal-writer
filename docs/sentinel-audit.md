@@ -247,8 +247,8 @@ In order of value for the effort:
   cap; set that at the model provider.
 - **CI** (`.github/workflows/sentinel.yml`): typecheck, `npm run test:sentinel` and `next build` on every push
   and pull request. The browser checks are not in CI yet (they need Chromium and two dev servers).
-- **RLS** (`supabase/migrations/20261027000000_sentinel_rls_proposed.sql`): proposed policies written from the
-  access rules, **not applied**; read the header before running them.
+- **RLS** (`supabase/migrations/20261027000000_sentinel_rls.sql`): read-only policies on the five core tables, tested on a
+  database built from the repository (two accounts); **not applied to the live database**; read the header before running it.
 
 Still open from the rating: measuring extraction accuracy on real filings (needs the files) and exchange XBRL as
 a primary source. The three items below were added afterwards.

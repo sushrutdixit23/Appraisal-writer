@@ -27,11 +27,12 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
+import { writeRecords } from "../lib/recordsClient";
 import { sortWorkspaces } from "../lib/access";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { lifecycleLabel, nextStatus, PERIOD_TYPES, periodTypeLabel } from "../lib/reviewCycle";
 import { SERIF, T } from "../lib/theme";
-import type { ReviewCycle, ReviewCyclePeriodType, ReviewCycleStatus, Workspace } from "../lib/types";
+import type { ReviewCycle, ReviewCyclePeriodType, Workspace } from "../lib/types";
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -168,23 +169,13 @@ export default function ReviewCyclesPage() {
       router.push("/login");
       return;
     }
-    const { data, error: insertError } = await supabase
-      .from("sentinel_review_cycles")
-      .insert({
-        workspace_id: workspaceId,
-        label: newLabel.trim(),
-        period_type: newPeriodType,
-        status: "draft" as ReviewCycleStatus,
-        created_by: userData.user.id,
-      })
-      .select()
-      .single();
+    const made = await writeRecords<{ cycle: ReviewCycle }>({ op: "review_cycle.create", workspace_id: workspaceId, label: newLabel.trim(), period_type: newPeriodType });
     setCreating(false);
-    if (insertError) {
-      setError(insertError.message);
+    if (!made.ok) {
+      setError(made.error);
       return;
     }
-    setCycles((prev) => [data as ReviewCycle, ...prev]);
+    setCycles((prev) => [made.data.cycle, ...prev]);
     setNewLabel("");
     setNewPeriodType("monthly");
   }
@@ -194,26 +185,13 @@ export default function ReviewCyclesPage() {
     if (!next) return;
     setError(null);
     setAdvancingId(cycle.id);
-    const patch: Record<string, unknown> = { status: next };
-    // Reaching Approved stamps closed_at; if a cycle somehow jumps
-    // straight to Closed without ever passing through Approved
-    // (shouldn't happen via this UI, but don't leave closed_at unset
-    // if it does), stamp it there too.
-    if ((next === "approved" || next === "closed") && !cycle.closed_at) {
-      patch.closed_at = new Date().toISOString();
-    }
-    const { data, error: updateError } = await supabase
-      .from("sentinel_review_cycles")
-      .update(patch)
-      .eq("id", cycle.id)
-      .select()
-      .single();
+    const advanced = await writeRecords<{ cycle: ReviewCycle }>({ op: "review_cycle.advance", cycle_id: cycle.id });
     setAdvancingId(null);
-    if (updateError) {
-      setError(updateError.message);
+    if (!advanced.ok) {
+      setError(advanced.error);
       return;
     }
-    setCycles((prev) => prev.map((c) => (c.id === cycle.id ? (data as ReviewCycle) : c)));
+    setCycles((prev) => prev.map((c) => (c.id === cycle.id ? advanced.data.cycle : c)));
   }
 
   if (loadingWorkspaces) return <p style={{ color: T.inkSoft }}>{"Loading Sentinel\u2026"}</p>;

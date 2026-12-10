@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "../../../../lib/supabase";
+import { writeRecords } from "../../../lib/recordsClient";
 import { SECTOR_CONFIGS } from "../../../lib/config";
 import { BASES, parseNumberInput } from "../../../lib/fields";
 import { Field, inputStyle } from "../../../lib/StatementFields";
@@ -138,13 +139,10 @@ export default function ProjectSettingsPage() {
       return;
     }
     setSaving(true);
-    const { error: updateError } = await supabase
-      .from("sentinel_workspaces")
-      .update({ company_name: trimmed, sector, industry: industry.trim() || null, fiscal_year_start_month: fyStart, comparison_basis: basis })
-      .eq("id", id);
+    const saved1 = await writeRecords({ op: "workspace.update", workspace_id: id, patch: { company_name: trimmed, sector, industry: industry.trim() || null, fiscal_year_start_month: fyStart, comparison_basis: basis } });
     setSaving(false);
-    if (updateError) {
-      setError(updateError.message);
+    if (!saved1.ok) {
+      setError(saved1.error);
       return;
     }
     await reload();
@@ -182,10 +180,10 @@ export default function ProjectSettingsPage() {
     // even when the price feed is unreachable.
     if ("ticker" in workspace) payload.ticker = ticker.trim() || null;
     if ("bse_code" in workspace) payload.bse_code = bseCode.trim() || null;
-    const { error: updateError } = await supabase.from("sentinel_workspaces").update(payload).eq("id", id);
+    const savedPrice1 = await writeRecords({ op: "workspace.update", workspace_id: id, patch: payload });
     setSavingPrice(false);
-    if (updateError) {
-      setPriceError(updateError.message);
+    if (!savedPrice1.ok) {
+      setPriceError(savedPrice1.error);
       return;
     }
     await reload();
@@ -285,26 +283,11 @@ export default function ProjectSettingsPage() {
     }
     setDeleting(true);
     setError(null);
-    // Children before parents, stopping at the first failure so a half-deleted project is never left behind
-    // without the page saying which step stopped.
-    const steps: [string, string][] = [
-      ["recommendations", "sentinel_recommendations"],
-      ["investigations", "sentinel_investigations"],
-      ["periods", "sentinel_statements"],
-      ["review cycles", "sentinel_review_cycles"],
-    ];
-    for (const [label, table] of steps) {
-      const { error: stepError } = await supabase.from(table).delete().eq("workspace_id", workspace.id);
-      if (stepError) {
-        setDeleting(false);
-        setError(`Could not delete the project's ${label}: ${stepError.message}. Nothing after this step was deleted; try again.`);
-        return;
-      }
-    }
-    const { error: wsError } = await supabase.from("sentinel_workspaces").delete().eq("id", workspace.id);
-    if (wsError) {
+    // The server deletes children before parents and stops at the first failure, saying which step stopped.
+    const removed = await writeRecords({ op: "workspace.delete", workspace_id: workspace.id, confirm_name: deleteText.trim() });
+    if (!removed.ok) {
       setDeleting(false);
-      setError(`The project's data was deleted but the project itself could not be: ${wsError.message}`);
+      setError(removed.error);
       return;
     }
     await reload();

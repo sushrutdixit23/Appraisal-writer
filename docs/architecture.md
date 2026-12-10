@@ -41,7 +41,7 @@ docs/                    what was measured, and the limits
 
 1. The page gets the signed-in person's Supabase session (`app/lib/supabase.ts`) and sends the access token as `Authorization: Bearer`.
 2. The route (`app/api/sentinel/...`) calls `authenticate`, then `loadWorkspaceFor` (`lib/server.ts`). Who may see which company is one set of rules in `lib/access.ts`: owners read and write, the seeded reference companies are read-only to everyone, and someone else's company answers "not found", so its existence is not disclosed.
-3. The route uses the service-role client for the database. **Row-level security is therefore not what protects the routes; `access.ts` is.** A proposed RLS migration exists (`20261027000000_sentinel_rls_proposed.sql`) and is not applied by the code.
+3. The route uses the service-role client for the database. **Row-level security is therefore not what protects the routes; `access.ts` is.** Row-level security for the five core tables is a real migration (`20261027000000_sentinel_rls.sql`): read-only from the browser, proven by a two-account test on a database built from the repository. It is **not yet applied to the live database**; the browser no longer writes those tables, so applying it changes nothing the app does.
 4. Lib code does the work and the route returns JSON or a file.
 
 Most routes, and every route that calls a model, are rate-limited per person (`rateLimit` in `lib/server.ts`).
@@ -77,7 +77,7 @@ CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, the unit tests, the 
 
 ## Known gaps
 
-- Migrations are applied by hand in the Supabase SQL editor; there is no migration runner in the deploy. `npm run migrations:bundle` joins them into one file to paste (the proposed row-level-security file is left out unless you pass `--with-rls`); the migration tests run that bundle twice in an embedded Postgres. The base tables (`sentinel_workspaces`, `sentinel_statements`, `sentinel_investigations`, `sentinel_recommendations`, `sentinel_review_cycles`) are not defined in this repository.
+- Migrations are applied by hand in the Supabase SQL editor; there is no migration runner in the deploy. `npm run migrations:bundle` joins them into one file to paste (the bundle includes the row-level-security file, so read its header first); the migration tests build an empty database from that bundle twice and check two accounts cannot read or change each other's rows. The five base tables are defined in `20261026000000_sentinel_base_schema.sql`, reconstructed from the application's types and **not yet compared with the live tables**.
 - The BSE fetch, the RBI wording and a real OCR model have not been run against the live services.
 - Statement figures were measured on two reports the fixes were built on; the notes readers have had no outside review (`docs/scorecard/REVIEWER-GUIDE.md`).
 - Sentinel shares a Next.js app, a Supabase project and a sign-in with an older product ("Engage") in `app/`; those pages are not part of Sentinel.

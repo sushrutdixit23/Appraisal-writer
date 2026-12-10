@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { SECTOR_CONFIGS } from "../lib/config";
 import { BASES } from "../lib/fields";
+import { writeRecords } from "../lib/recordsClient";
 import { Field, inputStyle } from "../lib/StatementFields";
 import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
@@ -54,27 +55,21 @@ export default function NewProjectPage() {
       router.push("/login");
       return;
     }
-    const { data, error: insertError } = await supabase
-      .from("sentinel_workspaces")
-      .insert({
-        owner_id: userData.user.id,
-        company_name: name,
-        sector,
-        industry: industry.trim() || null,
-        is_public_reference: false,
-        fiscal_year_start_month: fyStartMonth,
-        currency: "INR",
-        currency_unit: currencyUnit,
-        comparison_basis: comparisonBasis,
-      })
-      .select()
-      .single();
-    if (insertError || !data) {
+    const made = await writeRecords<{ workspace: Workspace }>({
+      op: "workspace.create",
+      company_name: name,
+      sector,
+      industry: industry.trim() || null,
+      fiscal_year_start_month: fyStartMonth,
+      currency_unit: currencyUnit,
+      comparison_basis: comparisonBasis,
+    });
+    if (!made.ok) {
       setSaving(false);
-      setError(insertError?.message ?? "Could not create the project.");
+      setError(made.error);
       return;
     }
-    const created = data as Workspace;
+    const created = made.data.workspace;
     await reload();
     setSelectedWorkspace(created.id, { url: false });
     router.push(`/sentinel/projects/${created.id}`);

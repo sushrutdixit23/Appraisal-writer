@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
+import { writeRecords } from "../../lib/recordsClient";
 import { LIFECYCLE, lifecycleLabel, nextStatus, periodTypeLabel } from "../../lib/reviewCycle";
 import { SERIF, T } from "../../lib/theme";
 import type { FinancialStatement, Investigation, ReviewCycle, Workspace } from "../../lib/types";
@@ -108,22 +109,13 @@ export default function ReviewOverviewPage() {
     const next = nextStatus(cycle.status);
     if (!next) return;
     setAdvancing(true);
-    const patch: Record<string, unknown> = { status: next };
-    if ((next === "approved" || next === "closed") && !cycle.closed_at) {
-      patch.closed_at = new Date().toISOString();
-    }
-    const { data, error: updateError } = await supabase
-      .from("sentinel_review_cycles")
-      .update(patch)
-      .eq("id", cycle.id)
-      .select()
-      .single();
+    const advanced = await writeRecords<{ cycle: ReviewCycle }>({ op: "review_cycle.advance", cycle_id: cycle.id });
     setAdvancing(false);
-    if (updateError) {
-      setError(updateError.message);
+    if (!advanced.ok) {
+      setError(advanced.error);
       return;
     }
-    setCycle(data as ReviewCycle);
+    setCycle(advanced.data.cycle);
   }
 
   if (loading) return <p style={{ color: T.inkSoft }}>{"Loading Sentinel\u2026"}</p>;

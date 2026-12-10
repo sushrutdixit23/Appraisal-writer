@@ -332,7 +332,12 @@ Browser checks (Playwright, 84 checks against a seeded fake backend): see the he
 
 ## Database migrations
 
-All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to run twice. The latest two are not yet applied unless you have run them:
+All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to run twice. `npm run migrations:bundle` joins them into one paste.
+
+- `20261026000000_sentinel_base_schema.sql`: the five core tables, so an empty database can be built from this repository. Reconstructed from the application's types; **not yet compared with the live tables**, and does nothing where they already exist.
+- `20261027000000_sentinel_rls.sql`: row-level security on those five tables, **read-only from the browser** (the app saves through server routes). Proven by a two-account test on a database built from the repository (`npm run test:migrations`); **not yet applied to the live database**, which needs the two-login check in `docs/sentinel-tech-checklist.md` (C3) first.
+
+The latest two feature migrations are not yet applied unless you have run them:
 
 - `20261112000000_sentinel_annual_report_notes.sql`: stores the notes findings with each year.
 - `20261113000000_sentinel_holdings.sql`: the private holdings list.

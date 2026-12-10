@@ -299,22 +299,33 @@ export default function AddPeriodPage() {
       editingId ? statements.find((s) => s.id === editingId) : null
     );
     setSaving(true);
-    if (editingId) {
-      const { error } = await supabase.from("sentinel_statements").update(record).eq("id", editingId);
-      if (error) {
+    // The save goes through the server route, which checks ownership and the figures, and writes the change history. The browser no longer writes statements itself.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) {
+      setSaving(false);
+      setErrors(["Not signed in. Sign in to Sentinel in this browser, then save again."]);
+      return;
+    }
+    try {
+      const { workspace_id: _w, review_cycle_id: _r, ...statementFields } = record as Record<string, unknown>;
+      void _w; void _r;
+      const res = await fetch("/api/sentinel/statement", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ workspace_id: workspaceId, statement_id: editingId || undefined, statement: statementFields, review_cycle_id: selectedReviewCycleId || null }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
         setSaving(false);
-        setErrors([error.message]);
+        setErrors(json.details?.length ? json.details : [json.error ?? "The save was refused."]);
         return;
       }
-      setJustUpdated(true);
-    } else {
-      const { error } = await supabase.from("sentinel_statements").insert(record);
-      if (error) {
-        setSaving(false);
-        setErrors([error.message]);
-        return;
-      }
-      setJustUpdated(false);
+      setJustUpdated(json.status === "updated");
+    } catch (err) {
+      setSaving(false);
+      setErrors([err instanceof Error ? err.message : "The request failed."]);
+      return;
     }
     await reloadStatements(workspaceId);
     setSaving(false);
@@ -326,10 +337,24 @@ export default function AddPeriodPage() {
   async function deleteStatement() {
     if (selectedStatementId === "new") return;
     setDeletingStatement(true);
-    const { error } = await supabase.from("sentinel_statements").delete().eq("id", selectedStatementId);
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    let failure: string | null = token ? null : "Not signed in. Sign in to Sentinel in this browser, then try again.";
+    if (token) {
+      try {
+        const res = await fetch("/api/sentinel/statement", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ workspace_id: workspaceId, statement_id: selectedStatementId }),
+        });
+        if (!res.ok) failure = (await res.json().catch(() => ({}))).error ?? "The delete was refused.";
+      } catch (err) {
+        failure = err instanceof Error ? err.message : "The request failed.";
+      }
+    }
     setDeletingStatement(false);
-    if (error) {
-      setErrors([error.message]);
+    if (failure) {
+      setErrors([failure]);
       return;
     }
     await reloadStatements(workspaceId);
