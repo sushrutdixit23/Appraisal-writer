@@ -36,7 +36,7 @@
     "exceljs": "^4.4.0",
     "framer-motion": "^12.40.0",
     "mammoth": "^1.12.0",
-    "next": "^15.5.9",
+    "next": "^15.5.29",
     "pdf-parse": "^2.4.5",
     "pptxgenjs": "^4.0.1",
     "razorpay": "^2.9.6",
@@ -54,8 +54,12 @@
     "@types/react-dom": "^19",
     "axe-core": "^4.10.2",
     "eslint": "^9",
-    "eslint-config-next": "^15.5.9",
+    "eslint-config-next": "^15.5.29",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "postcss": "8.5.34",
+    "zod": "4.6.7"
   }
 }
