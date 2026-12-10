@@ -995,6 +995,8 @@ async function ready(page, url, waitFor) {
     await fill(a, "Total equity", "-40");
     await a.getByRole("button", { name: "Save new period" }).click();
     await a.waitForSelector("text=Total equity is negative");
+    // The warning is also shown while typing, before the save: wait for the save itself (it goes through the server now, so it is not instant).
+    await a.waitForSelector("text=Period added.");
     const [row] = await db("sentinel_statements", "&period_label=eq.FY28&workspace_id=eq." + IDS.alpha);
     assert.equal(row.total_equity, -40);
     await a.getByRole("button", { name: "Back to Manage Periods" }).click();

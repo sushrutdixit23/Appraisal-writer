@@ -97,9 +97,9 @@ Clicks from Projects. "Did not exist" means the page or button is new.
 
 Screenshots, same pages, before and after: `before/` and `after/` (for example `before/sentinel_projects_id.png` and `after/sentinel_projects_id.png`).
 
-## By address only, on purpose (added 2026-12-11)
+## By address only, on purpose (added 2026-12-10)
 
-These three pages (six features) were taken out of the side menu to keep it short; the pages are intact and work at their address. The crawl lists them as unreachable by link, which is now the intended state, so the "60 of 60" above is no longer true of the current menu: it is 54 of 60. `docs/forensic-positioning.md` is the reasoning.
+These three pages (six features) were taken out of the side menu to keep it short; the pages are intact and work at their address. The crawl lists them as unreachable by link, which is now the intended state, so the "60 of 60" above is no longer true of the current menu: it is 55 of 61 (the forensic memo download, added on the Export page, brought the catalogue to 61; re-crawled 2026-12-10). `docs/forensic-positioning.md` is the reasoning.
 
 | Page | Address | Features |
 |---|---|---|

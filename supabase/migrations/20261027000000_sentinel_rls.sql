@@ -5,7 +5,7 @@
 -- Why read-only: the browser used to write these tables itself with the public key, so the policies had to police writes. Now it does not, so
 -- the safest rule is the shortest one: there is no browser write path to get wrong.
 --
--- STATUS: NOT YET APPLIED TO THE LIVE DATABASE (as of 2026-12-11). The automated check (npm run test:migrations, group "two people") proves the
+-- STATUS: NOT YET APPLIED TO THE LIVE DATABASE (as of 2026-12-10). The automated check (npm run test:migrations, group "two people") proves the
 -- policies on a database built from these migrations. Before applying to the live one, follow docs/sentinel-tech-checklist.md step C3: two real
 -- accounts, and confirm A cannot read B's company or change anything from the browser. The child tables are assumed to carry workspace_id; the
 -- base-schema migration (20261026000000) defines them that way, but the live tables were created by hand, so confirm it there.

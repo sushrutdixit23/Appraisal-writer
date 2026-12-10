@@ -67,9 +67,9 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | Accuracy: precision and recall of the findings | **Not measured**: needs an outside person to mark the findings. The review pack (a reproducible 100-row sample, an overlap for a second reviewer, an agreement measure) and a reviewer guide are ready: `docs/scorecard/REVIEWER-GUIDE.md`. |
 | Backtest on five known collapses and fifteen controls | **Designed and pre-registered, not run**: needs the filings (`docs/backtest/PROTOCOL.md`). A dated amendment (`docs/backtest/EXPANSION.md`) adds the research report's 14 cases and finds that only about 8 can be tested with an annual-report reader; 6 are exchange or MCA events. |
 | Statement figures read from a whole annual report | **Improved on 2026-11-14: TCS 23 of 23 and Infosys 22 of 24 typed figures match** (was 65% and 58%). Not a held-out test: the fixes were developed on these two reports, so other layouts are unproven. |
-| Automated tests | 875 pass (1 opt-in live-model test skipped), plus migration tests and 91 browser checks (re-run 2026-12-08) |
+| Automated tests | 910 pass (1 opt-in live-model test skipped), plus migration tests (including a fresh-database two-account isolation test), 91 browser checks and a 19-page accessibility check (re-run 2026-12-10) |
 | Accessibility | axe-core (WCAG 2.0/2.1 A and AA rules) finds no violations on 19 Sentinel pages at desktop width (`npm run test:a11y`, run 2026-12-09; it first found 5 kinds of issue, now fixed). Automated rules catch only part of what a screen-reader user meets; no manual screen-reader or keyboard test has been done. |
-| Navigation | 54 of 60 features are reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); the menu is ordered by an analyst's route: bring in data, read, decide, export and share, across your book. Six more (the Results brief and its three tools, the Executive dashboard, Confidence calibration) are deliberately left out of the menu to keep it short and work by address only |
+| Navigation | 55 of 61 features are reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); the menu is ordered by an analyst's route: bring in data, read, decide, export and share, across your book. Six more (the Results brief and its three tools, the Executive dashboard, Confidence calibration) are deliberately left out of the menu to keep it short and work by address only |
 
 ## What it does
 
@@ -352,6 +352,7 @@ The latest two feature migrations are not yet applied unless you have run them:
 | `docs/forensic-positioning.md` | Positioning, keep / hide / drop verdicts per feature, the portfolio answer, the build order |
 | `docs/scorecard/` | The repeatable accuracy scorecard, its README, ground truth, first run, and `REVIEWER-GUIDE.md` for the outside check |
 | `docs/backtest/` | The pre-registered backtest protocol and case list, and a dated amendment (`EXPANSION.md`) that sorts the research report's 14 cases by what can be tested |
+| `docs/data-handling.md` | One page on what is stored, what reaches a model and when, and what has not been audited |
 | `docs/sentinel-audit.md`, `sentinel-ground-truth.md`, `sentinel-tech-checklist.md`, `sentinel-ux.md`, `sentinel-viz.md` | Earlier audits, ground truth, technical checklist, UX and visualisation notes |
 
 ## What is next
