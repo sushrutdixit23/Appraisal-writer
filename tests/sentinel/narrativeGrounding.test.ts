@@ -58,3 +58,32 @@ test("a percentage change between two day figures the prompt carried is grounded
   assert.deepEqual(checkNarrativeGrounding("Receivable days rose about 7% over the year.", g), []);
   assert.deepEqual(checkNarrativeGrounding("Receivable days rose 23% over the year.", g), ["23%"]);
 });
+
+test("a rupee amount written Rs, Rs. or INR is checked like one written with the rupee sign", () => {
+  assert.deepEqual(checkNarrativeGrounding("Revenue grew to Rs 22.7 crore from Rs. 20.3 crore.", grounded), []);
+  assert.deepEqual(checkNarrativeGrounding("Revenue was INR 22.7 crore.", grounded), []);
+  assert.deepEqual(checkNarrativeGrounding("Revenue reached Rs 913 crore.", grounded), ["Rs 913"]);
+  assert.deepEqual(checkNarrativeGrounding("A hidden INR 1,944 liability.", grounded), ["INR 1,944"]);
+});
+
+test("an amount with the unit after it and no currency sign is checked: crore, cr and lakh", () => {
+  assert.deepEqual(checkNarrativeGrounding("Revenue grew to 22.7 crore.", grounded), []);
+  assert.deepEqual(checkNarrativeGrounding("Claims rose to 1,944 crore.", grounded), ["1,944 crore"]);
+  assert.deepEqual(checkNarrativeGrounding("An extra 777 lakh appeared.", grounded), ["777 lakh"]);
+  assert.deepEqual(checkNarrativeGrounding("Costs of 12cr are unexplained.", grounded), ["12cr"]);
+});
+
+test("a figure with a rupee sign and a unit is reported once, not twice", () => {
+  assert.deepEqual(checkNarrativeGrounding("Revenue reached \u20b9913cr.", grounded), ["\u20b9913"]);
+  assert.deepEqual(checkNarrativeGrounding("Revenue reached Rs 913 crore.", grounded).length, 1);
+});
+
+test("a rupee amount in the data cannot vouch for an invented day count", () => {
+  const g = "Revenue Rs 120 crore. Receivable days 94 days.";
+  assert.deepEqual(checkNarrativeGrounding("Receivables stretched to 120 days.", g), ["120 days"]);
+  assert.deepEqual(checkNarrativeGrounding("Receivables stretched to 94 days.", g), []);
+});
+
+test("a plain count followed by a word that merely starts like a unit is not an amount", () => {
+  assert.deepEqual(checkNarrativeGrounding("The crew of 5 crossed 3 crossings.", grounded), []);
+});

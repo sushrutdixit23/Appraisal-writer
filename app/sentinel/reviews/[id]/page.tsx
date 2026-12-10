@@ -20,9 +20,11 @@ export const dynamic = "force-dynamic";
 // yet? still in Draft?) - not the full Review Checklist from the
 // roadmap (Phase 3), which needs task-level tracking this doesn't have.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
+import { writeRecords } from "../../lib/recordsClient";
 import { LIFECYCLE, lifecycleLabel, nextStatus, periodTypeLabel } from "../../lib/reviewCycle";
 import { SERIF, T } from "../../lib/theme";
 import type { FinancialStatement, Investigation, ReviewCycle, Workspace } from "../../lib/types";
@@ -107,22 +109,13 @@ export default function ReviewOverviewPage() {
     const next = nextStatus(cycle.status);
     if (!next) return;
     setAdvancing(true);
-    const patch: Record<string, unknown> = { status: next };
-    if ((next === "approved" || next === "closed") && !cycle.closed_at) {
-      patch.closed_at = new Date().toISOString();
-    }
-    const { data, error: updateError } = await supabase
-      .from("sentinel_review_cycles")
-      .update(patch)
-      .eq("id", cycle.id)
-      .select()
-      .single();
+    const advanced = await writeRecords<{ cycle: ReviewCycle }>({ op: "review_cycle.advance", cycle_id: cycle.id });
     setAdvancing(false);
-    if (updateError) {
-      setError(updateError.message);
+    if (!advanced.ok) {
+      setError(advanced.error);
       return;
     }
-    setCycle(data as ReviewCycle);
+    setCycle(advanced.data.cycle);
   }
 
   if (loading) return <p style={{ color: T.inkSoft }}>{"Loading Sentinel\u2026"}</p>;
@@ -131,9 +124,9 @@ export default function ReviewOverviewPage() {
     return (
       <div>
         <p style={{ color: T.ink }}>{error ?? "This review cycle could not be found."}</p>
-        <a href="/sentinel/reviews" style={{ color: T.accent, fontSize: "0.85rem" }}>
+        <Link href="/sentinel/reviews" style={{ color: T.accent, fontSize: "0.85rem" }}>
           {"\u2190 Back to Review Cycles"}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -159,9 +152,9 @@ export default function ReviewOverviewPage() {
 
   return (
     <div>
-      <a href="/sentinel/reviews" style={{ color: T.inkSoft, fontSize: "0.78rem" }}>
+      <Link href="/sentinel/reviews" style={{ color: T.inkSoft, fontSize: "0.78rem" }}>
         {"\u2190 All reviews"}
-      </a>
+      </Link>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginTop: "0.6rem" }}>
         <div>

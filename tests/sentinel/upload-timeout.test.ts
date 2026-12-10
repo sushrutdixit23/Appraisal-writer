@@ -5,7 +5,7 @@
 // supabase.auth.getSession() is monkeypatched for these tests: the browser client has no real session in
 // Node, and sendFile's very first line needs one before it will do anything else.
 
-import test, { after, afterEach, before } from "node:test";
+import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { supabase } from "../../app/lib/supabase";

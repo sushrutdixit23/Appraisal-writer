@@ -134,3 +134,110 @@ test("an amount with a decimal point or 'Rs.' does not cut the sentence short: '
   assert.equal(d.status, "adverse");
   assert.match(d.excerpt, /Rs\. 18\.25 crore/);
 });
+
+// ---- clause (ix)(c) to (f), (xiii), (xviii): the wordings in ICAI's Guidance Note on CARO 2020 (June 2020 edition) -------------------
+
+const IX_A = "(ix) (a) The Company has not defaulted in repayment of loans or borrowings or in the payment of interest thereon to any lender. (b) The Company has not been declared a wilful defaulter.";
+const sub = (text: string) => readCaro(annexure({ ix: `${IX_A} ${text}` }))[0].clauses.filter((c) => c.id.startsWith("ix"));
+
+test("(ix)(a) saying 'not defaulted' no longer hides an adverse (ix)(d): short-term funds used for long-term purposes (ICAI's own unfavourable wording)", () => {
+  const got = sub("(d) According to the information and explanations given to us, and the procedures performed by us, and on an overall examination of the financial statements of the company, we report that the company has used funds raised on short-term basis aggregating to Rs. 120 crores for long-term purposes.");
+  assert.deepEqual(got.map((c) => [c.id, c.status]), [["ix", "clear"], ["ix.d", "adverse"]]);
+  assert.match(got[1].excerpt, /used funds raised on short-term basis aggregating to Rs\. 120 crores for long-term purposes/);
+  const f = caroFindings(readCaro(annexure({ ix: `${IX_A} (d) The company has used funds raised on short-term basis aggregating to Rs. 120 crores for long-term purposes.` })));
+  assert.deepEqual(f.map((x) => [x.id, x.severity]), [["caro_ix_d", "high"]]);
+  assert.match(f[0].detail, /^Clause \(ix\)\(d\):/);
+});
+
+test("ICAI's clean wordings for (ix)(c) to (f) are read as clear, not raised", () => {
+  const got = sub([
+    "(c) The term loans were applied for the purpose for which the loans were obtained.",
+    "(d) We report that no funds raised on short-term basis have been used for long-term purposes by the company.",
+    "(e) We report that the company has not taken any funds from any entity or person on account of or to meet the obligations of its subsidiaries, associates or joint ventures.",
+    "(f) We report that the company has not raised loans during the year on the pledge of securities held in its subsidiaries, joint ventures or associate companies.",
+  ].join(" "));
+  assert.deepEqual(got.map((c) => [c.id, c.status]), [["ix", "clear"], ["ix.c", "clear"], ["ix.d", "clear"], ["ix.e", "clear"], ["ix.f", "clear"]]);
+  assert.deepEqual(caroFindings(readCaro(annexure({ ix: `${IX_A} (c) The term loans were applied for the purpose for which the loans were obtained. (d) No funds raised on short-term basis have been used for long-term purposes.` }))), []);
+});
+
+test("(ix)(c) diverted term loans, (e) funds taken for subsidiaries and (f) loans on pledged group shares are raised, each with its own clause id", () => {
+  const c = sub("(c) The term loans were not applied for the purpose for which the loans were obtained; Rs. 40 crore of term loan was diverted to a group company.");
+  assert.equal(c.find((x) => x.id === "ix.c")?.status, "adverse");
+  const e = sub("(e) The company has taken funds from the following entities on account of or to meet the obligations of its subsidiaries as per details below: Rs. 15 crore.");
+  assert.equal(e.find((x) => x.id === "ix.e")?.status, "adverse");
+  const g = sub("(f) The company has raised loans during the year on the pledge of securities held in its subsidiaries as per details below. Further, the company has not defaulted in repayment of such loans raised.");
+  assert.equal(g.find((x) => x.id === "ix.f")?.status, "adverse");
+  assert.equal(g.find((x) => x.id === "ix")?.status, "clear", "raising such a loan is not a default");
+});
+
+test("(ix)(f) ICAI's default wording is read as a default: pledged-share loans that were not repaid", () => {
+  const got = sub("(f) The company has raised loans during the year on the pledge of securities held in its subsidiaries and has defaulted in repayment of such loans as per details below.");
+  assert.equal(got.find((c) => c.id === "ix")?.status, "adverse");
+});
+
+test("a sub-clause the annexure does not mention, or words in an unfamiliar form, add nothing: not read is not clean, and not read is not noise either", () => {
+  assert.deepEqual(sub("").map((c) => c.id), ["ix"]);
+  assert.deepEqual(sub("(d) Short-term borrowings are used for working capital as sanctioned.").map((c) => c.id), ["ix"]);
+});
+
+test("(xviii) auditor resignation: ICAI's two illustrative answers", () => {
+  assert.equal(clause({ xviii: "(xviii) There has been no resignation of the statutory auditors during the year and accordingly this clause is not applicable." }, "xviii").status, "clear");
+  const bad = clause({ xviii: "(xviii) There has been resignation of the statutory auditors during the year and we have taken into consideration the issues, objections or concerns raised by the outgoing auditors." }, "xviii");
+  assert.equal(bad.status, "adverse");
+  assert.match(bad.excerpt, /resignation of the statutory auditors/);
+});
+
+test("(xiii) related parties: compliance with sections 177 and 188 is clear; a statement that they are not complied with is raised", () => {
+  assert.equal(clause({ xiii: "(xiii) In our opinion all transactions with the related parties are in compliance with sections 177 and 188 of Companies Act where applicable and the details have been disclosed in the Financial Statements." }, "xiii").status, "clear");
+  assert.equal(clause({ xiii: "(xiii) Transactions with related parties are not in compliance with section 177 of the Act as the approval of the Audit Committee was not obtained." }, "xiii").status, "adverse");
+});
+
+// ---- clause (iii)(b) to (f): real clean wordings from the five fixture reports, ICAI's unfavourable wording, and synthetic adverse forms -------
+
+test("clause (iii): the clean answers in the real reports are read as clear where recognised, and nothing is raised", () => {
+  for (const co of ["tcs", "infosys", "tml", "wipro", "hcl"]) {
+    for (const r of readCaro(load(co))) {
+      const iii = r.clauses.filter((c) => c.id.startsWith("iii."));
+      assert.ok(iii.every((c) => c.status === "clear"), `${co}: ${JSON.stringify(iii.filter((c) => c.status !== "clear"))}`);
+    }
+  }
+  const infosys = readCaro(load("infosys")).flatMap((r) => r.clauses).filter((c) => c.id.startsWith("iii."));
+  assert.deepEqual(infosys.map((c) => c.id), ["iii.b", "iii.c", "iii.d", "iii.e", "iii.f"], "Infosys answers every sub-clause in the standard wording");
+  const tml = readCaro(load("tml")).flatMap((r) => r.clauses).filter((c) => c.id.startsWith("iii."));
+  assert.deepEqual(tml.map((c) => c.id), ["iii.b", "iii.c", "iii.d", "iii.e", "iii.f"], "Tech Mahindra answers every sub-clause in the standard wording too");
+});
+
+const iii = (text: string) => readCaro(annexure({ iii: `(iii) ${text}` }))[0].clauses.filter((c) => c.id.startsWith("iii"));
+const one = (text: string, id: string) => iii(text).find((c) => c.id === id);
+
+test("(iii)(b) ICAI's unfavourable example is raised; 'not prejudicial' is not", () => {
+  const bad = one("(b) The guarantee provided and the terms and conditions of loans granted by the company to its associate are prejudicial to the company's interest on account of the fact that the guarantee was provided without obtaining requisite approvals as required under section 186.", "iii.b");
+  assert.equal(bad?.status, "adverse");
+  assert.equal(one("(b) In our opinion the terms and conditions of the grant of loans are, prima facie, not prejudicial to the Company's interest.", "iii.b")?.status, "clear");
+});
+
+test("(iii)(c) a repayment schedule that was never stipulated, or repayments that are not regular, are raised", () => {
+  assert.equal(one("(c) In respect of loans granted, the schedule of repayment of principal and payment of interest has not been stipulated, and we are unable to make a specific comment on the regularity of repayment.", "iii.c")?.status, "adverse");
+  assert.equal(one("(c) The schedule of repayment of principal and payment of interest has been stipulated, but the repayments of principal and receipts of interest are not regular in 3 cases.", "iii.c")?.status, "adverse");
+  assert.equal(one("(c) The schedule of repayment of principal and payment of interest has been stipulated and the repayments or receipts are generally regular.", "iii.c")?.status, "clear");
+});
+
+test("(iii)(d) an amount overdue for more than ninety days is raised; 'no overdue amount' is not", () => {
+  assert.equal(one("(d) The total amount overdue for more than ninety days is Rs. 12.5 crore in respect of 3 cases, and in our opinion reasonable steps have been taken for recovery.", "iii.d")?.status, "adverse");
+  assert.equal(one("(d) Reasonable steps have not been taken by the company for recovery of the overdue principal and interest.", "iii.d")?.status, "adverse");
+  assert.equal(one("(d) There is no overdue amount for more than ninety days in respect of loans given.", "iii.d")?.status, "clear");
+});
+
+test("(iii)(e) evergreening wording is raised; 'no loan ... has been renewed' is not", () => {
+  assert.equal(one("(e) Loans aggregating Rs. 40 crore which had fallen due during the year have been renewed or extended, and fresh loans were granted to settle the overdues of existing loans given to the same parties.", "iii.e")?.status, "adverse");
+  assert.equal(one("(e) No loan granted by the Company which has fallen due during the year has been renewed or extended or fresh loans granted to settle the overdue of existing loans given to the same parties.", "iii.e")?.status, "clear");
+});
+
+test("(iii)(f) loans repayable on demand are raised; the clean 'has not granted any loans ... repayable on demand' is not", () => {
+  assert.equal(one("(f) The Company has granted loans repayable on demand to related parties aggregating Rs. 75 crore, being 82% of the total loans granted.", "iii.f")?.status, "adverse");
+  assert.equal(one("(f) The Company has not granted any loans or advances in the nature of loans either repayable on demand or without specifying any terms or period of repayment during the year.", "iii.f")?.status, "clear");
+});
+
+test("a clause (iii) that answers none of its sub-clauses in a recognised form adds nothing", () => {
+  assert.deepEqual(iii("The Company has made investments in subsidiaries during the year and details are given in note 9."), []);
+});

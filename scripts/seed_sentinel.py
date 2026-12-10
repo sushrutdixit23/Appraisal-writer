@@ -9,17 +9,20 @@ the new (workspace_id, period_label, basis) unique key.
 Usage (from the appraisal-writer repo root):
     py scripts\\seed_sentinel.py
     py scripts\\seed_sentinel.py --data-dir "C:\\some\\other\\extracted"
+    set SENTINEL_DATA_DIR=C:\\some\\other\\extracted   (or export it) instead of --data-dir
 """
 
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-DEFAULT_DATA_DIR = r"C:\Users\Admin\Downloads\sentinel\data\extracted"
+# Where the extracted JSON files are. Set SENTINEL_DATA_DIR, or pass --data-dir; the default is relative to the repo root.
+DEFAULT_DATA_DIR = os.environ.get("SENTINEL_DATA_DIR", "data/extracted")
 
 # The old JSONs key companies by company_id; the new schema keys them by
 # company_name via workspace lookup. This is the only place that mapping

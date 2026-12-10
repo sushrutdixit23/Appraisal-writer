@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import { linkState, MAX_COMMENTS_PER_THREAD, readComment, readLabel, reviewView } from "../../../../sentinel/lib/discussion";
 import { hashToken, looksLikeToken } from "../../../../sentinel/lib/requests";
-import { getAdmin, isFailure, rateLimit } from "../../../../sentinel/lib/server";
+import { getAdmin, isFailure, rateLimitShared } from "../../../../sentinel/lib/server";
 import type { Investigation } from "../../../../sentinel/lib/types";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   if (!looksLikeToken(token)) return invalid();
   const a = getAdmin();
   if (isFailure(a)) return a.error;
-  const limited = rateLimit(hashToken(token), "review-view", 60, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, hashToken(token), "review-view", 60, 10 * 60_000);
   if (limited) return limited.error;
   const link = await resolve(token, a);
   if (!link) return invalid();
@@ -45,7 +45,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   const a = getAdmin();
   if (isFailure(a)) return a.error;
   const hash = hashToken(token);
-  const limited = rateLimit(hash, "review-comment", 10, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, hash, "review-comment", 10, 10 * 60_000);
   if (limited) return limited.error;
   const link = await resolve(token, a);
   if (!link) return invalid();

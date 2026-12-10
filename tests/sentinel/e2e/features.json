@@ -1,0 +1,557 @@
+[
+ {
+  "id": "projects.list",
+  "name": "See your companies",
+  "page": "/sentinel/projects",
+  "kind": "section",
+  "locator": {
+   "heading": "Your projects"
+  }
+ },
+ {
+  "id": "projects.reference",
+  "name": "Browse the reference companies",
+  "page": "/sentinel/projects",
+  "kind": "section",
+  "locator": {
+   "heading": "Reference companies"
+  }
+ },
+ {
+  "id": "projects.new",
+  "name": "Create a project",
+  "page": "/sentinel/new-project",
+  "kind": "control",
+  "locator": {
+   "button": "Create project"
+  }
+ },
+ {
+  "id": "global.palette",
+  "name": "Search or run a command (Ctrl K)",
+  "page": "/sentinel/projects",
+  "kind": "control",
+  "locator": {
+   "button": "Open command palette"
+  }
+ },
+ {
+  "id": "global.unit",
+  "name": "Switch display unit (As reported / Cr / Lakh / Mn)",
+  "page": "/sentinel/projects",
+  "kind": "control",
+  "locator": {
+   "radio": "^Lakh$"
+  }
+ },
+ {
+  "id": "overview.health",
+  "name": "Health checks",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "Health checks"
+  }
+ },
+ {
+  "id": "overview.readfirst",
+  "name": "Read-first brief",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "Read first"
+  }
+ },
+ {
+  "id": "overview.auditor",
+  "name": "Auditor's report findings",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "Auditor's report"
+  }
+ },
+ {
+  "id": "overview.notes",
+  "name": "Notes to the accounts: CARO, ageing, contingent, related parties",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "Read from the notes"
+  }
+ },
+ {
+  "id": "overview.ews",
+  "name": "Early warning signals (RBI list)",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "Early warning signals"
+  }
+ },
+ {
+  "id": "overview.changes",
+  "name": "What changed since last year",
+  "page": "/sentinel/projects/:id",
+  "kind": "section",
+  "locator": {
+   "heading": "What changed since"
+  }
+ },
+ {
+  "id": "overview.metrics",
+  "name": "Operating metrics (add your own)",
+  "page": "/sentinel/projects/:id",
+  "kind": "control",
+  "locator": {
+   "button": "Add metric"
+  }
+ },
+ {
+  "id": "statements.view",
+  "name": "Financial statements",
+  "page": "/sentinel/statements",
+  "kind": "section",
+  "locator": {
+   "heading": "Financial Statements"
+  }
+ },
+ {
+  "id": "statements.csv",
+  "name": "Download income statement as CSV",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "button": "Download CSV"
+  }
+ },
+ {
+  "id": "statements.excel",
+  "name": "Export formatted Excel workbook",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "button": "Export Excel"
+  }
+ },
+ {
+  "id": "export.xlsx",
+  "name": "Data for Excel and Power BI (with Cross-check sheet)",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "testid": "export-data-xlsx"
+  }
+ },
+ {
+  "id": "export.csv",
+  "name": "Data as CSV",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "testid": "export-data-csv"
+  }
+ },
+ {
+  "id": "export.findings",
+  "name": "Findings as CSV",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "testid": "export-data-csv-findings"
+  }
+ },
+ {
+  "id": "export.sql",
+  "name": "Data as SQL",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "testid": "export-data-sql"
+  }
+ },
+ {
+  "id": "export.json",
+  "name": "Data as JSON (findings API)",
+  "page": "/sentinel/statements",
+  "kind": "control",
+  "locator": {
+   "button": "Data as JSON"
+  }
+ },
+ {
+  "id": "import.files",
+  "name": "Import files: annual report PDF, Excel, trial balance",
+  "page": "/sentinel/projects/:id/import",
+  "kind": "section",
+  "locator": {
+   "heading": "Import files"
+  }
+ },
+ {
+  "id": "import.bse",
+  "name": "Fetch latest annual report from BSE",
+  "page": "/sentinel/projects/:id/import",
+  "kind": "control",
+  "locator": {
+   "button": "Fetch the latest annual report"
+  }
+ },
+ {
+  "id": "import.ocr",
+  "name": "Read a scanned PDF with OCR",
+  "page": "/sentinel/projects/:id/import",
+  "kind": "section",
+  "locator": {
+   "heading": "Scanned PDF"
+  }
+ },
+ {
+  "id": "import.request",
+  "name": "Ask the company or its CA for figures (upload link)",
+  "page": "/sentinel/projects/:id/import",
+  "kind": "control",
+  "locator": {
+   "button": "Create upload link"
+  }
+ },
+ {
+  "id": "periods.edit",
+  "name": "Edit periods",
+  "page": "/sentinel/add-period",
+  "kind": "section",
+  "locator": {
+   "heading": "Manage Periods"
+  }
+ },
+ {
+  "id": "periods.add",
+  "name": "Add a period (server-checked form)",
+  "page": "/sentinel/data-entry",
+  "kind": "section",
+  "locator": {
+   "heading": "Add period|Add a period|Manage"
+  }
+ },
+ {
+  "id": "kpi.view",
+  "name": "Key figures, health, peer standing, trend",
+  "page": "/sentinel/kpi",
+  "kind": "section",
+  "locator": {
+   "heading": "Key figures"
+  }
+ },
+ {
+  "id": "kpi.pdf",
+  "name": "Export KPI report as PDF",
+  "page": "/sentinel/kpi",
+  "kind": "control",
+  "locator": {
+   "button": "Export PDF"
+  }
+ },
+ {
+  "id": "kpi.pptx",
+  "name": "Export KPI deck as PowerPoint",
+  "page": "/sentinel/kpi",
+  "kind": "control",
+  "locator": {
+   "button": "Export PPTX"
+  }
+ },
+ {
+  "id": "kpi.formula",
+  "name": "See how a figure is worked out",
+  "page": "/sentinel/kpi",
+  "kind": "control",
+  "locator": {
+   "button": "How is Revenue"
+  }
+ },
+ {
+  "id": "analysis.trend",
+  "name": "Trend comparison",
+  "page": "/sentinel/analysis",
+  "kind": "section",
+  "locator": {
+   "heading": "Trend comparison"
+  }
+ },
+ {
+  "id": "analysis.peers",
+  "name": "Peer benchmark",
+  "page": "/sentinel/analysis",
+  "kind": "section",
+  "locator": {
+   "heading": "Peer benchmark"
+  }
+ },
+ {
+  "id": "analysis.copy",
+  "name": "Copy or download peer table",
+  "page": "/sentinel/analysis",
+  "kind": "control",
+  "locator": {
+   "button": "Copy CSV"
+  }
+ },
+ {
+  "id": "results.brief",
+  "urlOnly": true,
+  "name": "Results brief against estimates and peers",
+  "page": "/sentinel/results",
+  "kind": "section",
+  "locator": {
+   "heading": "Results brief"
+  }
+ },
+ {
+  "id": "results.transcript",
+  "urlOnly": true,
+  "name": "Read pasted management commentary",
+  "page": "/sentinel/results",
+  "kind": "control",
+  "locator": {
+   "testid": "read-transcript"
+  }
+ },
+ {
+  "id": "results.estimates",
+  "urlOnly": true,
+  "name": "Save analyst estimates",
+  "page": "/sentinel/results",
+  "kind": "control",
+  "locator": {
+   "testid": "save-estimates"
+  }
+ },
+ {
+  "id": "results.docx",
+  "urlOnly": true,
+  "name": "Download draft earnings note (.docx)",
+  "page": "/sentinel/results",
+  "kind": "control",
+  "locator": {
+   "testid": "download-note"
+  }
+ },
+ {
+  "id": "covenants.view",
+  "name": "Covenant tests",
+  "page": "/sentinel/covenants",
+  "kind": "section",
+  "locator": {
+   "heading": "Tested on the latest"
+  }
+ },
+ {
+  "id": "covenants.add",
+  "name": "Add a covenant",
+  "page": "/sentinel/covenants",
+  "kind": "control",
+  "locator": {
+   "button": "Add covenant"
+  }
+ },
+ {
+  "id": "invest.queue",
+  "name": "Investigation queue",
+  "page": "/sentinel",
+  "kind": "section",
+  "locator": {
+   "heading": "Investigation Queue"
+  }
+ },
+ {
+  "id": "invest.narrative",
+  "name": "Generate draft narrative",
+  "page": "/sentinel",
+  "kind": "control",
+  "locator": {
+   "button": "Generate draft narrative"
+  }
+ },
+ {
+  "id": "invest.discussion",
+  "name": "Discuss a flag; share a review link",
+  "page": "/sentinel",
+  "kind": "control",
+  "locator": {
+   "testid": "discussion-toggle"
+  }
+ },
+ {
+  "id": "reviews.start",
+  "name": "Start a review cycle",
+  "page": "/sentinel/reviews",
+  "kind": "control",
+  "locator": {
+   "button": "Start review"
+  }
+ },
+ {
+  "id": "settings.price",
+  "name": "Fetch latest share price",
+  "page": "/sentinel/projects/:id/settings",
+  "kind": "control",
+  "locator": {
+   "testid": "fetch-price"
+  }
+ },
+ {
+  "id": "settings.filings",
+  "name": "Check for new filings",
+  "page": "/sentinel/projects/:id/settings",
+  "kind": "control",
+  "locator": {
+   "testid": "check-filings"
+  }
+ },
+ {
+  "id": "settings.unit",
+  "name": "Convert reporting unit",
+  "page": "/sentinel/projects/:id/settings",
+  "kind": "control",
+  "locator": {
+   "button": "Convert to this unit"
+  }
+ },
+ {
+  "id": "settings.delete",
+  "name": "Delete project",
+  "page": "/sentinel/projects/:id/settings",
+  "kind": "control",
+  "locator": {
+   "button": "Delete project"
+  }
+ },
+ {
+  "id": "portfolio.holdings",
+  "name": "Record holdings; weight findings by position",
+  "page": "/sentinel/portfolio",
+  "kind": "section",
+  "locator": {
+   "heading": "Add or change a holding"
+  }
+ },
+ {
+  "id": "portfolio.upload",
+  "name": "Upload a holdings file",
+  "page": "/sentinel/portfolio",
+  "kind": "section",
+  "locator": {
+   "heading": "Upload a holdings file"
+  }
+ },
+ {
+  "id": "digest.view",
+  "name": "Coverage digest: what needs attention across the book",
+  "page": "/sentinel/digest",
+  "kind": "section",
+  "locator": {
+   "heading": "Coverage digest"
+  }
+ },
+ {
+  "id": "digest.requests",
+  "name": "Figures requested but not received",
+  "page": "/sentinel/digest",
+  "kind": "section",
+  "locator": {
+   "heading": "Figures not received"
+  }
+ },
+ {
+  "id": "calendar.view",
+  "name": "Results calendar",
+  "page": "/sentinel/calendar",
+  "kind": "section",
+  "locator": {
+   "heading": "Results calendar"
+  }
+ },
+ {
+  "id": "calibration.view",
+  "urlOnly": true,
+  "name": "Confidence calibration and AI cost",
+  "page": "/sentinel/calibration",
+  "kind": "section",
+  "locator": {
+   "heading": "Confidence calibration"
+  }
+ },
+ {
+  "id": "executive.view",
+  "urlOnly": true,
+  "name": "Executive dashboard",
+  "page": "/sentinel/executive",
+  "kind": "section",
+  "locator": {
+   "heading": "Executive Dashboard"
+  }
+ },
+ {
+  "id": "export.hub",
+  "name": "Export and share: every download in one place",
+  "page": "/sentinel/export",
+  "kind": "section",
+  "locator": {
+   "heading": "Export and share"
+  }
+ },
+ {
+  "id": "hub.export-data-json",
+  "name": "Data as JSON (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-data-json"
+  }
+ },
+ {
+  "id": "hub.export-kpi-pdf",
+  "name": "KPI pack PDF (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-kpi-pdf"
+  }
+ },
+ {
+  "id": "hub.export-kpi-pptx",
+  "name": "Board deck PowerPoint (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-kpi-pptx"
+  }
+ },
+ {
+  "id": "hub.export-note",
+  "name": "Draft earnings note Word (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-note"
+  }
+ },
+ {
+  "id": "hub.export-memo",
+  "name": "Forensic memo Word (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-memo"
+  }
+ },
+ {
+  "id": "hub.export-statements",
+  "name": "Statements workbook (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-statements"
+  }
+ }
+]

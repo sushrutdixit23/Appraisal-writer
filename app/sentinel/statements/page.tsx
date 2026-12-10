@@ -120,6 +120,7 @@ export default function FinancialStatementsPage() {
   const [subjectId, setSubjectId] = useSelectedWorkspace(workspaces.map((w) => w.id));
   const [commonSize, setCommonSize] = useState(false);
   const [downloadingXlsx, setDownloadingXlsx] = useState(false);
+  const [downloadingData, setDownloadingData] = useState<string | null>(null);
   const du = useDisplayUnit();
 
   useEffect(() => {
@@ -163,6 +164,39 @@ export default function FinancialStatementsPage() {
     .filter((s) => s.workspace_id === subjectId && s.period_type === "FY")
     .sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
 
+  /** The tidy data files: Excel Tables for pivots and Power BI, plain CSV, or SQL. Amounts are as reported, whatever the Display unit says. */
+  async function exportData(format: "xlsx" | "csv" | "sql" | "json", table: "facts" | "findings" = "facts") {
+    const key = `${format}${table === "findings" ? "-findings" : ""}`;
+    setDownloadingData(key);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch(`/api/sentinel/export/data?format=${format}&table=${table}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ workspace_id: workspace.id }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `Request failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const base = workspace.company_name.replace(/[^\w.-]+/g, "_");
+      a.download = format === "xlsx" ? `${base}_Sentinel_data.xlsx` : format === "sql" ? `${base}_sentinel.sql` : format === "json" ? `${base}_sentinel.json` : `${base}_${table}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Data export failed");
+    } finally {
+      setDownloadingData(null);
+    }
+  }
+
   async function exportXlsx() {
     setDownloadingXlsx(true);
     try {
@@ -201,7 +235,6 @@ export default function FinancialStatementsPage() {
   // column happens to sit next to it, which could be a missing year or the other basis.
   const latestPeriod = periods[periods.length - 1] ?? null;
   const priorPeriod = latestPeriod ? findPriorYear(latestPeriod, statements) : null;
-  const showYoy = !commonSize && latestPeriod != null && priorPeriod != null;
   const sectorWorkspaces = workspaces.filter((w) => w.sector === workspace.sector);
   const peerRows = buildPeerTable(sectorWorkspaces, statements, subjectId, "FY");
   const showPeerCol = !commonSize && peerRows.length > 1;
@@ -303,6 +336,27 @@ export default function FinancialStatementsPage() {
           >
             {downloadingXlsx ? "Generating Excel\u2026" : "Export Excel"}
           </button>
+          {([
+            ["xlsx", "facts", "Data for Excel and Power BI", "Excel Tables (SentinelFacts, SentinelFindings) with a Read me sheet"],
+            ["csv", "facts", "Data as CSV", "One row per period and line, reported and computed ratios"],
+            ["csv", "findings", "Findings as CSV", "The annual-report findings with page and printed words"],
+            ["sql", "facts", "Data as SQL", "CREATE TABLE and INSERT statements for any SQL engine"],
+            ["json", "facts", "Data as JSON", "Facts and findings in one file, with a schema version, for code to read"],
+          ] as const).map(([format, table, label, hint]) => {
+            const key = `${format}${table === "findings" ? "-findings" : ""}`;
+            return (
+              <button
+                key={key}
+                onClick={() => exportData(format, table)}
+                disabled={downloadingData !== null}
+                title={hint}
+                data-testid={`export-data-${key}`}
+                style={{ fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 500, padding: "0.5rem 1.1rem", border: `1px solid ${T.ink}`, borderRadius: 3, background: "transparent", color: T.ink, cursor: downloadingData ? "default" : "pointer", opacity: downloadingData ? 0.6 : 1 }}
+              >
+                {downloadingData === key ? "Preparing\u2026" : label}
+              </button>
+            );
+          })}
         </div>
       </div>
 

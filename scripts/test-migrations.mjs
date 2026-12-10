@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { buildBundle } from "./bundle-migrations.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations") + path.sep;
 
@@ -307,6 +308,112 @@ assert.equal((await db.query(`select annual_report_notes from sentinel_statement
 console.log("ok  annual-report notes migration");
 }
 
+async function rateLimitMigration() {
+const db = new PGlite();
+const sql = fs.readFileSync(root + "20261114000000_sentinel_rate_limit.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const hit = async (key, max = 3, window = 600, bucket = "narrative") => (await db.query(`select sentinel_rate_hit('${bucket}', '${key}', ${max}, ${window}) as r`)).rows[0].r;
+assert.deepEqual([await hit("a"), await hit("a"), await hit("a")], [0, 0, 0], "the first three are allowed");
+const wait = await hit("a");
+assert.ok(wait >= 1 && wait <= 600, `the fourth is refused with a wait in seconds, got ${wait}`);
+assert.equal(await hit("b"), 0, "another person is counted separately");
+assert.equal(await hit("a", 3, 600, "ocr"), 0, "another bucket is counted separately");
+// Hits older than the window stop counting.
+await db.exec(`update sentinel_rate_hits set hit_at = now() - interval '11 minutes' where key = 'a' and bucket = 'narrative'`);
+assert.equal(await hit("a"), 0, "after the window the person may go again");
+assert.equal((await db.query(`select relrowsecurity from pg_class where relname = 'sentinel_rate_hits'`)).rows[0].relrowsecurity, true);
+console.log("ok  shared rate limit migration");
+}
+
+async function bundleMigration() {
+// The one-paste bundle (npm run migrations:bundle) must build a database from nothing, run twice without error, and also run on a database that
+// already has the five base tables (the live one). Then, on the fresh database, two accounts must not be able to see or change each other's rows.
+const U1 = "11111111-1111-1111-1111-111111111111", U2 = "22222222-2222-2222-2222-222222222222";
+const stub = `
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  grant usage on schema auth to authenticated;
+`;
+const sql = buildBundle();
+assert.ok(sql.includes("sentinel_workspaces_read"), "the bundle must include the row-level-security file");
+assert.ok(!sql.includes("PROPOSED, NOT APPLIED"), "no file may still be marked as a proposal");
+
+// 1. A database that already has the base tables (as the live one does).
+const live = new PGlite();
+await live.exec(stub);
+await live.exec(fs.readFileSync(root + "20261026000000_sentinel_base_schema.sql", "utf8"));
+await live.exec(sql);
+await live.exec(sql); // idempotent
+
+// 2. An empty database.
+const db = new PGlite();
+await db.exec(stub);
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const made = (await db.query(`select count(*)::int as n from information_schema.tables where table_name like 'sentinel_%'`)).rows[0].n;
+assert.ok(made >= 12, `expected the migrations to add tables, found ${made} in all`);
+for (const t of ["sentinel_workspaces", "sentinel_statements", "sentinel_investigations", "sentinel_recommendations", "sentinel_review_cycles"]) {
+  assert.equal((await db.query(`select relrowsecurity from pg_class where relname = '${t}'`)).rows[0].relrowsecurity, true, `${t} must have row-level security on`);
+}
+
+// Two accounts. Each owns a company with one row in every child table; one public reference company exists.
+const mk = async (owner, name, pub) => {
+  const w = (await db.query(`insert into sentinel_workspaces (owner_id, company_name, sector, is_public_reference) values (${owner ? `'${owner}'` : "null"}, '${name}', 'Auto', ${pub}) returning id`)).rows[0].id;
+  await db.query(`insert into sentinel_statements (workspace_id, period_type, period_label, period_end_date, basis, revenue_from_operations, profit_before_tax, profit_after_tax) values ('${w}', 'FY', 'FY25', '2025-03-31', 'consolidated', 100, 12, 9)`);
+  await db.query(`insert into sentinel_review_cycles (workspace_id, label, period_type) values ('${w}', 'Q1', 'annual')`);
+  return w;
+};
+const w1 = await mk(U1, "Alpha", false), w2 = await mk(U2, "Beta", false), wRef = await mk(null, "Reference Co", true);
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`); // Supabase grants these; RLS is what must stop them
+
+await db.exec(`set role authenticated`);
+const names = async (uid, table = "sentinel_workspaces", col = "company_name") => {
+  await db.exec(`set test.uid = '${uid}'`);
+  return (await db.query(`select ${col} as v from ${table} order by 1`)).rows.map((r) => r.v);
+};
+assert.deepEqual(await names(U1), ["Alpha", "Reference Co"], "person 1 sees their own company and the reference company, not person 2's");
+assert.deepEqual(await names(U2), ["Beta", "Reference Co"], "person 2 sees their own company and the reference company, not person 1's");
+assert.deepEqual(await names(U1, "sentinel_review_cycles", "label"), ["Q1"], "person 1 sees only their own review cycle");
+await db.exec(`set test.uid = '${U1}'`);
+const stmts = async () => (await db.query(`select workspace_id from sentinel_statements`)).rows.map((r) => r.workspace_id).sort();
+assert.deepEqual(await stmts(), [w1, wRef].sort(), "person 1 reads statements of their own and the reference company only");
+assert.ok(!(await stmts()).includes(w2), "person 1 cannot read person 2's statements");
+await db.exec(`set test.uid = '${U2}'`);
+assert.ok(!(await stmts()).includes(w1), "person 2 cannot read person 1's statements");
+// Nobody signed in sees private rows.
+await db.exec(`set test.uid = ''`);
+assert.deepEqual((await db.query(`select company_name from sentinel_workspaces`)).rows.map((r) => r.company_name), ["Reference Co"], "a signed-out visitor sees only the reference company");
+
+// Writes from the browser are refused on all five tables, for the owner and for the other person alike.
+const tables = {
+  sentinel_workspaces: [`insert into sentinel_workspaces (owner_id, company_name, sector) values ('${U1}', 'Mine', 'Auto')`, `update sentinel_workspaces set company_name = 'X' where id = '${w1}'`, `delete from sentinel_workspaces where id = '${w1}'`],
+  sentinel_statements: [`insert into sentinel_statements (workspace_id, period_type, period_label, period_end_date, basis, revenue_from_operations, profit_before_tax, profit_after_tax) values ('${w1}', 'FY', 'FY26', '2026-03-31', 'consolidated', 1, 1, 1)`, `update sentinel_statements set revenue_from_operations = 1 where workspace_id = '${w1}'`, `delete from sentinel_statements where workspace_id = '${w1}'`],
+  sentinel_review_cycles: [`insert into sentinel_review_cycles (workspace_id, label, period_type) values ('${w1}', 'Q2', 'annual')`, `update sentinel_review_cycles set label = 'X' where workspace_id = '${w1}'`, `delete from sentinel_review_cycles where workspace_id = '${w1}'`],
+  sentinel_investigations: [`insert into sentinel_investigations (workspace_id, period_label) values ('${w1}', 'FY25')`],
+  sentinel_recommendations: [`insert into sentinel_recommendations (workspace_id, title, priority, difficulty) values ('${w1}', 'T', 'High', 'Easy')`],
+};
+await db.exec(`reset role`);
+await db.query(`insert into sentinel_investigations (workspace_id, period_label) values ('${w1}', 'FY25')`);
+await db.query(`insert into sentinel_recommendations (workspace_id, title, priority, difficulty) values ('${w1}', 'T', 'High', 'Easy')`);
+await db.exec(`set role authenticated`);
+for (const uid of [U1, U2]) {
+  await db.exec(`set test.uid = '${uid}'`);
+  for (const [t, statements] of Object.entries(tables)) {
+    for (const st of statements) {
+      let wrote = false;
+      try { wrote = ((await db.query(st + (st.startsWith("insert") ? "" : " returning 1"))).affectedRows ?? 0) > 0; } catch { wrote = false; }
+      assert.equal(wrote, false, `${uid === U1 ? "owner" : "other person"} must not be able to write ${t}: ${st.slice(0, 60)}`);
+    }
+  }
+}
+await db.exec(`reset role`);
+// Server (service role, which bypasses these policies) still sees and changes everything.
+assert.equal((await db.query(`select count(*)::int as n from sentinel_workspaces`)).rows[0].n, 3, "no browser write got through");
+console.log("ok  fresh database: bundle builds it, runs twice, and two accounts cannot read or change each other's rows");
+}
+
 await auditMigration();
 await otherMigrations();
 await filingsAndDiscussionMigration();
@@ -316,3 +423,5 @@ await annualChecksMigration();
 await covenantsMigration();
 await annualNotesMigration();
 await holdingsMigration();
+await rateLimitMigration();
+await bundleMigration();

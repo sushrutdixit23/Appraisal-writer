@@ -33,7 +33,7 @@ test("the feed parser keeps the attachment name and drops a blank one", () => {
 });
 
 test("the newest annual report that has a file attached is chosen, not a results announcement, not one with no file", async () => {
-  const feed = fakeFetch((u) => json({ Table: [
+  const feed = fakeFetch((_u) => json({ Table: [
     ann("r", "Financial Results for the quarter ended September 30, 2026", "2026-10-20T10:00:00", "results.pdf"),
     ann("old", "Annual Report for FY 2024-25", "2025-08-01T10:00:00", "old.pdf"),
     ann("nofile", "Annual Report 2025-26 (link only)", "2026-09-01T10:00:00", null),

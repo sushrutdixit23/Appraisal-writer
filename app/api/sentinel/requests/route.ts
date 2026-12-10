@@ -3,7 +3,7 @@
 // side and needs a logged-in caller; the CA's side is /api/sentinel/submit/[token].
 
 import { NextResponse } from "next/server";
-import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimit } from "../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../sentinel/lib/server";
 import { CADENCES, defaultDueDate, hashToken, newToken, type Cadence } from "../../../sentinel/lib/requests";
 import { isRealDate as isDate } from "../../../sentinel/lib/requestDates";
 
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "requests", 30, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "requests", 30, 10 * 60_000);
   if (limited) return limited.error;
 
   let body: Record<string, unknown>;

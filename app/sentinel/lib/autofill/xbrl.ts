@@ -135,13 +135,12 @@ export function autofillFromXbrl(xml: string, opts: AutofillOptions): AutofillRe
   const instantSlot = (end: string): Slot | null => slots.get(`${end}|year`) ?? slots.get(`${end}|quarter`) ?? null;
 
   const unrecognised = new Map<string, number>();
-  let numericFacts = 0, mapped = 0;
+  let mapped = 0;
   for (const f of facts) {
     const v = num(f.text);
     if (v == null) continue;
     const ctx = contexts.get(f.context);
     if (!ctx || ctx.dimensional) continue;
-    numericFacts++;
     const slot = ctx.instant ? instantSlot(ctx.end) : durationSlotOf.get(ctx.id);
     if (!slot) continue;
     const target = targetFor(f.local);

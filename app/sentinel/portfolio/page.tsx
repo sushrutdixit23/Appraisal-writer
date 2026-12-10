@@ -40,7 +40,7 @@ export default function PortfolioPage() {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     const r = await fetch(`/api/sentinel/holdings${query}`, { method, headers: { "content-type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, any> };
+    return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
   }, []);
 
   const loadHoldings = useCallback(async () => {
@@ -133,7 +133,7 @@ export default function PortfolioPage() {
           <p data-testid="portfolio-basis" style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, margin: "0 0 1rem 0" }}>
             {BASIS_TEXT[portfolio.basis]} &quot;No annual report read&quot; is a blind spot, not a clean result: nothing was found because nothing was read.
           </p>
-          <div style={{ overflowX: "auto", background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3 }}>
+          <div style={{ position: "relative", overflowX: "auto", background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3 }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }} data-testid="portfolio-table">
               <thead>
                 <tr>

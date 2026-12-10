@@ -13,6 +13,7 @@ b.rls = true;
 const IDS = {
   A: "00000000-0000-4000-8000-00000000000a",
   B: "00000000-0000-4000-8000-00000000000b",
+  N: "00000000-0000-4000-8000-00000000000c",
   alpha: "10000000-0000-4000-8000-000000000001",
   lakh: "10000000-0000-4000-8000-000000000002",
   bravo: "10000000-0000-4000-8000-000000000003",
@@ -22,6 +23,7 @@ const IDS = {
 };
 b.addUser("tok-a", IDS.A, "a@example.com");
 b.addUser("tok-b", IDS.B, "b@example.com");
+b.addUser("tok-n", IDS.N, "n@example.com"); // a newcomer: owns nothing
 
 const base = { sector: "tyre", industry: null, fiscal_year_start_month: 4, currency: "INR", currency_unit: "INR_CRORE", comparison_basis: "consolidated" };
 b.tables.sentinel_workspaces = [
@@ -42,12 +44,33 @@ b.tables.sentinel_statements = [
     { n: "ageing", i: "ageing_over_1y", s: "m", t: "8.5% of trade receivables has been outstanding over a year past its due date", d: "4,970 crore of 58,267 crore gross is over a year overdue.", p: 184 },
     { n: "ratios", i: "ratio_current_ratio", s: "i", t: "Current ratio moved down 29% (2.1 to 1.5)", d: "The company's own disclosure.", p: 128 },
   ], c: [{ i: "vii", s: "c", p: 436, k: "s" }, { i: "ix", s: "c", p: 436, k: "s" }, { i: "xi", s: "a", p: 437, k: "s" }, { i: "xvii", s: "c", p: 440, k: "s" }] }), annual_report_checks: JSON.stringify({ o: "qualified", f: [{ id: "qualified", s: "high", t: "The auditor has qualified the opinion", d: "The Company has not provided for doubtful advances of Rs 120 crore.", p: 9 }, { id: "contingent", s: "info", t: "A contingent liability is stated with an amount", d: "Contingent liability in respect of tax demands is Rs 506 crore as at March 31, 2026.", p: 31 }] }), total_equity: 600, total_debt: 300, current_assets: 500, current_liabilities: 400, inventory: 100, total_expenses: 1150, trade_receivables: 120 }),
-  fy(IDS.alpha, "FY25", "2025-03-31", 1000, 190, 100, 80),
+  fy(IDS.alpha, "FY25", "2025-03-31", 1000, 190, 100, 80, {
+    annual_report_notes: JSON.stringify({ v: 1, r: { ageing: 2, ratios: 9, caro: 8, contingent: 3, maturity: 0, related_parties: 4 }, f: [
+      { n: "ageing", i: "ageing_over_1y", s: "m", t: "5.1% of trade receivables has been outstanding over a year past its due date", d: "3,100 crore of 60,700 crore gross is over a year overdue.", p: 170 },
+      { n: "contingent", i: "contingent", s: "m", t: "Contingent liability - tax demands: 400 crore", d: "Not on the balance sheet.", p: 28 },
+    ], c: [{ i: "vii", s: "c", p: 420, k: "s" }, { i: "ix", s: "c", p: 420, k: "s" }, { i: "xi", s: "c", p: 421, k: "s" }, { i: "xvii", s: "c", p: 424, k: "s" }, { i: "xx", s: "c", p: 425, k: "s" }] }),
+    annual_report_checks: JSON.stringify({ o: "unmodified", f: [{ id: "unmodified", s: "i", t: "The auditor's opinion is unmodified", d: "", p: 8 }] }),
+  }),
   fy(IDS.ref1, "FY26", "2026-03-31", 1250, 230, 120, 90), fy(IDS.ref1, "FY25", "2025-03-31", 1180, 215, 110, 85),
   fy(IDS.ref2, "FY26", "2026-03-31", 2000, 360, 200, 150), fy(IDS.ref2, "FY25", "2025-03-31", 1900, 340, 190, 142),
   fy(IDS.ref3, "FY26", "2026-03-31", 800, 140, 70, 52), fy(IDS.ref3, "FY25", "2025-03-31", 760, 133, 66, 49),
   fy(IDS.bravo, "FY26", "2026-03-31", 4321, 800, 400, 300), fy(IDS.bravo, "FY25", "2025-03-31", 4000, 700, 350, 260),
 ];
+// SENTINEL_DEMO=1: a fuller, fictional history for screenshots and recordings (five years, cash flow and balance sheet on Alpha).
+// Off by default, so the browser checks keep the two-year figures they assert on.
+if (process.env.SENTINEL_DEMO) {
+  const years = [["FY22", "2022-03-31"], ["FY23", "2023-03-31"], ["FY24", "2024-03-31"]];
+  const hist = { [IDS.alpha]: [620, 760, 880], [IDS.ref1]: [900, 1010, 1100], [IDS.ref2]: [1500, 1650, 1790], [IDS.ref3]: [640, 690, 730] };
+  for (const [ws, revs] of Object.entries(hist)) revs.forEach((r, i) => b.tables.sentinel_statements.push(fy(ws, years[i][0], years[i][1], r, Math.round(r * (0.17 + i * 0.006)), Math.round(r * 0.092), Math.round(r * 0.07))));
+  for (const s of b.tables.sentinel_statements.filter((x) => x.workspace_id === IDS.alpha && x.period_type === "FY")) {
+    const r = s.revenue_from_operations, k = r / 1300;
+    const fill = { total_expenses: Math.round(r * 0.885), depreciation_amortisation: Math.round(r * 0.04), finance_costs: Math.round(r * 0.02), tax_expense: s.profit_before_tax - s.profit_after_tax,
+      total_assets: Math.round(1300 * k), fixed_assets: Math.round(700 * k), current_assets: Math.round(500 * k), cash_and_equivalents: Math.round(110 * k), trade_receivables: Math.round(120 * k), inventory: Math.round(100 * k),
+      total_liabilities: Math.round(700 * k), current_liabilities: Math.round(400 * k), trade_payables: Math.round(170 * k), total_debt: Math.round(300 * k), total_equity: Math.round(600 * k),
+      cash_from_operations: Math.round(r * 0.105), capex: Math.round(r * 0.06), cash_from_investing: -Math.round(r * 0.06), cash_from_financing: -Math.round(r * 0.03) };
+    for (const [key, v] of Object.entries(fill)) if (s[key] == null) s[key] = v;
+  }
+}
 const qfy = (ws, type, label, end, rev, ebitda, pbt, pat, extra = {}) => ({
   id: randomUUID(), workspace_id: ws, review_cycle_id: null, period_type: type, period_label: label, period_end_date: end, basis: "consolidated",
   revenue_from_operations: rev, ebitda, profit_before_tax: pbt, profit_after_tax: pat, tax_expense: pbt - pat, source_file: "seed", source_page: null, extraction_notes: null, ...extra,

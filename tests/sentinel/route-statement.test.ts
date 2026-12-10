@@ -4,7 +4,7 @@
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { POST } from "../../app/api/sentinel/statement/route";
+import { DELETE, POST } from "../../app/api/sentinel/statement/route";
 import { FakeBackend, useBackend } from "./fake-backend";
 
 const A = randomUUID();
@@ -251,4 +251,86 @@ test("the notes read from an annual report are saved with the statement; a datab
   assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal(statements(wsA)[0].revenue_from_operations, 1000);
   assert.ok(!("annual_report_notes" in statements(wsA)[0]));
+});
+
+// --- editing one statement by id, and deleting (the Edit periods page) ----------------------------
+
+async function del(body: unknown, token: string | null = "tok-a") {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const res = await DELETE(new Request("http://localhost/api/sentinel/statement", { method: "DELETE", headers, body: JSON.stringify(body) }));
+  return { status: res.status, json: (await res.json()) as any };
+}
+
+test("editing by statement id changes that row, even when its label changes, and records the change", async () => {
+  const created = await call({ workspace_id: wsA, statement: stmt() });
+  assert.equal(created.status, 200);
+  const id = created.json.statement_id;
+  const edited = await call({ workspace_id: wsA, statement_id: id, statement: stmt({ period_label: "FY26 restated", revenue_from_operations: 1100 }) });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.json.status, "updated");
+  assert.equal(statements(wsA).length, 1);
+  assert.equal(statements(wsA)[0].period_label, "FY26 restated");
+  assert.equal(statements(wsA)[0].revenue_from_operations, 1100);
+});
+
+test("editing by id refuses a label that another statement of the same company already uses", async () => {
+  const one = await call({ workspace_id: wsA, statement: stmt() });
+  const two = await call({ workspace_id: wsA, statement: stmt({ period_label: "FY27", period_end_date: "2027-03-31" }) });
+  const res = await call({ workspace_id: wsA, statement_id: two.json.statement_id, statement: stmt({ period_label: "FY26" }) });
+  assert.equal(res.status, 409);
+  assert.equal(statements(wsA).length, 2);
+  assert.ok(one.json.statement_id);
+});
+
+test("a statement id from someone else's company is not found, and nothing is written", async () => {
+  const bravoStatement = statements(wsB)[0].id;
+  const res = await call({ workspace_id: wsA, statement_id: bravoStatement, statement: stmt() });
+  assert.equal(res.status, 404);
+  assert.equal(statements(wsA).length, 0);
+  assert.equal(statements(wsB)[0].revenue_from_operations !== 1000, true);
+});
+
+test("a statement id without a company is refused", async () => {
+  const res = await call({ company_name: "New Co", sector: "tyre", statement_id: randomUUID(), statement: stmt() });
+  assert.equal(res.status, 400);
+});
+
+test("a review cycle must belong to the same company", async () => {
+  const mine = randomUUID(), theirs = randomUUID();
+  backend.tables.sentinel_review_cycles = [
+    { id: mine, workspace_id: wsA, title: "A review" },
+    { id: theirs, workspace_id: wsB, title: "B review" },
+  ];
+  const ok = await call({ workspace_id: wsA, review_cycle_id: mine, statement: stmt() });
+  assert.equal(ok.status, 200);
+  assert.equal(statements(wsA)[0].review_cycle_id, mine);
+  const bad = await call({ workspace_id: wsA, review_cycle_id: theirs, statement: stmt({ period_label: "FY27", period_end_date: "2027-03-31" }) });
+  assert.equal(bad.status, 404);
+  assert.equal(statements(wsA).length, 1);
+  const cleared = await call({ workspace_id: wsA, review_cycle_id: null, statement: stmt() });
+  assert.equal(cleared.status, 200);
+  assert.equal(statements(wsA)[0].review_cycle_id, null);
+});
+
+test("delete: the owner can remove a statement; no token, another user, a reference company and an unknown id are all refused", async () => {
+  const created = await call({ workspace_id: wsA, statement: stmt() });
+  const id = created.json.statement_id;
+  assert.equal((await del({ workspace_id: wsA, statement_id: id }, null)).status, 401);
+  assert.equal((await del({ workspace_id: wsA, statement_id: id }, "tok-b")).status, 404);
+  assert.equal(statements(wsA).length, 1);
+  assert.equal((await del({ workspace_id: wsRef, statement_id: id })).status, 403);
+  assert.equal((await del({ workspace_id: wsA, statement_id: randomUUID() })).status, 404);
+  assert.equal((await del({ workspace_id: wsA })).status, 400);
+  const ok = await del({ workspace_id: wsA, statement_id: id });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.status, "deleted");
+  assert.equal(statements(wsA).length, 0);
+});
+
+test("delete cannot reach a statement of another company by naming your own company", async () => {
+  const bravoStatement = statements(wsB)[0].id;
+  const res = await del({ workspace_id: wsA, statement_id: bravoStatement });
+  assert.equal(res.status, 404);
+  assert.equal(statements(wsB).length, 1);
 });

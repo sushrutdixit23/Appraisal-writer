@@ -37,7 +37,7 @@ async function session(browser, token, userId, email) {
     access_token: token, token_type: "bearer", expires_in: 31536000, expires_at: now + 31536000, refresh_token: "r-" + token,
     user: { id: userId, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" },
   };
-  await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch (e) {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
+  await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
   const page = await ctx.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(String(e)));
@@ -105,9 +105,11 @@ async function ready(page, url, waitFor) {
     await a.locator('select[aria-label="Company"]').selectOption({ label: "Meridian Reference Tyres (reference)" });
     assert.match(a.url(), new RegExp("workspace=" + IDS.ref2));
     await a.getByRole("link", { name: "Statements", exact: true }).click();
+    await a.waitForURL(/\/sentinel\/statements/); // wait for the page to change; the Company select is on both pages, so seeing it proves nothing
     await a.waitForSelector('select[aria-label="Company"]');
     await a.waitForFunction((id) => document.querySelector('select[aria-label="Company"]').value === id, IDS.ref2);
     await a.getByRole("link", { name: "Peers and trends", exact: true }).click();
+    await a.waitForURL(/\/sentinel\/analysis/);
     await a.waitForSelector('select[aria-label="Viewing as"]');
     await a.waitForFunction((id) => document.querySelector('select[aria-label="Viewing as"]').value === id, IDS.ref2);
   }, a);
@@ -512,6 +514,32 @@ async function ready(page, url, waitFor) {
     assert.equal(await a.locator("tbody tr").count(), 4); // the four confidence buckets
   }, a);
 
+  await check("Balance sheet mix: when total assets are not on file the section says why and draws no ring (a ring that did not add up would mislead)", async () => {
+    await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
+    await a.waitForSelector("text=Balance sheet mix");
+    assert.equal(await a.locator('svg[role="img"][aria-label^="Where the assets sit"]').count(), 0);
+    assert.ok(await a.getByText(/Not drawn: the balance sheet needs total assets/).isVisible());
+  }, a);
+
+  await check("Data exports: Excel Tables, CSV, findings and SQL download from Statements, with the company's own rows", async () => {
+    await ready(a, "/sentinel/statements?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
+    const take = async (id) => { const [d] = await Promise.all([a.waitForEvent("download", { timeout: 120000 }), a.getByTestId(id).click()]); return d; };
+    const xlsx = await take("export-data-xlsx");
+    assert.match(xlsx.suggestedFilename(), /^Alpha_Tyres_Sentinel_data\.xlsx$/);
+    assert.equal(fs.readFileSync(await xlsx.path()).subarray(0, 2).toString(), "PK");
+    const csv = await take("export-data-csv");
+    assert.match(csv.suggestedFilename(), /^Alpha_Tyres_facts\.csv$/);
+    const text = fs.readFileSync(await csv.path(), "utf8");
+    assert.match(text, /^\uFEFFcompany,basis,period_label/);
+    assert.match(text, /Alpha Tyres,consolidated,FY26,.*,revenue_from_operations,Revenue from operations,/);
+    assert.ok(!/Bravo/.test(text), "another person's company never appears");
+    const sql = await take("export-data-sql");
+    assert.match(sql.suggestedFilename(), /^Alpha_Tyres_sentinel\.sql$/);
+    assert.match(fs.readFileSync(await sql.path(), "utf8"), /CREATE TABLE IF NOT EXISTS sentinel_facts/);
+    const findings = await take("export-data-csv-findings");
+    assert.match(findings.suggestedFilename(), /^Alpha_Tyres_findings\.csv$/);
+  }, a);
+
   await check("Export: the PDF download works from the dashboard and is a real PDF", async () => {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=Key figures");
@@ -673,11 +701,11 @@ async function ready(page, url, waitFor) {
     const quiet = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
     const now = Math.floor(Date.now() / 1000);
     const payload = { access_token: "tok-a", token_type: "bearer", expires_in: 31536000, expires_at: now + 31536000, refresh_token: "r-tok-a", user: { id: IDS.A, aud: "authenticated", role: "authenticated", email: "a@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" } };
-    await quiet.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch (e) {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
+    await quiet.addInitScript(([k, v]) => { try { localStorage.setItem(k, v); } catch {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
     const q = await quiet.newPage();
     await q.goto(BASE + "/sentinel/kpi?workspace=" + IDS.alpha, { waitUntil: "domcontentloaded" });
-    await q.waitForSelector('figure[aria-label="Revenue by year"] svg path[fill="#B0652B"]', { timeout: 60000 });
-    const h = await q.locator('figure[aria-label="Revenue by year"] svg path[fill="#B0652B"]').last().evaluate((el) => el.getBBox().height);
+    await q.waitForSelector('figure[aria-label="Revenue by year"] svg path[fill^="url(#"]', { timeout: 60000 });
+    const h = await q.locator('figure[aria-label="Revenue by year"] svg path[fill^="url(#"]').last().evaluate((el) => el.getBBox().height);
     assert.ok(h > 100, "the column should already be full height, got " + h);
     await quiet.close();
   });
@@ -725,12 +753,36 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
     const links = await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Results brief", "Investigations", "Reviews", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(own, ["Overview", "Statements", "Import files", "Edit periods", "KPIs", "Peers and trends", "Results brief", "Covenants", "Investigations", "Reviews", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  }, a);
+
+  await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
+    await ready(a, "/sentinel/projects", "h1");
+    await a.getByRole("link", { name: /Open Alpha Tyres/ }).first().click();
+    await a.waitForSelector("h1");
+    await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Export", exact: true }).click();
+    await a.waitForSelector('[data-testid="export-page"]');
+    await a.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
+    for (const id of ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]) {
+      assert.equal(await a.locator(`[data-testid="${id}"]`).count(), 1, id);
+    }
+    const [dl] = await Promise.all([a.waitForEvent("download", { timeout: 60000 }), a.locator('[data-testid="export-data-json"]').click()]);
+    assert.match(dl.suggestedFilename(), /^Alpha_Tyres_sentinel\.json$/);
+    const j = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+    assert.equal(j.schema_version, 1);
+    assert.ok(Array.isArray(j.facts) && j.facts.length > 0 && Array.isArray(j.findings));
+    // The same JSON button sits on Statements, beside the other data downloads.
+    await ready(a, "/sentinel/statements?workspace=" + IDS.alpha, "h1");
+    assert.equal(await a.locator('[data-testid="export-data-json"]').count(), 1);
+    // Edit periods leads to the form that checks figures on the server.
+    await ready(a, "/sentinel/add-period?workspace=" + IDS.alpha, "h1");
+    await a.locator('[data-testid="to-checked-add"]').click();
+    await a.waitForSelector("h1:has-text('Add period')");
   }, a);
 
   await check("Shell: someone else's project, opened by its address, is 'not found' - and nothing of it is shown", async () => {
@@ -823,7 +875,7 @@ async function ready(page, url, waitFor) {
       await a.waitForSelector("text=Key figures");
       await a.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       const top = await a.evaluate(() => document.querySelector("#sentinel-sidebar").getBoundingClientRect().top);
-      assert.equal(top, 0, "the sidebar scrolled away with the page");
+      assert.ok(Math.abs(top) < 1, `the sidebar scrolled away with the page (top ${top})`); // sub-pixel rounding on a fractional page height is not a scroll
       assert.ok(await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).isVisible());
       await a.evaluate(() => window.scrollTo(0, 0));
 
@@ -844,7 +896,7 @@ async function ready(page, url, waitFor) {
       await a.getByRole("button", { name: "Hide sidebar" }).waitFor();
     } finally {
       // Whatever happened above, leave the sidebar open for every check after this one.
-      await a.evaluate(() => { try { localStorage.setItem("sentinel-sidebar-collapsed", "0"); } catch (e) {} });
+      await a.evaluate(() => { try { localStorage.setItem("sentinel-sidebar-collapsed", "0"); } catch {} });
       await a.reload();
       await a.waitForSelector("#sentinel-sidebar");
     }
@@ -943,6 +995,8 @@ async function ready(page, url, waitFor) {
     await fill(a, "Total equity", "-40");
     await a.getByRole("button", { name: "Save new period" }).click();
     await a.waitForSelector("text=Total equity is negative");
+    // The warning is also shown while typing, before the save: wait for the save itself (it goes through the server now, so it is not instant).
+    await a.waitForSelector("text=Period added.");
     const [row] = await db("sentinel_statements", "&period_label=eq.FY28&workspace_id=eq." + IDS.alpha);
     assert.equal(row.total_equity, -40);
     await a.getByRole("button", { name: "Back to Manage Periods" }).click();
@@ -1227,9 +1281,10 @@ async function ready(page, url, waitFor) {
   await check("Scores: Altman Z\u2033 and Beneish M are on the KPI page and say what they need when the lines are missing", async () => {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=Key figures");
-    assert.equal(await stat(a, "Altman Z\u2033"), "-");
-    assert.equal(await stat(a, "Beneish M score"), "-");
-    assert.equal(await stat(a, "Piotroski F-Score"), "-");
+    assert.match(await stat(a, "Altman Z\u2033"), /Needs|Not available/);
+    assert.match(await stat(a, "Beneish M score"), /Needs|Not available/);
+    assert.match(await stat(a, "Piotroski F-Score"), /Needs|Not available/);
+    await a.locator('[data-testid="kpi-unavailable"] summary').click(); // figures that cannot be computed sit in a labelled list, not as bare dashes
     const tiles = await a.locator('[data-stat="Altman Z\u2033"]').innerText();
     assert.match(tiles, /Needs retained earnings/);
     assert.match(await a.locator('[data-stat="Piotroski F-Score"]').innerText(), /Needs this and last year/);
@@ -1292,7 +1347,7 @@ async function ready(page, url, waitFor) {
   await check("Early warning signals: the checklist separates hit, clear, not read and not readable, with pages and the source caveat", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="ews"]');
     assert.match(await a.locator('[data-testid="ews-summary"]').textContent(), /2 hit, 4 clear, 4 not read, 3 not readable from filings\./);
-    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /not checked against the RBI text.*starting template/);
+    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /Appendix I of RBI's circular of 7 May 2015.*starting template/);
     const status = async (id) => a.locator(`[data-testid="ews-item"][data-id="${id}"]`).getAttribute("data-status");
     assert.equal(await status("caro_fraud"), "hit");
     assert.equal(await status("opinion"), "hit");
@@ -1308,6 +1363,46 @@ async function ready(page, url, waitFor) {
     assert.match(roc, /Registrar of Companies charge register/);
     await a.locator('[data-testid="ews-item"][data-id="statutory_dues"] summary').click();
     assert.match(await a.locator('[data-testid="ews-item"][data-id="statutory_dues"] details').textContent(), /Cannot see:.*not the company's ledgers/s);
+  }, a);
+
+  await check("What changed since last year: new, changed and resolved findings, a clause that worsened, the opinion that moved, and notes read in one year only", async () => {
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="notes-change"]');
+    assert.match(await a.locator('[data-testid="notes-change"] h2').textContent(), /What changed since FY25/);
+    assert.match(await a.locator('[data-testid="notes-change-summary"]').textContent(), /2 new, 1 changed, 1 resolved; 0 carried over unchanged\./);
+    assert.match(await a.locator('[data-testid="notes-change-opinion"]').textContent(), /moved from unmodified to qualified/);
+    const status = async (re) => (await a.locator('[data-testid="change-item"]').filter({ hasText: re }).first().getAttribute("data-status"));
+    assert.equal(await status(/CARO answer on fraud/), "new");
+    assert.equal(await status(/qualified the opinion/), "new");
+    assert.equal(await status(/over a year past its due date/), "changed");
+    assert.equal(await status(/tax demands/), "resolved");
+    const changed = await a.locator('[data-testid="change-item"][data-status="changed"]').textContent();
+    assert.match(changed, /5\.1 in FY25 to 8\.5 in FY26 \(p\.170 last year\)/);
+    const clauses = await a.locator('[data-testid="notes-change-clauses"]').textContent();
+    assert.match(clauses, /Clause \(xi\) \(standalone\): clear to adverse \(p\.437\)/);
+    assert.match(clauses, /Clause \(xx\) \(standalone\): clear in FY25, not found in FY26/);
+    assert.match(await a.locator('[data-testid="notes-change-coverage"]').textContent(), /Read in only one of the two years: related-party transactions \(not read in FY26\)/);
+    assert.equal(await a.locator('[data-testid="notes-change-no-clauses"]').count(), 0);
+    // A company with no annual statements shows no change card at all.
+    await ready(a, `/sentinel/projects/${IDS.lakh}`, "h1");
+    assert.equal(await a.locator('[data-testid="notes-change"]').count(), 0);
+  }, a);
+
+  await check("Read first: the brief orders the findings by its stated rules, gives each a reason and a page, and lists what was not read", async () => {
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    assert.match(await a.locator('[data-testid="reading-brief-headline"]').textContent(), /^3 findings to read first, 3 with a page to open; \d+ things? (was|were) not read\.$/);
+    const items = await a.locator('[data-testid="brief-item"]').allTextContents();
+    assert.equal(items.length, 3); // by now earlier import checks have added later, empty years, so the covenants cannot be computed and correctly add nothing (a breached one is proven in the unit tests)
+    // Two new highs (3 + 2 each, in the readers' order), then the receivables finding (medium, 1).
+    assert.match(items[0], /CARO answer on fraud.*\(p\.437\).*Why here: High severity; New this year \(not in FY25\)\./s);
+    assert.match(items[1], /qualified the opinion.*\(p\.9\).*New this year/s);
+    assert.match(items[2], /over a year past its due date.*\(p\.184\).*Why here: Medium severity\./s);
+    const notRead = await a.locator('[data-testid="brief-not-read"]').textContent();
+    assert.match(notRead, /not the same as clean/i);
+    assert.match(notRead, /When borrowings fall due: not recognised in the FY26 report/);
+    assert.match(await a.locator('[data-testid="reading-brief"]').textContent(), /orders the reading; it is not a measure of risk/);
+    // A chip for "clear" is never green: blue for good, orange for bad.
+    const clearColor = await a.locator('[data-testid="ews-item"][data-status="clear"] span').first().evaluate((el) => getComputedStyle(el).color);
+    assert.equal(clearColor, "rgb(31, 92, 153)");
   }, a);
 
   await check("Operating metrics: the owner records one, it is listed with its source, and a reference company shows none", async () => {
@@ -1326,6 +1421,25 @@ async function ready(page, url, waitFor) {
     assert.equal(row.value, 13.5);
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.locator('[data-testid="operating-metrics"]').count(), 0);
+  }, a);
+
+  // ------------------------------------------------------------------------------- first run
+  await check("First run: someone with no projects is told how to start and pointed at a company already read; owners are not", async () => {
+    const N = await session(browser, "tok-n", IDS.N, "n@example.com");
+    try {
+      await ready(N.page, "/sentinel/projects", "h1");
+      const panel = N.page.locator('[data-testid="first-run"]');
+      await panel.waitFor({ timeout: 15000 });
+      const text = await panel.innerText();
+      assert.match(text, /Create a project/);
+      assert.match(text, /Import a file/);
+      assert.match(text, /Read first/);
+      assert.match(text, /not read.*never means clean/i);
+      assert.ok(await panel.getByRole("link", { name: /Reference Tyres/ }).count() > 0, "a link to a company that has been read");
+      assert.deepEqual(N.page.errors, []);
+    } finally { await N.ctx.close(); }
+    await ready(a, "/sentinel/projects", "h1");
+    assert.equal(await a.locator('[data-testid="first-run"]').count(), 0);
   }, a);
 
   // ------------------------------------------------------------------------------- console health

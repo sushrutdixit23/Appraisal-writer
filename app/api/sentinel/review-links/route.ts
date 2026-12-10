@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { DEFAULT_LINK_DAYS, linkExpiry, linkState, readLabel } from "../../../sentinel/lib/discussion";
 import { hashToken, newToken } from "../../../sentinel/lib/requests";
 import { isUuid } from "../../../sentinel/lib/access";
-import { authenticate, getAdmin, isFailure, rateLimit } from "../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, rateLimitShared } from "../../../sentinel/lib/server";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 const notSetUp = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message ?? ""));
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "review-links", 20, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "review-links", 20, 10 * 60_000);
   if (limited) return limited.error;
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("The request body is not valid JSON.", 400); }

@@ -50,7 +50,6 @@ export function parseMetricInput(raw: unknown): { ok: true; row: MetricInput } |
   const period = typeof r.period_label === "string" ? r.period_label.trim() : "";
   if (!period || period.length > 40) return { ok: false, error: "Period label is required (40 characters at most)." };
   const metric = typeof r.metric === "string" ? r.metric.trim() : "";
-  // eslint-disable-next-line no-control-regex
   if (!metric || metric.length > 60 || /[\u0000-\u001f]/.test(metric)) return { ok: false, error: "Name the metric (60 characters at most)." };
   const value = typeof r.value === "number" ? r.value : typeof r.value === "string" && r.value.trim() !== "" ? Number(r.value.replace(/,/g, "")) : NaN;
   if (!Number.isFinite(value)) return { ok: false, error: "The value must be a number." };

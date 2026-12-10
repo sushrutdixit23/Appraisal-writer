@@ -19,7 +19,7 @@ import { NOTE_LABEL, parseNotes } from "../../../sentinel/lib/autofill/notes";
 import { checkNarrativeGrounding } from "../../../sentinel/lib/narrativeGrounding";
 import { DECIDED_STATUSES, renderDecisionMemory, type PriorInvestigation } from "../../../sentinel/lib/decisionMemory";
 import { renderSectorPatterns, sectorPatterns } from "../../../sentinel/lib/sectorPatterns";
-import { authenticate, rateLimit, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor } from "../../../sentinel/lib/server";
+import { authenticate, rateLimitShared, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor } from "../../../sentinel/lib/server";
 import { operatingContext, type MetricRow } from "../../../sentinel/lib/metrics";
 import { formatMoney } from "../../../sentinel/lib/units";
 import type {
@@ -192,13 +192,12 @@ async function getSuggestedFollowUps(
     "Based on your analysis above, list 2-4 specific follow-up questions an analyst " +
     "should ask to verify or refine this finding, and 2-4 concrete recommendations. For each " +
     "recommendation, provide: title (short, a few words), priority (exactly \"High\", \"Medium\", " +
-    "or \"Low\"), business_value (1-2 sentences on why this matters), financial_impact (optional, " +
-    "a rupee or percentage estimate with the calculation shown inline, or omit if not derivable " +
-    "from the data given), owner (a plausible owner role, e.g. \"Finance Head\"), timeline (a " +
+    "or \"Low\"), business_value (1-2 sentences on why this matters; do not estimate rupee or percentage " +
+    "amounts here), owner (a plausible owner role, e.g. \"Finance Head\"), timeline (a " +
     "realistic window, e.g. \"0-2 weeks\"), and difficulty (exactly \"Easy\", \"Medium\", or \"Hard\"). " +
     "Respond with ONLY this JSON shape, no other text: " +
     '{"questions": ["...", "..."], "recommendations": [{"title": "...", "priority": "...", ' +
-    '"business_value": "...", "financial_impact": "..." , "owner": "...", "timeline": "...", ' +
+    '"business_value": "...", "owner": "...", "timeline": "...", ' +
     '"difficulty": "..."}]}';
   try {
     const turns: Turn[] = [...priorMessages, { role: "user", content: prompt }];
@@ -232,7 +231,8 @@ async function getSuggestedFollowUps(
             title: r.title as string,
             priority: r.priority as "High" | "Medium" | "Low",
             business_value: r.business_value as string,
-            financial_impact: typeof r.financial_impact === "string" ? r.financial_impact : null,
+            // A model-written rupee estimate is not requested, stored or shown: nothing checks it against the data.
+            financial_impact: null,
             owner: r.owner as string,
             timeline: r.timeline as string,
             difficulty: r.difficulty as "Easy" | "Medium" | "Hard",
@@ -250,7 +250,7 @@ export async function POST(req: Request) {
   const { admin: supabase } = a;
   const who = await authenticate(req, supabase);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "narrative", 20, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "narrative", 20, 10 * 60_000);
   if (limited) return limited.error;
   const userId = who.userId;
 

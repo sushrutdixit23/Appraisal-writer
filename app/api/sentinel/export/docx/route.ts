@@ -6,7 +6,7 @@ import { buildEarningsNote } from "../../../../sentinel/lib/earningsNote";
 import { renderEarningsNoteDocx } from "../../../../sentinel/lib/earningsNoteDocx";
 import type { EstimateRow } from "../../../../sentinel/lib/estimates";
 import { buildResultsBrief, priorQuarterEnd, quartersOnFile } from "../../../../sentinel/lib/quarterly";
-import { authenticate, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor, rateLimit, safeFilename } from "../../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, loadPeerContext, loadWorkspaceFor, rateLimitShared, safeFilename } from "../../../../sentinel/lib/server";
 import { isRealDate } from "../../../../sentinel/lib/requestDates";
 import type { CommentaryItem } from "../../../../sentinel/lib/transcript";
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "earnings-note", 20, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "earnings-note", 20, 10 * 60_000);
   if (limited) return limited.error;
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("The request body is not valid JSON.", 400); }

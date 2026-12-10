@@ -96,7 +96,7 @@ export function StatementTable({
               ))}
               {showTrend && <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600 }}>Trend</th>}
               {showYoy && (
-                <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.subject, fontWeight: 600 }}>
+                <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.subjectText, fontWeight: 600 }}>
                   YoY
                   <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "none", letterSpacing: 0, color: VIZ.textSoft }}>{latest!.period_label} vs {prior!.period_label}</span>
                 </th>

@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.json
+      - name: Lint (Sentinel code)
+        run: npm run lint
       - name: Unit and route tests
         run: npm run test:sentinel
       - name: Database migrations (embedded Postgres)

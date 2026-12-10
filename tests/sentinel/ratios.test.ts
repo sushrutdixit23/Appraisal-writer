@@ -118,7 +118,7 @@ test("the technology sector exists, resolves every ratio, and is offered for new
 
 // --- Altman Z'' and Beneish M --------------------------------------------------------------------------
 
-import { altmanZ, beneishM, BENEISH_THRESHOLD } from "../../app/sentinel/lib/ratios";
+import { accrualRatio, altmanZ, beneishM, BENEISH_THRESHOLD } from "../../app/sentinel/lib/ratios";
 
 // Assets 2,000; current assets 800, current liabilities 500 (working capital 300); retained earnings 600;
 // EBIT 140 (PBT 120 + finance 20); equity 1,100; liabilities 900.
@@ -296,4 +296,70 @@ test("the new ratios are in every sector's registry and computeRatios carries th
   near(r.effective_tax_rate!, 4 / 14);
   near(r.asset_turnover!, 1.25);
   near(r.fcf_conversion!, 1);
+});
+
+// Liquidity, leverage and margin ratios added for analysts, against hand-worked numbers.
+import { cashRatio, debtToAssets, ebitMargin, grossMargin, netDebtToEquity, quickRatio, workingCapitalToRevenue } from "../../app/sentinel/lib/ratios";
+
+const bal = st("a", { revenue_from_operations: 1000, cost_of_goods_sold: 600, profit_before_tax: 120, finance_costs: 30, current_assets: 500, inventory: 200, cash_and_equivalents: 100, current_liabilities: 250, total_debt: 400, total_equity: 800, total_assets: 2000 });
+
+test("quick ratio (500 - 200) / 250 = 1.2 and cash ratio 100 / 250 = 0.4; both blank without their inputs or with no current liabilities", () => {
+  near(quickRatio(bal)!, 1.2);
+  near(cashRatio(bal)!, 0.4);
+  assert.equal(quickRatio({ ...bal, inventory: null }), null);
+  assert.equal(quickRatio({ ...bal, current_liabilities: 0 }), null);
+  assert.equal(cashRatio({ ...bal, cash_and_equivalents: null }), null);
+});
+
+test("EBIT margin (120 + 30) / 1000 = 15%; gross margin (1000 - 600) / 1000 = 40% and blank when the filing prints no cost of goods", () => {
+  near(ebitMargin(bal)!, 0.15);
+  assert.equal(ebitMargin({ ...bal, finance_costs: null }), null);
+  near(grossMargin(bal)!, 0.4);
+  assert.equal(grossMargin({ ...bal, cost_of_goods_sold: null }), null);
+});
+
+test("net debt to equity (400 - 100) / 800 = 0.375, negative when cash exceeds debt, blank for non-positive equity; debt to assets 20%", () => {
+  near(netDebtToEquity(bal)!, 0.375);
+  near(netDebtToEquity({ ...bal, cash_and_equivalents: 500 })!, -0.125);
+  assert.equal(netDebtToEquity({ ...bal, total_equity: -10 }), null);
+  near(debtToAssets(bal)!, 0.2);
+  assert.equal(debtToAssets({ ...bal, total_debt: null }), null);
+});
+
+test("working capital to revenue (500 - 250) / 1000 = 25%, can be negative, blank for a quarter", () => {
+  near(workingCapitalToRevenue(bal)!, 0.25);
+  near(workingCapitalToRevenue({ ...bal, current_assets: 100 })!, -0.15);
+  assert.equal(workingCapitalToRevenue({ ...bal, period_type: "Q2" }), null);
+});
+
+test("the new liquidity and leverage ratios are registered for every sector", () => {
+  const r = computeRatios(bal, null, "technology");
+  near(r.quick_ratio!, 1.2);
+  near(r.ebit_margin!, 0.15);
+  near(r.gross_margin!, 0.4);
+  near(r.net_debt_to_equity!, 0.375);
+  near(r.working_capital_to_revenue!, 0.25);
+  near(r.cash_ratio!, 0.4);
+  near(r.debt_to_assets!, 0.2);
+});
+
+test("accruals ratio (cash-flow approach): (PAT - CFO) / average total assets, worked by hand", () => {
+  // m1: PAT 108, CFO 78, assets 1,200; m0 assets 1,000. (108 - 78) / ((1,200 + 1,000) / 2) = 30 / 1,100
+  near(accrualRatio(m1, m0)!, 30 / 1100);
+  // no prior year: closing assets alone, 30 / 1,200 (the same convention as ROE and ROCE)
+  near(accrualRatio(m1, null)!, 30 / 1200);
+  // cash ahead of profit is a negative ratio, a real result and not a missing one
+  near(accrualRatio({ ...m1, cash_from_operations: 168 }, m0)!, -60 / 1100);
+});
+
+test("accruals ratio is blank for a quarter, or without cash from operations or assets; a quarter as the prior year is not averaged in", () => {
+  assert.equal(accrualRatio({ ...m1, period_type: "Q3" }, m0), null);
+  assert.equal(accrualRatio({ ...m1, cash_from_operations: null }, m0), null);
+  assert.equal(accrualRatio({ ...m1, total_assets: null }, m0), null);
+  near(accrualRatio(m1, { ...m0, period_type: "Q2" })!, 30 / 1200);
+});
+
+test("the accruals ratio is registered as a ratio and in the tidy export", () => {
+  const r = computeRatios({ ...m1 }, m0, "technology");
+  near(r.accrual_ratio!, 30 / 1100);
 });

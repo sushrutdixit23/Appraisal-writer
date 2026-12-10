@@ -304,3 +304,61 @@ test("delta chips: text clears 4.5:1 on its own wash", () => {
   assert.ok(contrastRatio(VIZ.unfavorableText, VIZ.unfavorableWash) >= 4.5);
   assert.ok(contrastRatio(VIZ.textSoft, VIZ.neutralWash) >= 4.5);
 });
+
+// ---- Part-to-whole ring ------------------------------------------------------------------------------------------------
+import { arcPath, composeParts, donutArcs } from "../../app/sentinel/lib/viz/geometry";
+
+test("ring slices: largest first, zero and negative parts dropped, and never more than five (the rest folded into Other)", () => {
+  const four = composeParts([{ id: "a", label: "A", value: 10 }, { id: "b", label: "B", value: 40 }, { id: "c", label: "C", value: 0 }, { id: "d", label: "D", value: -5 }, { id: "e", label: "E", value: 30 }]);
+  assert.deepEqual(four.map((p) => p.id), ["b", "e", "a"]);
+  const many = composeParts([1, 2, 3, 4, 5, 6, 7].map((v) => ({ id: `p${v}`, label: `P${v}`, value: v })));
+  assert.equal(many.length, 5);
+  assert.deepEqual(many.map((p) => p.id), ["p7", "p6", "p5", "p4", "other"]);
+  assert.equal(many[4].value, 1 + 2 + 3); // what was folded is the sum of what was left out
+  assert.equal(many.reduce((s, p) => s + p.value, 0), 28); // nothing lost, nothing added
+});
+
+test("ring angles: start at 12 o'clock, run clockwise, shares add to one, gaps never overlap, a tiny slice keeps a sliver", () => {
+  const arcs = donutArcs([{ id: "a", value: 50 }, { id: "b", value: 49.9 }, { id: "c", value: 0.1 }]);
+  assert.equal(arcs.length, 3);
+  assert.ok(Math.abs(arcs.reduce((s, a) => s + a.share, 0) - 1) < 1e-12);
+  assert.ok(arcs[0].start > 0 && arcs[0].start < 0.05); // begins just after the top
+  for (let i = 1; i < arcs.length; i++) assert.ok(arcs[i].start >= arcs[i - 1].end, "no overlap");
+  assert.ok(arcs[2].end - arcs[2].start > 0.01, "the 0.1% slice is still visible");
+  assert.ok(arcs[2].end < Math.PI * 2);
+  assert.deepEqual(donutArcs([{ id: "a", value: 0 }]), []);
+  const solo = donutArcs([{ id: "a", value: 7 }]);
+  assert.ok(solo[0].start === 0 && solo[0].end > Math.PI * 2 - 0.001, "a single slice has no gap and closes the ring");
+});
+
+test("ring path: a quarter turn from the top ends at 3 o'clock, and a half turn or more sets the large-arc flag", () => {
+  assert.equal(arcPath(100, 100, 50, 0, Math.PI / 2), "M100.00 50.00 A50 50 0 0 1 150.00 100.00");
+  assert.match(arcPath(100, 100, 50, 0, Math.PI * 1.5), /A50 50 0 1 1/);
+});
+
+test("ring colours: every slice colour clears 3:1 on the white card, and no two are the same", async () => {
+  const { VIZ } = await import("../../app/sentinel/lib/viz/tokens");
+  const all = [...VIZ.ramp, VIZ.other];
+  assert.equal(new Set(all).size, all.length);
+  for (const c of all) assert.ok(contrastRatio(c, VIZ.surface) >= 3, c);
+});
+
+test("the ring renders its parts in the accessible name, a list with value and share, and the centre total; five at most", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { DonutChart } = await import("../../app/sentinel/lib/viz/DonutChart");
+  const parts = [
+    { id: "fixed", label: "Fixed assets", value: 700 }, { id: "recv", label: "Trade receivables", value: 120 }, { id: "inv", label: "Inventory", value: 100 },
+    { id: "cash", label: "Cash and equivalents", value: 110 }, { id: "x1", label: "Tiny one", value: 30 }, { id: "x2", label: "Tiny two", value: 20 }, { id: "rest", label: "Everything else", value: 220 },
+  ];
+  const html = renderToStaticMarkup(createElement(DonutChart, { parts, format: (v: number) => String(v), ariaLabel: "Where the assets sit", centreLabel: "Total assets", centreValue: "1,300" }));
+  assert.match(html, /aria-label="Where the assets sit: Fixed assets 54%, Everything else 17%, Trade receivables 9%, Cash and equivalents 8%, Other 12%"/);
+  assert.equal((html.match(/<li /g) ?? []).length, 5); // seven parts fold to five slices
+  assert.match(html, />Total assets</);
+  assert.match(html, />1,300</);
+  assert.match(html, /<title>Fixed assets: 700 \(53\.8%\)<\/title>/);
+  assert.match(html, />Chart</);
+  assert.match(html, />Table</);
+  const none = renderToStaticMarkup(createElement(DonutChart, { parts: [{ id: "a", label: "A", value: 0 }], format: String, ariaLabel: "x", centreLabel: "t", centreValue: "0" }));
+  assert.match(none, /No data for this selection/);
+});

@@ -45,7 +45,7 @@ export async function renderEarningsNoteDocx(note: EarningsNote): Promise<Buffer
   const doc = new Document({
     creator: "Sentinel",
     title: note.title,
-    description: "Draft earnings note generated from figures on file",
+    description: note.description ?? "Draft earnings note generated from figures on file",
     sections: [{
       properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, bottom: 1080, left: 1440, right: 1440 } } },
       children: [

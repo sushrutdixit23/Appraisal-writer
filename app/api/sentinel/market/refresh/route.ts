@@ -4,7 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { refreshPrices } from "../../../../sentinel/lib/market";
-import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimit } from "../../../../sentinel/lib/server";
+import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../../sentinel/lib/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (isFailure(a)) return a.error;
   const who = await authenticate(req, a.admin);
   if (isFailure(who)) return who.error;
-  const limited = rateLimit(who.userId, "market", 20, 10 * 60_000);
+  const limited = await rateLimitShared(a.admin, who.userId, "market", 20, 10 * 60_000);
   if (limited) return limited.error;
 
   let body: Record<string, unknown>;

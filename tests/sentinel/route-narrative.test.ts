@@ -70,6 +70,21 @@ async function call(body: unknown, token: string | null = "tok-a") {
   return { status: res.status, json: (await res.json()) as any };
 }
 
+test("a rupee estimate the model volunteers for a recommendation is not requested and is never stored", async () => {
+  const base = backend.anthropicReply;
+  backend.anthropicReply = (body) => {
+    const n = body.messages.length;
+    if (n < 5 && n !== 4) return base(body);
+    return { text: JSON.stringify({ questions: ["q?"], recommendations: [{ title: "Check", priority: "High", business_value: "Why", financial_impact: "Rs 913 crore saved", owner: "CFO", timeline: "0-2 weeks", difficulty: "Easy" }] }) };
+  };
+  const r = await call({ workspace_id: wsA, period_label: "FY26" });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const [rec] = backend.rowsOf("sentinel_recommendations");
+  assert.equal(rec.financial_impact, null);
+  assert.ok(!backend.anthropicCalls.some((c: any) => JSON.stringify(c).includes("financial_impact")), "the prompt no longer asks for it");
+  backend.anthropicReply = base;
+});
+
 test("an unauthenticated call is refused before anything else happens", async () => {
   const r = await call({ workspace_id: wsA, period_label: "FY26" }, null);
   assert.equal(r.status, 401);

@@ -15,7 +15,7 @@ export type NoteBlock =
   | { kind: "bullets"; items: string[] }
   | { kind: "table"; table: NoteTable };
 export type NoteSection = { heading: string; blocks: NoteBlock[] };
-export type EarningsNote = { title: string; subtitle: string; banner: string; sections: NoteSection[] };
+export type EarningsNote = { title: string; subtitle: string; banner: string; sections: NoteSection[]; /** The file's description property; the earnings note's own wording when absent. */ description?: string };
 
 export type NoteInput = {
   brief: ResultsBrief;

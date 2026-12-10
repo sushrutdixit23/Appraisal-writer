@@ -6,6 +6,18 @@ Sentinel reads an annual report the way a forensic analyst would: the auditor's 
 
 > This repository also holds other Zyntask pages. This README covers Sentinel: `app/sentinel/` (screens and logic), `app/api/sentinel/` (server routes), `supabase/migrations/` (database), `tests/sentinel/` (tests), `docs/` (design, evidence, protocols).
 
+> **A personal project.** Sentinel is something I built and am showing as a portfolio piece. It is not a commercial product, and it has not had an outside review of its findings (that is the first item under [What is next](#what-is-next)). Everything below says what was tested and what was not.
+
+### See it in two minutes, with nothing to sign up for
+
+```bash
+npm install
+npm run demo        # a fictional company, "Alpha Tyres", on a fake backend; no database, key or sign-in
+# then open http://localhost:3100/demo-signin
+```
+
+Or watch the 30-second silent walk-through, [`docs/media/sentinel-motion.mp4`](docs/media/sentinel-motion.mp4). Every demo screen carries a banner saying the company is fictional.
+
 A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentinel-overview.pdf) (7 pages, A4).
 
 ---
@@ -49,11 +61,15 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | **Annual-report fetch from BSE** | Built, tested against a **fake** BSE only. **Not verified against the live site** (it was built where bseindia.com is unreachable). |
 | **Filing watcher** (BSE announcements) | Built, **not verified against the live feed** |
 | Accuracy: tie-outs on five real reports | 22 of 22 receivables tables tie to the printed net |
-| **Early-warning-signal checklist** (13 indicators, four statuses, page and quote) | Built, tested. The seven RBI-derived indicators are quoted from a research report's secondary source and **not checked against the RBI text** (rbi.org.in could not be reached when this was built). |
+| **Reading brief** ("Read first" on each project) | Built, tested. Orders existing findings by stated points (3 high, 1 medium, +2 new this year, +1 worse) and lists what was not read. Whether the order matches an analyst's judgement is not measured. Breached and tight covenants are included. |
+| **Year-on-year change in the notes** | Built, tested (unit and browser). Compares real FY26 reports only against a prior year when one is imported; the real-data test is limited to the layouts of the five FY26 reports. Whether its "changed" matches what a human calls material is not yet measured. |
+| **Early-warning-signal checklist** (13 indicators, four statuses, page and quote) | Built, tested. The seven indicators are worded as in RBI's 7 May 2015 circular on loan frauds, Appendix I (checked against the RBI page on 8 December 2026; that circular is for banks, and RBI's 2026 NBFC directions list no indicators, so it is a starting template). Sentinel tests only some of the seven. |
 | Accuracy: precision and recall of the findings | **Not measured**: needs an outside person to mark the findings. The review pack (a reproducible 100-row sample, an overlap for a second reviewer, an agreement measure) and a reviewer guide are ready: `docs/scorecard/REVIEWER-GUIDE.md`. |
 | Backtest on five known collapses and fifteen controls | **Designed and pre-registered, not run**: needs the filings (`docs/backtest/PROTOCOL.md`). A dated amendment (`docs/backtest/EXPANSION.md`) adds the research report's 14 cases and finds that only about 8 can be tested with an annual-report reader; 6 are exchange or MCA events. |
-| Statement figures read from a whole 400-page report | **Weak: 58-65% of figures match.** Works well on statement pages, spreadsheets and XBRL. |
-| Automated tests | 776 pass (1 opt-in live-model test skipped), plus migration tests and 84 browser checks |
+| Statement figures read from a whole annual report | **Improved on 2026-11-14: TCS 23 of 23 and Infosys 22 of 24 typed figures match** (was 65% and 58%). Not a held-out test: the fixes were developed on these two reports, so other layouts are unproven. |
+| Automated tests | 910 pass (1 opt-in live-model test skipped), plus migration tests (including a fresh-database two-account isolation test), 91 browser checks and a 19-page accessibility check (re-run 2026-12-10) |
+| Accessibility | axe-core (WCAG 2.0/2.1 A and AA rules) finds no violations on 19 Sentinel pages at desktop width (`npm run test:a11y`, run 2026-12-09; it first found 5 kinds of issue, now fixed). Automated rules catch only part of what a screen-reader user meets; no manual screen-reader or keyboard test has been done. |
+| Navigation | 55 of 61 features are reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); the menu is ordered by an analyst's route: bring in data, read, decide, export and share, across your book. Six more (the Results brief and its three tools, the Executive dashboard, Confidence calibration) are deliberately left out of the menu to keep it short and work by address only |
 
 ## What it does
 
@@ -66,7 +82,7 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 **Around the reader**
 - **Import** any way a file arrives: text PDF, CSV, Excel, an exchange XBRL file, scanned PDFs by OCR on the pages you name, a trial balance, large uploads, a link a borrower's CA fills in.
 - **Statements**, **Edit periods**, and a source and change history behind every figure.
-- **KPIs**: Piotroski F, Altman Z'', Beneish M, credit ratios (ROE, ROCE, interest cover, net debt/EBITDA, CFO/PAT, DuPont), free cash flow and conversion, capex intensity, tax rate, asset turnover; valuation (P/E, EV/EBITDA, P/B, FCF yield) where a price is on file. Each shows its formula.
+- **KPIs**: Piotroski F, Altman Z'', Beneish M, accruals ratio (cash-flow method; no cutoff, see `docs/earnings-quality-research.md`), credit ratios (ROE, ROCE, interest cover, net debt/EBITDA, CFO/PAT, DuPont), free cash flow and conversion, capex intensity, tax rate, asset turnover; valuation (P/E, EV/EBITDA, P/B, FCF yield) where a price is on file. Each shows its formula.
 - **Business health**: eight checks with their thresholds written out, "no data" instead of a guess.
 - **Peers and trends**, with the peer set limited to companies the caller may see.
 - **Covenant tracker**: enter a lender's limit once; it is tested against the latest annual figures with the room left.
@@ -100,10 +116,11 @@ Everything below exists in the app today. "Verified" means exercised by automate
 |---|---|
 | **Notes readers** | Six readers (above), each with its own arithmetic check, a page for every finding, and a statement of which notes were not read. |
 | **Early-warning-signal checklist** | A lender's EWS list tested against the latest annual report, one line per indicator with one of four statuses: **hit** (with the page and the printed words or the computed figures), **clear** (the note or figures were read and the signal was absent), **not read** (testable, but not for this company and year, with the reason) and **not readable from filings** (a ROC charge register, a pledge filing, what was left out). Seven indicators are quoted from a law-firm summary of the RBI Master Directions on Fraud Risk Management (July 2024), **not checked against the RBI text**; the directions leave each lender's board to approve its own list, so it is a starting template. Six more are Sentinel's own (CARO fraud, default, cash-loss and liabilities clauses, a qualified or adverse opinion, a going-concern uncertainty). Code: `app/sentinel/lib/ews.ts`. |
+| **Year-on-year change in the notes** | The latest annual year's notes and auditor's-report findings against the year before, on the same basis: **new** (the note was read last year and the finding was not there), **resolved** (the note is read this year and the finding is gone), **changed** (the figure or severity moved; both figures and pages shown), and **cannot compare** (a note was not read in one of the years, so neither "new" nor "resolved" is claimed). CARO clauses are compared clause by clause (clean to adverse and back, newly read, no longer found) when both years kept those results; an auditor's opinion that moved is stated. Only medium and high findings are compared. Code: `app/sentinel/lib/notesChange.ts`. |
 | **Auditor's report checks** | Reads the audit opinion (unmodified, qualified, adverse, disclaimer), emphasis-of-matter and going-concern paragraphs, and the Key Audit Matters, with pages. |
 | **Anomaly detectors** | Year-on-year swings, peer-relative outliers (EBITDA and PAT margin), exceptional items, liquidity risk, leverage risk, working-capital stress, and unbilled-revenue growth, against sector thresholds (tyre, technology, FMCG, general). |
 | **Transparent confidence** | An investigation's confidence is computed from flag count, corroborating flag types, maximum severity and the size of the peer sample. It is not a number a model guessed. |
-| **Forensic scores** | Piotroski F, Altman Z'', Beneish M (threshold -1.78), each showing its formula and its inputs; "needs figures not on file" instead of a guess. |
+| **Forensic scores** | Piotroski F, Altman Z'', Beneish M (threshold -1.78), accruals ratio (a trend to read, with no pass/fail line), each showing its formula and its inputs; "needs figures not on file" instead of a guess. |
 | **Peer context** | Rank, percentile, closest peer and industry average on the same period, among companies the caller is allowed to see. Sector-wide pattern detection says when a flag is up across the sector. |
 
 ### Analysis an analyst does anyway
@@ -240,7 +257,7 @@ Reading the notes of a loaded report takes 0.3-0.5 s.
 
 ## Screens
 
-Screenshots are from the real app running on seeded demo data (a fictional company, "Alpha Tyres"); the wording of the findings mirrors ones the reader raised on real reports.
+Screenshots were retaken on 2026-12-09 from the real app, in the current layout, running on seeded demo data (a fictional company, "Alpha Tyres"); the wording of the findings mirrors ones the reader raised on real reports.
 
 | | |
 |---|---|
@@ -299,6 +316,11 @@ Tables (all in the `public` schema, prefixed `sentinel_`): `workspaces` (a proje
 ```bash
 npm install
 npm run dev                  # http://localhost:3000/sentinel/projects
+npm run demo                 # no Supabase, no sign-in: fictional data, open http://localhost:3100/demo-signin
+npm run ocr:bench            # score OCR variants on pages with known figures (see docs/ocr.md)
+# check a PDF reading against the company's own XBRL file: npm run xbrl:check (see docs/xbrl-check.md)
+# how the code is organised and the rules every change keeps: docs/architecture.md
+# a company's figures, ratios and findings as JSON, CSV, SQL or Excel: see docs/data-api.md
 
 npm run test:sentinel        # unit and route tests against a fake Supabase and fake model
 npm run test:migrations      # every migration, in embedded Postgres
@@ -310,7 +332,14 @@ Browser checks (Playwright, 84 checks against a seeded fake backend): see the he
 
 ## Database migrations
 
-All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to run twice. The latest two are not yet applied unless you have run them:
+All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to run twice. `npm run migrations:bundle` joins them into one paste.
+
+- `20261026000000_sentinel_base_schema.sql`: the five core tables, so an empty database can be built from this repository. Reconstructed from the application's types; **not yet compared with the live tables**, and does nothing where they already exist.
+- `20261027000000_sentinel_rls.sql`: row-level security on those five tables, **read-only from the browser** (the app saves through server routes). Proven by a two-account test on a database built from the repository (`npm run test:migrations`); **not yet applied to the live database**, which needs the two-login check in `docs/sentinel-tech-checklist.md` (C3) first.
+
+- `20261114000000_sentinel_rate_limit.sql`: a request ceiling shared by every server instance (a small table and one function). Optional: without it the app counts requests per instance, as before. **Not yet applied to the live database.**
+
+The latest two feature migrations are not yet applied unless you have run them:
 
 - `20261112000000_sentinel_annual_report_notes.sql`: stores the notes findings with each year.
 - `20261113000000_sentinel_holdings.sql`: the private holdings list.
@@ -323,6 +352,7 @@ All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to r
 | `docs/forensic-positioning.md` | Positioning, keep / hide / drop verdicts per feature, the portfolio answer, the build order |
 | `docs/scorecard/` | The repeatable accuracy scorecard, its README, ground truth, first run, and `REVIEWER-GUIDE.md` for the outside check |
 | `docs/backtest/` | The pre-registered backtest protocol and case list, and a dated amendment (`EXPANSION.md`) that sorts the research report's 14 cases by what can be tested |
+| `docs/data-handling.md` | One page on what is stored, what reaches a model and when, and what has not been audited |
 | `docs/sentinel-audit.md`, `sentinel-ground-truth.md`, `sentinel-tech-checklist.md`, `sentinel-ux.md`, `sentinel-viz.md` | Earlier audits, ground truth, technical checklist, UX and visualisation notes |
 
 ## What is next
@@ -330,17 +360,17 @@ All in `supabase/migrations/`, run by hand in the Supabase SQL editor, safe to r
 Ranked from a research report on analyst workflows and Indian failures (*Sentinel: Analyst Workflow Research and a Ranked Roadmap*), whose own first recommendation is **validation before features**.
 
 **Needs you, or someone outside the project**
-1. **Check the EWS wording against the RBI text.** rbi.org.in could not be reached from the environment this was built in. Allow the host, or supply the annex, and the checklist's wording and source note can be corrected.
+1. **Confirm no later bank circular has replaced RBI's 2015 EWS Appendix I.** The wording was checked against that appendix; whether it has since been superseded was not.
 2. **Outside review of the findings** (`docs/scorecard/REVIEWER-GUIDE.md`): the single biggest credibility gap.
 3. **Run Fetch from BSE once on a real company**, and report what it says.
 4. **The backtest PDFs** for the cases that can be tested (`docs/backtest/EXPANSION.md`).
 
 **Build, in the report's order**
 5. **Auditor, Reg 30, rating-action and pledge watcher** (the BSE feed has to be verified live first).
-6. **Multi-year comparison of the notes** and a flag timeline: what changed in the CARO answers, the ageing tail and related-party loans since last year.
+6. ~~Multi-year comparison of the notes~~ **built** (see above). Still to do: a multi-year flag *timeline* across three or more years, and checking its "changed" against what outside reviewers call material.
 7. **MCA module**: charges against disclosed borrowings, director changes, late filings (needs a paid data source).
 8. **CAM section generator and CMA builder**, with citations and Word/Excel export.
 9. **Related-party graph** across years and entities, and a consolidated-versus-standalone consistency check.
 10. **NBFC counterparty notes** (RBI divergence, net owned fund, ALM buckets), and a forensic memo per company.
 
-GST and bank-statement reconciliation: integrate with an existing vendor rather than build. Fix statement extraction on full annual reports (currently 58-65%) alongside.
+GST and bank-statement reconciliation: integrate with an existing vendor rather than build. Statement extraction on full annual reports was fixed on the two reports with typed truth (see the status table); it still needs testing on unseen layouts.

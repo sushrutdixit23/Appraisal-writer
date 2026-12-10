@@ -346,7 +346,7 @@ export default function DeepAnalysisPage() {
         subtitle={industryLine}
         right={
           <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-            <select value={metricId} onChange={(e) => setMetricId(e.target.value)} style={selectStyle}>
+            <select aria-label="Metric" value={metricId} onChange={(e) => setMetricId(e.target.value)} style={selectStyle}>
               {METRICS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
@@ -354,6 +354,7 @@ export default function DeepAnalysisPage() {
               ))}
             </select>
             <select
+              aria-label="Period type"
               value={periodType}
               onChange={(e) => setPeriodType(e.target.value as "FY" | "quarterly")}
               style={selectStyle}

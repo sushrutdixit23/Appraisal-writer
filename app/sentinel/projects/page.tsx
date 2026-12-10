@@ -114,9 +114,18 @@ export default function ProjectsPage() {
         {mine.map((w) => <ProjectCard key={w.id} id={w.id} />)}
       </div>
       {mine.length === 0 && !q && (
-        <p style={{ fontSize: "0.88rem", color: T.inkSoft, margin: "0.9rem 0 0 0" }}>
-          You have no projects yet. Create one, then add its figures by uploading a filing or a spreadsheet, or by typing them.
-        </p>
+        <section aria-label="How to start" data-testid="first-run" style={{ ...card, marginTop: "1rem", cursor: "default" }}>
+          <h3 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Start here</h3>
+          <ol style={{ margin: 0, paddingLeft: "1.2rem", fontSize: "0.88rem", lineHeight: 1.65, color: T.ink }}>
+            <li><strong>Create a project</strong> for the company you want to read.</li>
+            <li><strong>Import a file</strong>: an annual report PDF, a spreadsheet, an XBRL file or a Tally export. A scanned report can be read with OCR; those figures are always marked for review.</li>
+            <li><strong>Open the project.</strong> &ldquo;Read first&rdquo; lists the pages of the annual report worth opening first, and why. Each finding carries the page it came from and the words as printed.</li>
+          </ol>
+          <p style={{ fontSize: "0.8rem", color: T.inkSoft, margin: "0.8rem 0 0 0", lineHeight: 1.55 }}>
+            Sentinel reads with rules, not a model. A finding is a reason to read a page, not a conclusion about the company, and &ldquo;not read&rdquo; never means clean.
+            {reference.length > 0 && (<> To see a company that has already been read, open <Link href={`/sentinel/projects/${reference[0].id}`} style={{ color: T.accent }}>{reference[0].company_name}</Link> below.</>)}
+          </p>
+        </section>
       )}
       {q && mine.length === 0 && reference.length === 0 && <p style={{ fontSize: "0.88rem", color: T.inkSoft, marginTop: "0.9rem" }}>No project matches &quot;{query}&quot;.</p>}
 

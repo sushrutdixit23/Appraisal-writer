@@ -7,7 +7,7 @@
 // only (see firstSentence() in the route), not full narratives.
 //
 // Table row cells are left untyped against pptxgenjs's own TableRow
-// type (cast with "as any" at the addTable call) rather than importing
+// type (cast with "as never" at the addTable call) rather than importing
 // and asserting an exact type name from the pptxgenjs type defs - the
 // exact exported type names vary across versions, and guessing wrong
 // here would be the same class of build break as the Buffer/BodyInit
@@ -120,7 +120,7 @@ function addKpiSlide(pres: pptxgen, data: BoardDeckData): void {
       { text: k.note ?? "-", options: { fontSize: 9, color: INK_SOFT } },
     ]),
   ];
-  slide.addTable(rows as any, {
+  slide.addTable(rows as never, {
     x: 0.4,
     y: 0.9,
     w: 9.2,
@@ -178,7 +178,7 @@ function addHealthSlide(pres: pptxgen, data: BoardDeckData): void {
       },
     ]),
   ];
-  slide.addTable(rows as any, {
+  slide.addTable(rows as never, {
     x: 0.4,
     y: 1.5,
     w: 9.2,

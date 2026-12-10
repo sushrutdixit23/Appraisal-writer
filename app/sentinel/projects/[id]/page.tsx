@@ -15,9 +15,13 @@ import { useDisplayUnit } from "../../lib/displayUnit";
 import { parseChecks } from "../../lib/autofill/annualChecks";
 import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
+import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
+import { VIZ } from "../../lib/viz/tokens";
 import { computeRatios, findPriorYear } from "../../lib/engine";
 import { OperatingMetrics } from "../../lib/shell/OperatingMetrics";
 import { ChangeHistory } from "../../lib/shell/ChangeHistory";
+import type { CovenantRow } from "../../lib/covenants";
 import { setupChecklist } from "../../lib/shell/nav";
 import { useShell } from "../../lib/shell/ShellData";
 import { HEALTH_STYLE, summarise } from "../../lib/shell/summary";
@@ -50,6 +54,7 @@ export default function ProjectOverviewPage() {
 
   const [statements, setStatements] = useState<FinancialStatement[]>([]);
   const [investigations, setInvestigations] = useState<{ workspace_id: string; status: string }[]>([]);
+  const [covenants, setCovenants] = useState<CovenantRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +78,15 @@ export default function ProjectOverviewPage() {
       if (s.error) setError(s.error.message);
       setStatements((s.data ?? []) as FinancialStatement[]);
       setInvestigations((i.data ?? []) as { workspace_id: string; status: string }[]);
+      // The covenants are a server-held table (closed to the browser) that only the owner can read; absent until its migration is run.
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token && workspace.owner_id === userId) {
+          const r = await fetch(`/api/sentinel/covenants?workspace_id=${id}`, { headers: { Authorization: `Bearer ${token}` } });
+          if (r.ok && !cancelled) setCovenants(((await r.json()) as { covenants?: CovenantRow[] }).covenants ?? []);
+        }
+      } catch { /* the brief simply has no covenants */ }
       setLoaded(true);
     })();
     return () => {
@@ -258,6 +272,45 @@ export default function ProjectOverviewPage() {
       )}
 
       {!empty && (() => {
+        // Where to start: the findings below, in one order, with the reason for each place and what was not read.
+        const brief = buildReadingBrief(workspace, statements, covenants);
+        if (!brief) return null;
+        return (
+          <section aria-label="Read first" style={{ marginBottom: "1.8rem" }} data-testid="reading-brief">
+            <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Read first{brief.period_label ? `, ${brief.period_label}` : ""}</h2>
+            <div style={{ ...card, padding: "0.9rem 1.1rem", borderTop: `2px solid ${T.accent}` }}>
+              <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.6, fontWeight: 600 }} data-testid="reading-brief-headline">{brief.headline}</p>
+              {brief.items.length > 0 && (
+                <ol style={{ listStyle: "none", margin: "0.4rem 0 0 0", padding: 0 }}>
+                  {brief.items.map((i) => (
+                    <li key={i.rank} data-testid="brief-item" style={{ display: "flex", gap: "0.9rem", padding: "0.7rem 0", borderTop: `1px solid ${T.rule}` }}>
+                      <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: "1.5rem", lineHeight: 1, color: T.gold, minWidth: "1.4rem" }}>{i.rank}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.45 }}>
+                          {i.title}
+                          {i.page != null ? <span style={{ color: T.inkSoft, fontWeight: 400 }}> (p.{i.page})</span> : <span style={{ color: T.inkSoft, fontWeight: 400 }}> (computed from the statements, no page)</span>}
+                        </div>
+                        <div style={{ fontSize: "0.78rem", color: T.inkSoft, marginTop: 3 }}>Why here: {i.reasons.join("; ")}.</div>
+                        <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 3 }}>{i.detail}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {brief.more > 0 && <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: T.inkSoft }}>{brief.more} more at medium or high are in the cards below.</p>}
+              {brief.not_read.length > 0 && (
+                <div style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="brief-not-read">
+                  <div style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600 }}>Not read (not the same as clean)</div>
+                  <ul style={{ margin: "0.3rem 0 0 0", paddingLeft: "1.1rem", fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55 }}>{brief.not_read.map((t, k) => <li key={k}>{t}</li>)}</ul>
+                </div>
+              )}
+              <p style={{ margin: "0.7rem 0 0 0", fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.5 }}>{BRIEF_CAVEAT} Order: 3 points for high, 1 for medium, 2 more if new this year, 1 more if worse than last year.</p>
+            </div>
+          </section>
+        );
+      })()}
+
+      {!empty && (() => {
         // What the auditor's report said, for the latest audited year that has it on file.
         const audited = [...annual].filter((s) => parseChecks(s.annual_report_checks)).sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0];
         const checks = audited ? parseChecks(audited.annual_report_checks) : null;
@@ -332,8 +385,9 @@ export default function ProjectOverviewPage() {
         // A lender's early-warning checklist against what Sentinel has read of the latest annual report: hit, clear, not read, or not readable from filings.
         const ews = buildEws(workspace, statements);
         const color: Record<EwsStatus, { bg: string; fg: string }> = {
-          hit: { bg: "rgba(122,30,44,0.12)", fg: T.oxblood },
-          clear: { bg: "rgba(37,89,58,0.12)", fg: T.green },
+          // Blue and orange, never green and red (docs/sentinel-viz.md); the word in the chip carries the meaning as well.
+          hit: { bg: VIZ.unfavorableWash, fg: VIZ.unfavorableText },
+          clear: { bg: VIZ.favorableWash, fg: VIZ.favorableText },
           not_read: { bg: "rgba(122,82,0,0.13)", fg: T.ochre },
           not_readable: { bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
         };
@@ -359,10 +413,70 @@ export default function ProjectOverviewPage() {
                 <span style={{ color: T.inkSoft }}>&quot;Clear&quot; means the note or figures were read and the signal was absent; &quot;not read&quot; is not clear.</span>
               </p>
               <p style={{ margin: "0.5rem 0 0.2rem 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="ews-source">{EWS_SOURCE_NOTE}</p>
-              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From the RBI-derived list</h3>
+              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From RBI&rsquo;s 2015 illustrative list</h3>
               {group("rbi_list").map(row)}
               <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "1rem 0 0.1rem 0" }}>Also read from the filing (Sentinel&apos;s own, not on that list)</h3>
               {group("also_read").map(row)}
+            </div>
+          </section>
+        );
+      })()}
+
+      {!empty && annual.length > 0 && (() => {
+        // The notes of the latest annual year against the year before: new, changed, resolved, and what could not be compared because a note was not read.
+        const result = buildNotesChange(workspace, statements);
+        if (!result) return null;
+        if (!result.comparable) {
+          return (
+            <section aria-label="Change since last year" style={{ marginBottom: "1.8rem" }} data-testid="notes-change-none">
+              <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>What changed since last year</h2>
+              <div style={{ ...card, padding: "0.9rem 1.1rem", fontSize: "0.88rem", color: T.inkSoft, lineHeight: 1.6 }}>{result.reason}</div>
+            </section>
+          );
+        }
+        const c = result.change;
+        const label: Record<ChangeStatus, { text: string; bg: string; fg: string }> = {
+          new: { text: "New", bg: VIZ.unfavorableWash, fg: VIZ.unfavorableText },
+          changed: { text: "Changed", bg: "rgba(164,74,30,0.14)", fg: T.concern },
+          resolved: { text: "Resolved", bg: VIZ.favorableWash, fg: VIZ.favorableText },
+          prior_unread: { text: "Cannot compare", bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
+          now_unread: { text: "Cannot compare", bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
+        };
+        const chip = (st: ChangeStatus) => ({ display: "inline-block", minWidth: 96, textAlign: "center" as const, fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" as const, padding: "0.12rem 0.45rem", borderRadius: 2, marginRight: 10, background: label[st].bg, color: label[st].fg });
+        const note = (st: ChangeStatus) => st === "prior_unread" ? `This note was not read in ${c.prior_label}, so it cannot be called new.` : st === "now_unread" ? `This note was not read in ${c.current_label}, so it cannot be called resolved.` : null;
+        const oneYearOnly = c.coverage.filter((x) => x.read_prior !== x.read_current);
+        const nothing = c.items.length === 0 && c.clauses.length === 0 && !c.opinion;
+        return (
+          <section aria-label="Change since last year" style={{ marginBottom: "1.8rem" }} data-testid="notes-change">
+            <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>What changed since {c.prior_label}</h2>
+            <div style={{ ...card, padding: "0.9rem 1.1rem" }}>
+              <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }} data-testid="notes-change-summary">
+                {nothing ? `Nothing at medium or high changed between ${c.prior_label} and ${c.current_label}${c.unchanged ? ` (${c.unchanged} finding${c.unchanged === 1 ? "" : "s"} carried over unchanged)` : ""}.` : `${c.summary.new} new, ${c.summary.changed} changed, ${c.summary.resolved} resolved${c.summary.prior_unread + c.summary.now_unread ? `, ${c.summary.prior_unread + c.summary.now_unread} that cannot be compared` : ""}; ${c.unchanged} carried over unchanged.`}{" "}
+                <span style={{ color: T.inkSoft }}>Only medium and high findings are compared. &quot;Resolved&quot; means the note was read this year and the problem is not there; it is never claimed for a note that was not read.</span>
+              </p>
+              {c.opinion && <p style={{ margin: "0.7rem 0 0 0", fontSize: "0.88rem", fontWeight: 600 }} data-testid="notes-change-opinion">The auditor&apos;s opinion moved from {c.opinion.from} to {c.opinion.to}.</p>}
+              {c.items.map((i, k) => (
+                <div key={k} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="change-item" data-status={i.status}>
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem", lineHeight: 1.45 }}><span style={chip(i.status)}>{label[i.status].text}</span>{i.title}{i.escalated ? <span style={{ color: T.oxblood, marginLeft: 8, fontSize: "0.72rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>escalated</span> : null}</div>
+                  <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>
+                    {i.where}{i.page != null ? `, p.${i.page}` : ""}
+                    {i.status === "changed" && i.figure ? `. ${i.figure.from} in ${c.prior_label} to ${i.figure.to} in ${c.current_label}${i.prior_page != null ? ` (p.${i.prior_page} last year)` : ""}` : ""}
+                    {i.status === "changed" && i.prior_severity && i.prior_severity !== i.severity ? `. Severity ${i.prior_severity} to ${i.severity}` : ""}
+                    {i.status === "resolved" ? `. In ${c.prior_label} on p.${i.prior_page}; not in ${c.current_label}` : ""}
+                    {note(i.status) ? `. ${note(i.status)}` : ""}
+                  </div>
+                </div>
+              ))}
+              {c.clauses.length > 0 && (
+                <div style={{ marginTop: "0.9rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="notes-change-clauses">
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>CARO clauses that changed</div>
+                  <ul style={{ margin: "0.3rem 0 0 0", paddingLeft: "1.1rem", fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55 }}>
+                    {c.clauses.map((x, k) => <li key={k}>Clause ({x.clause}){x.scope !== "unknown" ? ` (${x.scope})` : ""}: {x.kind === "newly_read" ? `newly read this year, ${x.to}` : x.kind === "no_longer_read" ? `${x.from} in ${c.prior_label}, not found in ${c.current_label}` : `${x.from} to ${x.to}`}{x.page != null ? ` (p.${x.page})` : ""}</li>)}
+                  </ul>
+                </div>
+              )}
+              {!c.clauses_compared && <p style={{ margin: "0.8rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="notes-change-no-clauses">CARO clauses could not be compared clause by clause: one of the two years was stored before those results were kept. Import it again to compare.</p>}
+              {oneYearOnly.length > 0 && <p style={{ margin: "0.6rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="notes-change-coverage">Read in only one of the two years: {oneYearOnly.map((x) => `${x.label.toLowerCase()} (${x.read_current ? `not read in ${c.prior_label}` : `not read in ${c.current_label}`})`).join("; ")}.</p>}
             </div>
           </section>
         );

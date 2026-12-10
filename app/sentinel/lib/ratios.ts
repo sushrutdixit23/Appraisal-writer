@@ -106,6 +106,45 @@ export function effectiveTaxRate(s: Stmt): number | null {
   return div(s.tax_expense, s.profit_before_tax);
 }
 
+/** (Current assets less inventory) over current liabilities: the short-term cushion without stock, which may be slow to sell. */
+export function quickRatio(s: Stmt): number | null {
+  if (s.current_assets == null || s.inventory == null) return null;
+  return div(s.current_assets - s.inventory, s.current_liabilities);
+}
+
+/** Cash and equivalents over current liabilities: the strictest short-term test. */
+export function cashRatio(s: Stmt): number | null {
+  return div(s.cash_and_equivalents, s.current_liabilities);
+}
+
+/** EBIT over revenue from operations. EBIT is as reported (other income and exceptional items stay in), so this is a margin on the statement, not an adjusted one. */
+export function ebitMargin(s: Stmt): number | null {
+  return div(ebit(s), s.revenue_from_operations);
+}
+
+/** (Revenue less cost of goods sold) over revenue. Only where the filing prints a cost-of-goods line: a function-of-expense statement has none, and no proxy is used. */
+export function grossMargin(s: Stmt): number | null {
+  if (s.cost_of_goods_sold == null) return null;
+  return div(s.revenue_from_operations - s.cost_of_goods_sold, s.revenue_from_operations);
+}
+
+/** (Debt less cash) over equity. Negative when cash exceeds debt; a non-positive equity has no ratio. */
+export function netDebtToEquity(s: Stmt): number | null {
+  if (s.total_debt == null || s.cash_and_equivalents == null) return null;
+  return div(s.total_debt - s.cash_and_equivalents, s.total_equity);
+}
+
+/** Debt over total assets: how much of the asset base is funded by borrowing. */
+export function debtToAssets(s: Stmt): number | null {
+  return div(s.total_debt, s.total_assets);
+}
+
+/** Current assets less current liabilities over revenue: how much working capital each rupee of sales ties up. Full years only (a quarter's sales are a quarter's). Negative is real: suppliers fund the business. */
+export function workingCapitalToRevenue(s: Stmt): number | null {
+  if (!isYear(s) || s.current_assets == null || s.current_liabilities == null) return null;
+  return div(s.current_assets - s.current_liabilities, s.revenue_from_operations);
+}
+
 /** Revenue over average total assets: how much sales each rupee of assets supports. Full years only. */
 export function assetTurnover(s: Stmt, prior: Stmt | null): number | null {
   if (!isYear(s)) return null;
@@ -170,6 +209,17 @@ export function altmanZ(s: Stmt): AltmanResult | null {
     zone: altmanZone(score),
     parts: { working_capital_to_assets: x1, retained_earnings_to_assets: x2, ebit_to_assets: x3, equity_to_liabilities: x4 },
   };
+}
+
+/** Accruals ratio, cash-flow approach: (profit after tax - cash from operations) / average total assets. This is the measure Hribar and Collins (2002) argue for
+ * over the balance-sheet version Sloan (1996) used, because changes in working capital also move with acquisitions and disposals, which are not accruals. A positive
+ * value means profit ran ahead of cash; Sloan's finding was that such profit tends to persist less than cash-backed profit. Unlike cash_from_operations / PAT
+ * it is scaled by size, so companies and years compare. Average total assets follows this file's convention (closing alone with no prior year). Full years only.
+ * No absolute cutoff is applied: Sloan sorted companies into tenths, and no published threshold has been checked here, so it is read against the company's own
+ * history and its peers. Not meaningful for a bank or NBFC, whose cash from operations includes lending. */
+export function accrualRatio(s: Stmt, prior: Stmt | null): number | null {
+  if (!isYear(s) || s.profit_after_tax == null || s.cash_from_operations == null) return null;
+  return div(s.profit_after_tax - s.cash_from_operations, averageBalance(s.total_assets, prior && isYear(prior) ? prior.total_assets : null));
 }
 
 export const BENEISH_THRESHOLD = -1.78;

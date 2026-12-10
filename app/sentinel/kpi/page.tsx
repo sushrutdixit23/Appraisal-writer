@@ -39,6 +39,7 @@ import { useDisplayUnit } from "../lib/displayUnit";
 import type { DisplayFormat } from "../lib/displayUnitCore";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { ColumnChart } from "../lib/viz/ColumnChart";
+import { DonutChart } from "../lib/viz/DonutChart";
 import { LineChart } from "../lib/viz/LineChart";
 import { RankChart } from "../lib/viz/RankChart";
 import { SeverityMeter } from "../lib/viz/SeverityMeter";
@@ -476,6 +477,31 @@ export default function KpiDashboardPage() {
   // goods sold) is left out of the denominator rather than counted as a point not earned.
   const piotroskiNow = latestOwnStatement ? piotroskiF(latestOwnStatement, priorOwnStatement) : null;
 
+  // Balance-sheet mix: two rings, each a true part of one whole (total assets). Drawn only when the named parts fit inside the whole; a statement
+  // whose parts overshoot it (a mis-keyed figure, or a debt line that overlaps another) is not drawn rather than drawn wrong.
+  const mixOf = (whole: number | null | undefined, named: { id: string; label: string; v: number | null | undefined }[], restLabel: string) => {
+    if (whole == null || whole <= 0) return null;
+    const have = named.filter((n) => n.v != null && n.v > 0);
+    if (have.length === 0) return null;
+    const used = have.reduce((acc, n) => acc + (n.v as number), 0);
+    if (used > whole * 1.0001 || named.some((n) => n.v != null && n.v < 0)) return null;
+    const parts = have.map((n) => ({ id: n.id, label: n.label, value: du.fromCompany(n.v as number, selected.currency_unit) }));
+    const rest = whole - used;
+    if (rest > whole * 0.0005) parts.push({ id: "rest", label: restLabel, value: du.fromCompany(rest, selected.currency_unit) });
+    return { parts, whole: du.fromCompany(whole, selected.currency_unit) };
+  };
+  const assetMix = latestOwnStatement ? mixOf(latestOwnStatement.total_assets, [
+    { id: "fixed", label: "Fixed assets", v: latestOwnStatement.fixed_assets },
+    { id: "recv", label: "Trade receivables", v: latestOwnStatement.trade_receivables },
+    { id: "inv", label: "Inventory", v: latestOwnStatement.inventory },
+    { id: "cash", label: "Cash and equivalents", v: latestOwnStatement.cash_and_equivalents },
+  ], "Everything else") : null;
+  const fundingMix = latestOwnStatement ? mixOf(latestOwnStatement.total_assets, [
+    { id: "equity", label: "Equity", v: latestOwnStatement.total_equity },
+    { id: "debt", label: "Debt", v: latestOwnStatement.total_debt },
+    { id: "pay", label: "Trade payables", v: latestOwnStatement.trade_payables },
+  ], "Other liabilities") : null;
+
   const tiles: { label: string; value: string; note: string | null; formula: string; delta: TileDelta | null; spark: number[] }[] = [
     {
       label: `Revenue (latest FY, ${du.crossLabel})`,
@@ -662,12 +688,76 @@ export default function KpiDashboardPage() {
       spark: series("asset_turnover"),
     },
     {
+      label: "Quick ratio",
+      value: ratioX(ratioNow("quick_ratio")),
+      note: null,
+      formula: "(Current assets - inventory) / current liabilities: the short-term cushion without stock",
+      delta: makeDelta("multiple", "higher", ratioNow("quick_ratio"), ratioPrev("quick_ratio"), vs),
+      spark: series("quick_ratio"),
+    },
+    {
+      label: "Cash ratio",
+      value: ratioX(ratioNow("cash_ratio")),
+      note: null,
+      formula: "Cash and equivalents / current liabilities: the strictest short-term test",
+      delta: makeDelta("multiple", "higher", ratioNow("cash_ratio"), ratioPrev("cash_ratio"), vs),
+      spark: series("cash_ratio"),
+    },
+    {
+      label: "EBIT margin",
+      value: pct(ratioNow("ebit_margin")),
+      note: null,
+      formula: "(Profit before tax + finance costs) / revenue from operations, as reported (other income and exceptional items stay in)",
+      delta: makeDelta("percent", "higher", ratioNow("ebit_margin"), ratioPrev("ebit_margin"), vs),
+      spark: series("ebit_margin"),
+    },
+    {
+      label: "Gross margin",
+      value: pct(ratioNow("gross_margin")),
+      note: null,
+      formula: "(Revenue - cost of goods sold) / revenue. Only where the filing prints a cost-of-goods line; no proxy is used",
+      delta: makeDelta("percent", "higher", ratioNow("gross_margin"), ratioPrev("gross_margin"), vs),
+      spark: series("gross_margin"),
+    },
+    {
+      label: "Net debt / equity",
+      value: ratioX(ratioNow("net_debt_to_equity")),
+      note: null,
+      formula: "(Total debt - cash) / total equity. Negative means more cash than debt. Blank when equity is not positive",
+      delta: makeDelta("multiple", "lower", ratioNow("net_debt_to_equity"), ratioPrev("net_debt_to_equity"), vs),
+      spark: series("net_debt_to_equity"),
+    },
+    {
+      label: "Debt / assets",
+      value: pct(ratioNow("debt_to_assets")),
+      note: null,
+      formula: "Total debt / total assets: how much of the asset base is funded by borrowing",
+      delta: makeDelta("percent", "lower", ratioNow("debt_to_assets"), ratioPrev("debt_to_assets"), vs),
+      spark: series("debt_to_assets"),
+    },
+    {
+      label: "Working capital / revenue",
+      value: pct(ratioNow("working_capital_to_revenue")),
+      note: null,
+      formula: "(Current assets - current liabilities) / revenue. Negative means suppliers fund the business. Full years only; neither direction is good by itself",
+      delta: makeDelta("percent", "lower", ratioNow("working_capital_to_revenue"), ratioPrev("working_capital_to_revenue"), vs),
+      spark: series("working_capital_to_revenue"),
+    },
+    {
       label: "Altman Z\u2033",
       value: ratioNow("altman_z") == null ? "-" : ratioNow("altman_z")!.toFixed(2),
       note: ratioNow("altman_z") == null ? "Needs retained earnings, current assets and liabilities, total liabilities" : `${altmanZone(ratioNow("altman_z")!)} zone (above 2.6 safe, 1.1 to 2.6 grey, below 1.1 distress)`,
       formula: "6.56 x working capital/assets + 3.26 x retained earnings/assets + 6.72 x EBIT/assets + 1.05 x book equity/total liabilities. The version for non-manufacturers; a screen, not a verdict. Full years only",
       delta: makeDelta("multiple", "higher", ratioNow("altman_z"), ratioPrev("altman_z"), vs),
       spark: series("altman_z"),
+    },
+    {
+      label: "Accruals ratio",
+      value: pct(ratioNow("accrual_ratio")),
+      note: ratioNow("accrual_ratio") == null ? "Needs profit after tax, cash from operations and total assets, for a full year" : ratioNow("accrual_ratio")! > 0 ? "Profit is ahead of operating cash; compare with earlier years and with peers" : "Operating cash is at or above profit",
+      formula: "(Profit after tax - cash from operations) / average total assets. Sloan (1996) found profit that is not backed by cash persists less; the cash-flow form follows Hribar and Collins (2002). No published cutoff is applied, so read it against this company's own years and its peers. Not meaningful for a bank or NBFC. Full years only",
+      delta: makeDelta("percent", "lower", ratioNow("accrual_ratio"), ratioPrev("accrual_ratio"), vs),
+      spark: series("accrual_ratio"),
     },
     {
       label: "Beneish M score",
@@ -850,17 +940,32 @@ export default function KpiDashboardPage() {
             borderBottom: `1px solid ${T.rule}`,
           }}
         >
-          {tiles.map((t, i) => (
+          {tiles.filter((t) => t.value !== "-").map((t, i) => (
             <StatTile key={t.label} ledger index={i} label={t.label} value={t.value} note={t.note} formula={t.formula} delta={t.delta} spark={t.spark} sparkTitle={`${t.label} across the years on file`} />
           ))}
         </div>
+        {tiles.some((t) => t.value === "-") && (
+          <details data-testid="kpi-unavailable" style={{ marginTop: "0.9rem" }}>
+            <summary style={{ cursor: "pointer", fontSize: "0.82rem", color: T.inkSoft }}>
+              {tiles.filter((t) => t.value === "-").length} more figures are not available yet, because a figure they need is not on file
+            </summary>
+            <ul style={{ listStyle: "none", margin: "0.6rem 0 0 0", padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", columnGap: "2rem" }}>
+              {tiles.filter((t) => t.value === "-").map((t) => (
+                <li key={t.label} data-stat={t.label} style={{ display: "flex", justifyContent: "space-between", gap: "1rem", padding: "0.45rem 0", borderBottom: `1px solid ${T.rule}`, fontSize: "0.8rem" }}>
+                  <span style={{ fontWeight: 600 }}>{t.label}</span>
+                  <span data-stat-value style={{ color: T.inkSoft, textAlign: "right" }}>{t.note ?? "Not available: a figure it needs is not on file"}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Schedule>
 
       <Schedule
         title="Peer standing"
         subtitle={formatIndustryLine(rankingBenchmark, rankingDef.unit, du)}
         right={
-          <select value={rankingMetric} onChange={(e) => setRankingMetric(e.target.value)} style={selectStyle}>
+          <select aria-label="Peer ranking metric" value={rankingMetric} onChange={(e) => setRankingMetric(e.target.value)} style={selectStyle}>
             {PEER_RANKING_METRICS.map((m) => (
               <option key={m.metric} value={m.metric}>
                 {m.label}
@@ -939,6 +1044,27 @@ export default function KpiDashboardPage() {
             <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>Margins, as a share of revenue</p>
             <LineChart xLabels={trendLabels} xDates={trendStatements.map((st) => st.period_end_date)} series={marginSeries} kind="percent" ariaLabel="EBITDA and PAT margin by year" height={240} />
           </div>
+        )}
+      </Schedule>
+
+      <Schedule title="Balance sheet mix" subtitle={latestOwnStatement ? `${latestOwnStatement.period_label}, as a share of total assets` : null}>
+        {assetMix || fundingMix ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "2rem" }}>
+            {assetMix && (
+              <div>
+                <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>Where the assets sit</p>
+                <DonutChart parts={assetMix.parts} format={(v) => num(v)} ariaLabel="Where the assets sit" centreLabel="Total assets" centreValue={num(assetMix.whole)} unitHeader={du.ownLabel(selected.currency_unit)} />
+              </div>
+            )}
+            {fundingMix && (
+              <div>
+                <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>How the assets are funded</p>
+                <DonutChart parts={fundingMix.parts} format={(v) => num(v)} ariaLabel="How the assets are funded" centreLabel="Total assets" centreValue={num(fundingMix.whole)} unitHeader={du.ownLabel(selected.currency_unit)} />
+              </div>
+            )}
+          </div>
+        ) : (
+          <p style={{ fontSize: "0.88rem", color: T.inkSoft, margin: 0 }}>Not drawn: the balance sheet needs total assets and at least one named part that fits inside it. A ring that did not add up would mislead.</p>
         )}
       </Schedule>
 

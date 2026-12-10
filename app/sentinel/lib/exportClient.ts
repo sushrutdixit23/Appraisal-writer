@@ -1,0 +1,75 @@
+"use client";
+
+// Sentinel - one place that turns a POST to an export route into a file the browser saves. The Export page uses it for every download; the pages that already
+// had their own copy of this (Statements, KPIs, Results brief) are left as they are.
+
+import { supabase } from "../../lib/supabase";
+
+export type ExportJob = {
+  id: string;
+  /** The route to POST to, with its query string. */
+  path: string;
+  body: Record<string, unknown>;
+  filename: string;
+};
+
+export const safeBase = (name: string) => name.replace(/[^\w.-]+/g, "_");
+
+/** POST the job, save the reply as `filename`. Throws an Error whose message is a sentence the person can read. */
+export async function runExport(job: ExportJob): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(job.path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(job.body),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `The export failed (${res.status}).`);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = job.filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export type ExportEntry = { id: string; label: string; hint: string; testid: string; job: ExportJob };
+export type ExportSection = { title: string; note: string; entries: ExportEntry[] };
+
+/** Every download Sentinel can make for one company, grouped by what it is for. The same list drives the page and its test. */
+export function exportSections(workspaceId: string, company: string, unit: string): ExportSection[] {
+  const base = safeBase(company);
+  const data = (testid: string, format: string, table: "facts" | "findings", file: string, label: string, hint: string): ExportEntry => ({
+    id: testid, label, hint, testid,
+    job: { id: testid, path: `/api/sentinel/export/data?format=${format}&table=${table}`, body: { workspace_id: workspaceId }, filename: `${base}_${file}` },
+  });
+  return [
+    {
+      title: "Data for analysis",
+      note: "Tidy files: one row per period and line, plus every finding with its page and printed words. Amounts are as reported, whatever the display unit says.",
+      entries: [
+        data("export-data-xlsx", "xlsx", "facts", "Sentinel_data.xlsx", "Excel tables for pivots and Power BI", "SentinelFacts and SentinelFindings as Excel Tables, a Read me sheet, and a Cross-check sheet that recomputes ten ratios with formulas of their own"),
+        data("export-data-csv", "csv", "facts", "facts.csv", "Facts as CSV", "One row per period and line, reported and computed ratios"),
+        data("export-data-csv-findings", "csv", "findings", "findings.csv", "Findings as CSV", "The annual-report findings with page and printed words"),
+        data("export-data-sql", "sql", "facts", "sentinel.sql", "SQL script", "CREATE TABLE and INSERT statements for any SQL engine"),
+        data("export-data-json", "json", "facts", "sentinel.json", "Data as JSON", "Facts and findings in one file, with a schema version, for code to read"),
+      ],
+    },
+    {
+      title: "Reports",
+      note: `Formatted for reading and sending on. Amounts follow the display unit you have chosen (${unit}).`,
+      entries: [
+        { id: "export-statements", label: "Statements workbook", hint: "The income statement as a formatted Excel workbook", testid: "export-statements", job: { id: "export-statements", path: "/api/sentinel/export/xlsx", body: { workspace_id: workspaceId, unit }, filename: `${base}_Income_Statement.xlsx` } },
+        { id: "export-kpi-pdf", label: "KPI pack (PDF)", hint: "Key figures, health, peer standing and trend", testid: "export-kpi-pdf", job: { id: "export-kpi-pdf", path: "/api/sentinel/export/pdf", body: { workspace_id: workspaceId, unit }, filename: `${base}_MIS_Pack.pdf` } },
+        { id: "export-kpi-pptx", label: "Board deck (PowerPoint)", hint: "The same figures as slides", testid: "export-kpi-pptx", job: { id: "export-kpi-pptx", path: "/api/sentinel/export/pptx", body: { workspace_id: workspaceId, unit }, filename: `${base}_Board_Deck.pptx` } },
+        { id: "export-note", label: "Draft earnings note (Word)", hint: "The latest quarter against estimates and peers, built from the Results brief", testid: "export-note", job: { id: "export-note", path: "/api/sentinel/export/docx", body: { workspace_id: workspaceId }, filename: `${base}_earnings_note.docx` } },
+        { id: "export-memo", label: "Forensic memo (Word)", hint: "The latest annual report's findings in reading order, each with its page and printed words, and what was not read", testid: "export-memo", job: { id: "export-memo", path: "/api/sentinel/export/memo", body: { workspace_id: workspaceId }, filename: `${base}_forensic_memo.docx` } },
+      ],
+    },
+  ];
+}

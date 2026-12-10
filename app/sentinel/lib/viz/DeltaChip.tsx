@@ -15,6 +15,7 @@ export function DeltaChip({ text, change, tone, vs, compact }: { text: string; c
   const words = toneWords(tone);
   return (
     <span
+      role="img"
       aria-label={`${direction} ${text.replace(/^[+-]/, "")}${vs ? ` versus ${vs}` : ""}${words ? `, ${words}` : ""}`}
       style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", background: compact ? "transparent" : WASH[tone], color: INK[tone], borderRadius: 3, padding: compact ? 0 : "0.1rem 0.4rem", fontSize: compact ? "0.78rem" : "0.74rem", fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
     >
