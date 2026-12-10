@@ -45,7 +45,7 @@ export const BRIEF_LIMIT = 5;
 export const BRIEF_POINTS = { high: 3, medium: 1, new_this_year: 2, worse: 1 } as const;
 export const BRIEF_CAVEAT = "This orders the reading; it is not a measure of risk. A flag is a reason to read the page, not a conclusion about the company.";
 
-export function buildReadingBrief(workspace: Workspace, statements: FinancialStatement[], covenants: CovenantRow[] = [], today: string = new Date().toISOString().slice(0, 10)): ReadingBrief | null {
+export function buildReadingBrief(workspace: Workspace, statements: FinancialStatement[], covenants: CovenantRow[] = [], today: string = new Date().toISOString().slice(0, 10), limit: number = BRIEF_LIMIT): ReadingBrief | null {
   const annual = statements.filter((s) => s.workspace_id === workspace.id && s.period_type === "FY");
   if (annual.length === 0) return null;
   const { findings, notes_year } = findingsFor(workspace, statements, covenants, today);
@@ -69,7 +69,7 @@ export function buildReadingBrief(workspace: Workspace, statements: FinancialSta
   });
   // Stable: equal points keep the order the readers gave (high before medium, then as found).
   const ordered = scored.map((x, i) => ({ x, i })).sort((a, b) => b.x.points - a.x.points || a.i - b.i).map(({ x }) => x);
-  const items = ordered.slice(0, BRIEF_LIMIT).map((x, i) => ({ rank: i + 1, ...x }));
+  const items = ordered.slice(0, limit).map((x, i) => ({ rank: i + 1, ...x }));
 
   const not_read: string[] = [];
   const latestNotes = annual.map((s) => ({ s, n: parseNotes(s.annual_report_notes) })).filter((x) => x.n).sort((a, b) => b.s.period_end_date.localeCompare(a.s.period_end_date))[0];

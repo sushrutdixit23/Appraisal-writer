@@ -768,7 +768,7 @@ async function ready(page, url, waitFor) {
     await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Export", exact: true }).click();
     await a.waitForSelector('[data-testid="export-page"]');
     await a.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => {});
-    for (const id of ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note"]) {
+    for (const id of ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]) {
       assert.equal(await a.locator(`[data-testid="${id}"]`).count(), 1, id);
     }
     const [dl] = await Promise.all([a.waitForEvent("download", { timeout: 60000 }), a.locator('[data-testid="export-data-json"]').click()]);

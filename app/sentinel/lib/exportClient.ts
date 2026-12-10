@@ -68,6 +68,7 @@ export function exportSections(workspaceId: string, company: string, unit: strin
         { id: "export-kpi-pdf", label: "KPI pack (PDF)", hint: "Key figures, health, peer standing and trend", testid: "export-kpi-pdf", job: { id: "export-kpi-pdf", path: "/api/sentinel/export/pdf", body: { workspace_id: workspaceId, unit }, filename: `${base}_MIS_Pack.pdf` } },
         { id: "export-kpi-pptx", label: "Board deck (PowerPoint)", hint: "The same figures as slides", testid: "export-kpi-pptx", job: { id: "export-kpi-pptx", path: "/api/sentinel/export/pptx", body: { workspace_id: workspaceId, unit }, filename: `${base}_Board_Deck.pptx` } },
         { id: "export-note", label: "Draft earnings note (Word)", hint: "The latest quarter against estimates and peers, built from the Results brief", testid: "export-note", job: { id: "export-note", path: "/api/sentinel/export/docx", body: { workspace_id: workspaceId }, filename: `${base}_earnings_note.docx` } },
+        { id: "export-memo", label: "Forensic memo (Word)", hint: "The latest annual report's findings in reading order, each with its page and printed words, and what was not read", testid: "export-memo", job: { id: "export-memo", path: "/api/sentinel/export/memo", body: { workspace_id: workspaceId }, filename: `${base}_forensic_memo.docx` } },
       ],
     },
   ];

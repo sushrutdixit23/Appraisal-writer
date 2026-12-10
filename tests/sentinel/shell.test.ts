@@ -117,7 +117,7 @@ test("export: every download on the Export page points at a route that exists, w
   const sections = exportSections("w1", "Alpha Tyres Ltd", "INR_LAKH");
   const entries = sections.flatMap((s) => s.entries);
   assert.equal(new Set(entries.map((e) => e.testid)).size, entries.length);
-  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note"]);
+  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]);
   for (const e of entries) {
     const route = e.job.path.split("?")[0].replace("/api/", "");
     assert.ok(existsSync(join(process.cwd(), "app", "api", route, "route.ts")), `${e.job.path} has no route`);

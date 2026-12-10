@@ -537,6 +537,15 @@
   }
  },
  {
+  "id": "hub.export-memo",
+  "name": "Forensic memo Word (from the Export page)",
+  "page": "/sentinel/export",
+  "kind": "control",
+  "locator": {
+   "testid": "export-memo"
+  }
+ },
+ {
   "id": "hub.export-statements",
   "name": "Statements workbook (from the Export page)",
   "page": "/sentinel/export",
