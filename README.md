@@ -321,7 +321,6 @@ npm run ocr:bench            # score OCR variants on pages with known figures (s
 # check a PDF reading against the company's own XBRL file: npm run xbrl:check (see docs/xbrl-check.md)
 # how the code is organised and the rules every change keeps: docs/architecture.md
 # a company's figures, ratios and findings as JSON, CSV, SQL or Excel: see docs/data-api.md
-# recording and posting: docs/recording-plan.md
 
 npm run test:sentinel        # unit and route tests against a fake Supabase and fake model
 npm run test:migrations      # every migration, in embedded Postgres
