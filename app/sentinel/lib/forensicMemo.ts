@@ -6,6 +6,7 @@
 // This file builds the plain document model (earningsNote.ts's blocks); earningsNoteDocx.ts renders it to Word.
 
 import { buildBasisGap } from "./basisGap";
+import { checkCharges, type Charge } from "./mcaCharges";
 import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_KINDS, parseNotes } from "./autofill/notes";
 import { evaluateAll, type CovenantRow } from "./covenants";
@@ -24,6 +25,8 @@ export type MemoOptions = {
   policy?: LenderPolicy | null;
   /** How many times a figure on the company's statements was edited after import (sentinel_statement_changes); null when that log is not available. */
   changes_logged?: number | null;
+  /** The company's charges, as the analyst loaded them from a list downloaded from MCA (mcaCharges.parseChargeCsv). */
+  charges?: Charge[] | null;
 };
 
 /** The memo, or null when the company has no annual statement on file (there is no report to write about). */
@@ -119,6 +122,22 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     });
   }
 
+  if (options.charges && options.charges.length > 0) {
+    const cc = checkCharges(options.charges, workspace, statements);
+    if (cc) {
+      const f = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 1 });
+      sections.push({
+        heading: "Charges loaded from MCA",
+        blocks: [
+          { kind: "paragraph", text: `${cc.open} open and ${cc.closed} satisfied charge${cc.open + cc.closed === 1 ? "" : "s"} on the list you loaded; open charges cover up to ${f(cc.open_total_crore)} crore (a ceiling on the security, not the amount drawn)${cc.debt_crore != null ? `; the ${cc.period_label} statement shows ${f(cc.debt_crore)} crore of debt` : ""}.` },
+          ...(cc.holders.length > 0 ? [{ kind: "table" as const, table: { head: ["Charge holder (open)", "Crore, up to"], rows: cc.holders.slice(0, 15).map((h) => [h.holder, f(h.amount_crore)]), numeric: true } }] : []),
+          cc.items.length > 0 ? { kind: "bullets", items: cc.items.map((i) => i.text) } : { kind: "paragraph", text: "Nothing stands out against the balance-sheet date or the debt on the statement." },
+          { kind: "paragraph", text: "The list is as loaded by the analyst; Sentinel has not checked it against the registry.", italic: true },
+        ],
+      });
+    }
+  }
+
   const notRead = [...brief.not_read, ...(gap?.status === "one_basis" ? [gap.reason] : [])];
   sections.push({
     heading: "What was not read",
@@ -132,6 +151,14 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     blocks: [
       { kind: "paragraph", text: "To be written by the analyst. Sentinel gives no rating, view or recommendation.", italic: true },
       { kind: "bullets", items: ["Conclusion on each finding above (explained, accepted, or taken up with management):", "Questions for management:", "Management's response, and its date:"] },
+    ],
+  });
+
+  sections.push({
+    heading: "Sign-off",
+    blocks: [
+      { kind: "table", table: { head: ["Role", "Name", "Date", "Signature"], rows: [["Prepared by (maker)", "", "", ""], ["Checked by (checker)", "", "", ""], ["Approved by", "", "", ""]], numeric: false } },
+      { kind: "paragraph", text: "Sentinel does not record who signs. This is a block to complete on the printed or saved memo; it is not a workflow with roles.", italic: true },
     ],
   });
 
@@ -158,6 +185,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
           `Notes read from ${notesRow ? notesRow.period_label : "no report"}; counts per reader: ${readers}.`,
           `Auditor's report checks read from ${checksRow ? checksRow.period_label : "no report"}.`,
           options.changes_logged != null ? `Figures edited after import: ${options.changes_logged} change${options.changes_logged === 1 ? "" : "s"} recorded in the statement change log.` : "The statement change log was not available when this memo was made.",
+          `Charges: ${options.charges && options.charges.length > 0 ? `${options.charges.length} loaded from a list the analyst downloaded` : "none loaded (the MCA charge register was not consulted)"}.`,
           `Covenants: ${myCovenants.length} on file. Policy: ${options.policy ? `${options.policy.name} (${options.policy.rules.length} rule${options.policy.rules.length === 1 ? "" : "s"})` : "none loaded"}.`,
           "Rules, not a model, produced the findings. A model was not used to write or rank anything in this memo.",
           `Prepared ${today}.`,

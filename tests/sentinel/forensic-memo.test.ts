@@ -49,7 +49,7 @@ test("it lists every finding, not just the project page's top five", () => {
 test("what was not read is listed, the conclusion is left blank for the analyst, and there is no rating or recommendation", () => {
   const memo = buildForensicMemo(W, [fy(notes({ contingent: 1 }, [{ note: "contingent", id: "contingent", severity: "medium", title: "Contingent liability - claims: 10 crore", page: 9 }]))], [], "2026-12-10")!;
   const headings = memo.sections.map((s) => s.heading);
-  assert.deepEqual(headings, ["Where to start", "Findings by category", "Each finding, in the filing's own words", "What was not read", "Analyst conclusion", "Basis and limits", "How this memo was made"]);
+  assert.deepEqual(headings, ["Where to start", "Findings by category", "Each finding, in the filing's own words", "What was not read", "Analyst conclusion", "Sign-off", "Basis and limits", "How this memo was made"]);
   const t = text(memo);
   assert.match(t, /not recognised in the FY26 report/);
   assert.match(t, /To be written by the analyst/);

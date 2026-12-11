@@ -144,7 +144,7 @@ export type HoldingsImport = { matched: ImportedHolding[]; unmatched: { line: nu
 const norm = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/\b(limited|ltd|pvt|private|the|company|co|corporation|corp|inc)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const num = (s: string | undefined) => { const n = Number((s ?? "").replace(/[₹,\s]/g, "").replace(/^\((.*)\)$/, "-$1")); return s != null && s.trim() !== "" && Number.isFinite(n) ? n : null; };
 
-function splitCsv(line: string): string[] {
+export function splitCsv(line: string): string[] {
   const out: string[] = []; let cur = "", q = false;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];

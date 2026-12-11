@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import type { CovenantRow } from "../../../../sentinel/lib/covenants";
+import { parseChargeCsv } from "../../../../sentinel/lib/mcaCharges";
 import { parsePolicy } from "../../../../sentinel/lib/memoParts";
 import { renderEarningsNoteDocx } from "../../../../sentinel/lib/earningsNoteDocx";
 import { buildForensicMemo } from "../../../../sentinel/lib/forensicMemo";
@@ -42,11 +43,19 @@ export async function POST(req: Request) {
     if (!parsed.policy) return fail(`The lender policy was not used: ${parsed.errors.join(" ")}`, 400);
     policy = parsed.policy;
   }
+  // An optional charge list (CSV text the analyst downloaded from MCA). Refused with the reasons when it cannot be read, for the same reason as the policy.
+  let charges = null;
+  if (typeof body.charges_csv === "string" && body.charges_csv.trim() !== "") {
+    if (body.charges_csv.length > 500_000) return fail("The charge list is larger than 500 KB; load the open charges only.", 413);
+    const parsed = parseChargeCsv(body.charges_csv);
+    if (parsed.errors.length > 0 || parsed.charges.length === 0) return fail(`The charge list was not used: ${parsed.errors.join(" ")}`, 400);
+    charges = parsed.charges;
+  }
   // How often a figure was edited after import. The log table may not exist yet; the memo then says the log was not available.
   const log = await a.admin.from("sentinel_statement_changes").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
   const changes_logged = log.error ? null : log.count ?? 0;
 
-  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10), { policy, changes_logged });
+  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10), { policy, changes_logged, charges });
   if (!memo) return fail("This company has no annual statement on file, so there is no report to write a memo about.", 404);
   const bytes = await renderEarningsNoteDocx(memo);
   return new NextResponse(new Uint8Array(bytes), {
