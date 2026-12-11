@@ -30,7 +30,7 @@ test("findings appear in the brief's order, with page, printed words and reasons
   assert.equal(memo.banner, MEMO_BANNER);
   const table = memo.sections[0].blocks.find((b) => b.kind === "table");
   assert.ok(table && table.kind === "table");
-  assert.deepEqual(table.table.rows.map((r) => [r[0], r[4]]), brief.items.map((i) => [String(i.rank), String(i.page)]));
+  assert.deepEqual(table.table.rows.map((r) => [r[0], r[5]]), brief.items.map((i) => [String(i.rank), String(i.page)]));
   assert.equal(table.table.rows[0][1], brief.items[0].title);
   assert.match(text(memo), /As printed: /);
   assert.match(text(memo), /PDF page 262/);
@@ -49,7 +49,7 @@ test("it lists every finding, not just the project page's top five", () => {
 test("what was not read is listed, the conclusion is left blank for the analyst, and there is no rating or recommendation", () => {
   const memo = buildForensicMemo(W, [fy(notes({ contingent: 1 }, [{ note: "contingent", id: "contingent", severity: "medium", title: "Contingent liability - claims: 10 crore", page: 9 }]))], [], "2026-12-10")!;
   const headings = memo.sections.map((s) => s.heading);
-  assert.deepEqual(headings, ["Where to start", "Each finding, in the filing's own words", "What was not read", "Analyst conclusion", "Basis and limits"]);
+  assert.deepEqual(headings, ["Where to start", "Findings by category", "Each finding, in the filing's own words", "What was not read", "Analyst conclusion", "Sign-off", "Basis and limits", "How this memo was made"]);
   const t = text(memo);
   assert.match(t, /not recognised in the FY26 report/);
   assert.match(t, /To be written by the analyst/);

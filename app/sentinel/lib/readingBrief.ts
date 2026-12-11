@@ -15,6 +15,7 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "./autofill/notes";
 import type { CovenantRow } from "./covenants";
 import { buildEws } from "./ews";
 import { buildNotesChange, findingKey } from "./notesChange";
+import { concernPoints, type FindingCategory } from "./memoParts";
 import { findingsFor } from "./portfolio";
 import type { FinancialStatement, Workspace } from "./types";
 
@@ -23,6 +24,8 @@ export type BriefItem = {
   title: string;
   severity: "high" | "medium";
   source: "notes" | "auditor" | "covenant";
+  /** One of the fixed categories (memoParts.ts), set by the reader that produced the finding. */
+  category: FindingCategory;
   page: number | null;
   /** The finding's own detail, with the words as printed. */
   detail: string;
@@ -39,6 +42,8 @@ export type ReadingBrief = {
   /** Notes and checks that could not be read for this company and year, each with what it means. */
   not_read: string[];
   headline: string;
+  /** 3 per high and 1 per medium finding on file (all of them, not only those listed). Uncalibrated; see memoParts.concernLine. */
+  concern_points: number;
 };
 
 export const BRIEF_LIMIT = 5;
@@ -65,7 +70,7 @@ export function buildReadingBrief(workspace: Workspace, statements: FinancialSta
     let points: number = BRIEF_POINTS[f.severity];
     if (isNew.has(f.title)) { points += BRIEF_POINTS.new_this_year; reasons.push(`New this year (not in ${change && change.comparable ? change.change.prior_label : "last year's report"})`); }
     if (worse.has(f.title)) { points += BRIEF_POINTS.worse; reasons.push("Worse than last year"); }
-    return [{ title: f.title, severity: f.severity, source: f.source, page: f.page, detail: f.detail, reasons, points }];
+    return [{ title: f.title, severity: f.severity, source: f.source, category: f.category, page: f.page, detail: f.detail, reasons, points }];
   });
   // Stable: equal points keep the order the readers gave (high before medium, then as found).
   const ordered = scored.map((x, i) => ({ x, i })).sort((a, b) => b.x.points - a.x.points || a.i - b.i).map(({ x }) => x);
@@ -83,5 +88,5 @@ export function buildReadingBrief(workspace: Workspace, statements: FinancialSta
   const headline = items.length === 0
     ? (latestNotes ? `Nothing at medium or high in what was read of ${notes_year ?? "the latest report"}${not_read.length ? `, and ${not_read.length} thing${not_read.length === 1 ? " was" : "s were"} not read` : ""}.` : "Nothing can be said yet: no annual report has been read.")
     : `${items.length === 1 ? "One finding" : `${items.length} findings`} to read first${pages ? `, ${pages} with a page to open` : ""}${not_read.length ? `; ${not_read.length} thing${not_read.length === 1 ? " was" : "s were"} not read` : ""}.`;
-  return { period_label: notes_year, items, more: Math.max(0, ordered.length - items.length), not_read, headline };
+  return { period_label: notes_year, items, more: Math.max(0, ordered.length - items.length), not_read, headline, concern_points: concernPoints(findings) };
 }

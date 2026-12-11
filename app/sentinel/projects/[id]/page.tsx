@@ -14,8 +14,13 @@ import { supabase } from "../../../lib/supabase";
 import { useDisplayUnit } from "../../lib/displayUnit";
 import { parseChecks } from "../../lib/autofill/annualChecks";
 import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
+import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import EvidenceViewer from "../../lib/shell/EvidenceViewer";
+import FindingDecision from "../../lib/shell/FindingDecision";
+import { decisionKey, type Decision } from "../../lib/findingDecisions";
+import { concernLine } from "../../lib/memoParts";
 import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
 import { VIZ } from "../../lib/viz/tokens";
 import { computeRatios, findPriorYear } from "../../lib/engine";
@@ -27,7 +32,7 @@ import { useShell } from "../../lib/shell/ShellData";
 import { HEALTH_STYLE, summarise } from "../../lib/shell/summary";
 import { makeDelta } from "../../lib/viz/delta";
 import { StatTile } from "../../lib/viz/StatTile";
-import { SERIF, T } from "../../lib/theme";
+import { SANS, SERIF, T } from "../../lib/theme";
 import { unitLabel } from "../../lib/units";
 import type { FinancialStatement } from "../../lib/types";
 
@@ -55,6 +60,10 @@ export default function ProjectOverviewPage() {
   const [statements, setStatements] = useState<FinancialStatement[]>([]);
   const [investigations, setInvestigations] = useState<{ workspace_id: string; status: string }[]>([]);
   const [covenants, setCovenants] = useState<CovenantRow[]>([]);
+  const [filingFile, setFilingFile] = useState<File | null>(null);
+  const [evidenceFor, setEvidenceFor] = useState<number | null>(null);
+  const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map());
+  const [decisionsSetUp, setDecisionsSetUp] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,6 +96,18 @@ export default function ProjectOverviewPage() {
           if (r.ok && !cancelled) setCovenants(((await r.json()) as { covenants?: CovenantRow[] }).covenants ?? []);
         }
       } catch { /* the brief simply has no covenants */ }
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token && workspace.owner_id === userId) {
+          const r = await fetch(`/api/sentinel/decisions?workspace_id=${id}`, { headers: { Authorization: `Bearer ${token}` } });
+          if (r.ok && !cancelled) {
+            const out = (await r.json()) as { decisions?: Decision[]; set_up?: boolean };
+            setDecisions(new Map((out.decisions ?? []).map((d) => [d.finding_key, d])));
+            setDecisionsSetUp(out.set_up !== false);
+          }
+        }
+      } catch { /* no decisions are shown */ }
       setLoaded(true);
     })();
     return () => {
@@ -280,6 +301,7 @@ export default function ProjectOverviewPage() {
             <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Read first{brief.period_label ? `, ${brief.period_label}` : ""}</h2>
             <div style={{ ...card, padding: "0.9rem 1.1rem", borderTop: `2px solid ${T.accent}` }}>
               <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.6, fontWeight: 600 }} data-testid="reading-brief-headline">{brief.headline}</p>
+              <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="concern-points">{concernLine(brief.concern_points)}</p>
               {brief.items.length > 0 && (
                 <ol style={{ listStyle: "none", margin: "0.4rem 0 0 0", padding: 0 }}>
                   {brief.items.map((i) => (
@@ -292,6 +314,34 @@ export default function ProjectOverviewPage() {
                         </div>
                         <div style={{ fontSize: "0.78rem", color: T.inkSoft, marginTop: 3 }}>Why here: {i.reasons.join("; ")}.</div>
                         <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 3 }}>{i.detail}</div>
+                        {i.page != null && (
+                          <div style={{ marginTop: "0.45rem" }}>
+                            <button type="button" data-testid="evidence-open" aria-expanded={evidenceFor === i.rank} onClick={() => setEvidenceFor(evidenceFor === i.rank ? null : i.rank)} style={{ fontFamily: SANS, fontSize: "0.74rem", padding: "0.2rem 0.6rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.background, color: T.accent, cursor: "pointer" }}>
+                              {evidenceFor === i.rank ? "Hide the page" : `Show PDF page ${i.page}`}
+                            </button>
+                            {evidenceFor === i.rank && (
+                              <div>
+                                {!filingFile && (
+                                  <label style={{ display: "block", fontSize: "0.78rem", color: T.inkSoft, margin: "0.4rem 0 0 0" }}>
+                                    Open the annual report PDF from your computer. It is read in this tab only; Sentinel does not upload or keep it.{" "}
+                                    <input type="file" accept="application/pdf,.pdf" data-testid="evidence-file" aria-label="Annual report PDF" onChange={(e) => setFilingFile(e.target.files?.[0] ?? null)} />
+                                  </label>
+                                )}
+                                {filingFile && <p style={{ fontSize: "0.74rem", color: T.inkSoft, margin: "0.3rem 0 0 0" }}>{filingFile.name} <button type="button" onClick={() => setFilingFile(null)} style={{ fontFamily: SANS, fontSize: "0.72rem", border: "none", background: "none", color: T.accent, cursor: "pointer", textDecoration: "underline" }}>use another file</button></p>}
+                                <EvidenceViewer file={filingFile} page={i.page} title={i.title} detail={i.detail} />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {workspace.owner_id === userId && (
+                          <FindingDecision
+                            workspaceId={workspace.id}
+                            item={i}
+                            current={decisions.get(decisionKey(i))}
+                            setUp={decisionsSetUp}
+                            onChange={(d, key) => setDecisions((m) => { const n = new Map(m); if (d) n.set(key, d); else n.delete(key); return n; })}
+                          />
+                        )}
                       </div>
                     </li>
                   ))}
@@ -376,6 +426,11 @@ export default function ProjectOverviewPage() {
                   Not read from this report (its layout was not recognised, which is not the same as nothing to report): {notRead.map((k) => NOTE_LABEL[k].toLowerCase()).join(", ")}.
                 </p>
               )}
+              <p style={{ margin: "0.6rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="notes-accuracy">
+                {nothingMeasured()
+                  ? "How accurate are these readings? Not yet measured by anyone outside the project. The checks so far are the author's own; an outside review is set up and has not been done."
+                  : NOTE_KINDS.map((k) => `${NOTE_LABEL[k]}: ${precisionLine(k)}`).join(" ")}
+              </p>
             </div>
           </section>
         );

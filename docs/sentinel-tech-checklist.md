@@ -17,6 +17,9 @@ you saw (text or screenshot) and stop there until it is sorted.
 - [ ] B4. Reload /sentinel/projects: the tyre reference companies are gone. Any companies you made yourself are still there.
 
 ## C. Lock down access (do this before real data goes in)
+- [ ] C0. Compare the live database with the repository. Paste `supabase/compare-live-schema.sql` into the SQL editor and run it. It changes nothing.
+  No rows in the first result means the columns match. `MISSING IN LIVE` rows: run the migrations. `TYPE DIFFERS` rows: stop and tell Claude which side is right.
+  (`npm run schema:check` rebuilds the file; a test keeps it in step with the migrations.)
 - [ ] C1. Read the header of `supabase/migrations/20261027000000_sentinel_rls.sql`. Check that
   `sentinel_investigations`, `sentinel_recommendations` and `sentinel_review_cycles` each have a `workspace_id` column.
   (`npm run test:migrations` already proves the policies on a database built from the repository; this step checks the live one.)

@@ -56,3 +56,14 @@ test("no token: 401; a company with no annual statement: 404; a bad id: 404", as
   assert.equal((await call("tok-a", { workspace_id: bare })).status, 404);
   assert.equal((await call("tok-a", { workspace_id: "nope" })).status, 404);
 });
+
+test("a lender policy in the request puts Policy breaches in the memo; a malformed one is refused with reasons, not ignored", async () => {
+  const policy = { name: "Bank X", rules: [{ id: "cr", label: "Current ratio at least 1.33", type: "ratio", metric: "current_ratio", limit: 1.33 }] };
+  const ok = await call("tok-a", { workspace_id: mine, policy });
+  assert.equal(ok.status, 200);
+  const xml = await xmlOf(ok);
+  assert.ok(xml.includes("Policy breaches: Bank X") && xml.includes("How this memo was made"));
+  const bad = await call("tok-a", { workspace_id: mine, policy: { rules: [{ type: "ratio", metric: "roe", limit: 1 }] } });
+  assert.equal(bad.status, 400);
+  assert.match(JSON.stringify(await bad.json()), /lender policy was not used/);
+});

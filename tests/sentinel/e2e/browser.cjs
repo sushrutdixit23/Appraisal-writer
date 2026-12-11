@@ -1405,6 +1405,42 @@ async function ready(page, url, waitFor) {
     assert.equal(clearColor, "rgb(31, 92, 153)");
   }, a);
 
+  await check("Decisions: a dismissal needs a reason, is shown on the finding after a reload, and can be cleared; nothing about the finding's points changes", async () => {
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    const first = a.locator('[data-testid="brief-item"]').first();
+    const pointsBefore = await a.locator('[data-testid="concern-points"]').textContent();
+    await first.locator('[data-testid="decision-dismiss"]').click();
+    assert.equal(await first.locator('[data-testid="decision-confirm"]').isDisabled(), true); // no reason yet
+    await first.locator('[data-testid="decision-reason"]').fill("Management explained it on the results call");
+    await first.locator('[data-testid="decision-confirm"]').click();
+    await first.locator('[data-testid="decision-line"]').waitFor();
+    assert.match(await first.locator('[data-testid="decision-line"]').textContent(), /Dismissed by the analyst on \d{4}-\d{2}-\d{2}: Management explained it on the results call/);
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    assert.match(await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-line"]').textContent(), /Management explained it/);
+    assert.equal(await a.locator('[data-testid="concern-points"]').textContent(), pointsBefore);
+    await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-clear"]').click();
+    await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-line"]').waitFor({ state: "detached" });
+  }, a);
+
+  await check("Evidence view: a PDF opened from disk shows the finding's page with its figures highlighted, and the wrong file is called out", async () => {
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    const pages = Array.from({ length: 184 }, (_, i) => (i === 183 ? ["Trade receivables ageing", "Over one year   4,970 crore", "Gross   58,267 crore"] : [`Page ${i + 1}`]));
+    const pdf = await makePdf(pages);
+    const item = a.locator('[data-testid="brief-item"]', { hasText: "outstanding over a year" });
+    await item.locator('[data-testid="evidence-open"]').click();
+    await item.locator('[data-testid="evidence-file"]').setInputFiles({ name: "annual-report.pdf", mimeType: "application/pdf", buffer: pdf });
+    await item.locator('[data-testid="evidence-note"]').waitFor({ timeout: 60000 });
+    assert.match(await item.locator('[data-testid="evidence-note"]').textContent(), /PDF page 184 of 184\. 2 places on the page hold a figure the finding quotes/);
+    // The canvas has yellow highlight pixels (the page itself is black on white).
+    const yellow = await item.locator('[data-testid="evidence-canvas"]').evaluate((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 180 && d[i + 2] < 120) n++; return n; });
+    assert.ok(yellow > 200, `expected highlighted pixels, got ${yellow}`);
+    // A file with fewer pages than the finding's page is refused with a reason, not drawn.
+    await item.getByText("use another file").click();
+    await item.locator('[data-testid="evidence-file"]').setInputFiles({ name: "short.pdf", mimeType: "application/pdf", buffer: await makePdf([["only"], ["two pages"]]) });
+    await item.locator('[data-testid="evidence-error"]').waitFor({ timeout: 30000 });
+    assert.match(await item.locator('[data-testid="evidence-error"]').textContent(), /has 2 pages, so page 184 is not in it/);
+  }, a);
+
   await check("Operating metrics: the owner records one, it is listed with its source, and a reference company shows none", async () => {
     await ready(a, "/sentinel/projects/" + IDS.alpha, '[data-testid="operating-metrics"]');
     await a.getByLabel("Period", { exact: true }).fill("Q3 FY26");

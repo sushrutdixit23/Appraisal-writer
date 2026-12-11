@@ -21,7 +21,8 @@
     "test:a11y": "node tests/sentinel/e2e/a11y.cjs",
     "test:migrations": "node scripts/test-migrations.mjs",
     "migrations:bundle": "node scripts/bundle-migrations.mjs",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "schema:check": "node scripts/make-schema-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",
@@ -39,6 +40,7 @@
     "mammoth": "^1.12.0",
     "next": "^15.5.29",
     "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "4.10.38",
     "pptxgenjs": "^4.0.1",
     "razorpay": "^2.9.6",
     "react": "19.2.4",
@@ -56,12 +58,14 @@
     "axe-core": "^4.10.2",
     "eslint": "^9",
     "eslint-config-next": "^15.5.29",
+    "playwright": "1.66.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "playwright": "1.66.0"
+    "typescript": "^5"
   },
   "overrides": {
     "postcss": "8.5.34",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "image-size": "2.0.3",
+    "unzipper": "0.12.5"
   }
 }

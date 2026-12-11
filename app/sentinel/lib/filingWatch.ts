@@ -5,12 +5,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchFilings } from "./filings";
 
 export type WatchTarget = { id: string; bse_code: string | null };
-export type WatchResult = { checked: number; stored: number; failed: string[]; not_set_up?: boolean };
+export type NewFiling = { workspace_id: string; kind: string; headline: string; filed_at: string | null; url: string | null };
+export type WatchResult = { checked: number; stored: number; failed: string[]; not_set_up?: boolean; /** What was stored on this run, for the alert email. */ fresh?: NewFiling[] };
 
 const notSetUp = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message ?? ""));
 
 export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[], deps: { now?: Date; fetchFn?: typeof fetch } = {}): Promise<WatchResult> {
-  const result: WatchResult = { checked: 0, stored: 0, failed: [] };
+  const result: WatchResult = { checked: 0, stored: 0, failed: [], fresh: [] };
   for (const t of targets) {
     if (!t.bse_code) continue;
     result.checked++;
@@ -30,6 +31,7 @@ export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[]
     // A second run racing the first hits the unique key: the rows are already there, which is the goal.
     if (error && error.code !== "23505") { result.failed.push(`${t.id}: ${error.message}`); continue; }
     result.stored += fresh.length;
+    for (const f of fresh) result.fresh!.push({ workspace_id: t.id, kind: f.kind, headline: f.headline, filed_at: f.filed_at ?? null, url: f.url ?? null });
   }
   return result;
 }
