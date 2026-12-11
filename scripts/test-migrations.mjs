@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { buildBundle } from "./bundle-migrations.mjs";
+import { buildSchemaCheck, OUT as SCHEMA_CHECK_FILE } from "./make-schema-check.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "supabase", "migrations") + path.sep;
 
@@ -326,6 +327,31 @@ assert.equal((await db.query(`select relrowsecurity from pg_class where relname 
 console.log("ok  shared rate limit migration");
 }
 
+async function schemaCheckFile() {
+// supabase/compare-live-schema.sql is generated from the migrations; it must be current, find nothing on a database built from them, and find
+// what is wrong on one that is not.
+assert.equal(fs.readFileSync(SCHEMA_CHECK_FILE, "utf8"), await buildSchemaCheck(), "supabase/compare-live-schema.sql is out of date: run npm run schema:check");
+const sql = fs.readFileSync(SCHEMA_CHECK_FILE, "utf8");
+const stub = `create schema auth; create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$; create role authenticated; grant usage on schema auth to authenticated;`;
+const run = async (db) => { const out = await db.exec(sql); return out.map((r) => r.rows); };
+const good = new PGlite();
+await good.exec(stub); await good.exec(buildBundle());
+await good.exec(`alter table sentinel_workspaces disable row level security`);
+const [cols0, rls0] = await run(good);
+assert.deepEqual(cols0, [], "a database built from the migrations has no column differences");
+assert.deepEqual(rls0.map((r) => r.table_name), ["sentinel_workspaces"], "a table with row-level security switched off is reported");
+const bad = new PGlite();
+await bad.exec(stub); await bad.exec(buildBundle());
+await bad.exec(`alter table sentinel_statements drop column total_equity; alter table sentinel_statements alter column revenue_from_operations type text using revenue_from_operations::text; alter table sentinel_workspaces add column shoe_size int; drop table sentinel_rate_hits;`);
+const [cols1] = await run(bad);
+const found = Object.fromEntries(cols1.map((r) => [`${r.table_name}.${r.column_name}`, r.problem]));
+assert.equal(found["sentinel_statements.total_equity"], "MISSING IN LIVE");
+assert.equal(found["sentinel_statements.revenue_from_operations"], "TYPE DIFFERS");
+assert.equal(found["sentinel_workspaces.shoe_size"], "EXTRA IN LIVE");
+assert.equal(found["sentinel_rate_hits.bucket"], "MISSING IN LIVE", "a whole missing table is reported column by column");
+console.log("ok  live-schema comparison file is current and finds missing, differing and extra columns");
+}
+
 async function bundleMigration() {
 // The one-paste bundle (npm run migrations:bundle) must build a database from nothing, run twice without error, and also run on a database that
 // already has the five base tables (the live one). Then, on the fresh database, two accounts must not be able to see or change each other's rows.
@@ -425,3 +451,4 @@ await annualNotesMigration();
 await holdingsMigration();
 await rateLimitMigration();
 await bundleMigration();
+await schemaCheckFile();

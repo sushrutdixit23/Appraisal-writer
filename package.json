@@ -21,7 +21,8 @@
     "test:a11y": "node tests/sentinel/e2e/a11y.cjs",
     "test:migrations": "node scripts/test-migrations.mjs",
     "migrations:bundle": "node scripts/bundle-migrations.mjs",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "schema:check": "node scripts/make-schema-check.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.1",

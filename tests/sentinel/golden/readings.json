@@ -1,0 +1,1328 @@
+{
+ "tcs": {
+  "pages_used": [
+   163,
+   183,
+   184,
+   226,
+   244,
+   245,
+   246,
+   247,
+   248,
+   249,
+   305,
+   310,
+   315,
+   316
+  ],
+  "read": {
+   "ageing": 4,
+   "ratios": 10,
+   "caro": 20,
+   "contingent": 2,
+   "maturity": 0,
+   "related_parties": 30
+  },
+  "findings": [
+   {
+    "note": "ageing",
+    "id": "ageing_over_1y",
+    "severity": "medium",
+    "page": 184,
+    "title": "8.5% of trade receivables has been outstanding over a year past its due date",
+    "detail": "4,970 crore of 58,267 crore gross is over a year overdue, 0.5% over three years; the allowance for credit loss is 637 crore, 1.1% of gross. Thresholds of 5% and 15% are starting assumptions."
+   },
+   {
+    "note": "ageing",
+    "id": "ageing_long_dated",
+    "severity": "info",
+    "page": 183,
+    "title": "A second receivables table holds 747 crore, 100.0% of it over a year overdue",
+    "detail": "The allowance against it is 648 crore, 86.7% of the table."
+   },
+   {
+    "note": "contingent",
+    "id": "contingent",
+    "severity": "info",
+    "page": 305,
+    "title": "Contingent liability - tax demands: 506 crore (1,012 crore the year before, -50%)",
+    "detail": "Not on the balance sheet. As printed: \"Contingent liability in respect of tax demands received from direct tax authorities in India and other jurisdictions is H506 crore and H1,012 crore as at March 31, 2026 and 2025, respectively.\""
+   },
+   {
+    "note": "contingent",
+    "id": "contingent",
+    "severity": "info",
+    "page": 305,
+    "title": "Contingent liability - tax contingencies: 318 crore (318 crore the year before, +0%)",
+    "detail": "Not on the balance sheet. As printed: \"In respect of tax contingencies of H318 crore and H318 crore as at March 31, 2026 and 2025, respectively, not included above, the Company is entitled to an indemnification from the seller of TCS e-Serve Limited.\""
+   },
+   {
+    "note": "related_parties",
+    "id": "rpt_exposure",
+    "severity": "info",
+    "page": 310,
+    "title": "Loans, deposits and guarantees to related parties in the year: 1,771 crore",
+    "detail": "Loans and advances given: 34 crore; Guarantees given: 226 crore; Inter-corporate deposits placed: 1,511 crore. These are the year's transactions; the balances outstanding are in the table that follows. Thresholds of 5% and 15% of net worth are starting assumptions."
+   },
+   {
+    "note": "related_parties",
+    "id": "rpt_revenue",
+    "severity": "info",
+    "page": 310,
+    "title": "Revenue from related parties: 37,508 crore",
+    "detail": "Revenue from operations 78 31,189 1,354 4,887 - 37,508. Columns are the types of related party as printed on the page. Thresholds of 25% and 50% are starting assumptions."
+   }
+  ],
+  "ratios": [
+   {
+    "id": "current_ratio",
+    "current": 2,
+    "previous": 2.1,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "debt_equity",
+    "current": 0.1,
+    "previous": 0.1,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "dscr",
+    "current": 19.8,
+    "previous": 23.5,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "roe",
+    "current": 61.3,
+    "previous": 65.1,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 4.1,
+    "previous": 4.4,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "payables_turnover",
+    "current": 2.6,
+    "previous": 3.1,
+    "page": 315,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_capital_turnover",
+    "current": 4,
+    "previous": 4.1,
+    "page": 316,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_margin",
+    "current": 22.2,
+    "previous": 22.4,
+    "page": 316,
+    "basis": "standalone"
+   },
+   {
+    "id": "roce",
+    "current": 67.8,
+    "previous": 76,
+    "page": 316,
+    "basis": "standalone"
+   },
+   {
+    "id": "roi",
+    "current": 8.7,
+    "previous": 8.5,
+    "page": 316,
+    "basis": "standalone"
+   }
+  ],
+  "caro_clauses": [
+   {
+    "id": "i",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.b",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.c",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.d",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.f",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "vii",
+    "status": "clear",
+    "page": 246,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.c",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.d",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.e",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.f",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "xi",
+    "status": "clear",
+    "page": 248,
+    "scope": "standalone"
+   },
+   {
+    "id": "xiii",
+    "status": "clear",
+    "page": 248,
+    "scope": "standalone"
+   },
+   {
+    "id": "xvii",
+    "status": "clear",
+    "page": 249,
+    "scope": "standalone"
+   },
+   {
+    "id": "xviii",
+    "status": "clear",
+    "page": 249,
+    "scope": "standalone"
+   },
+   {
+    "id": "xix",
+    "status": "clear",
+    "page": 249,
+    "scope": "standalone"
+   },
+   {
+    "id": "xx",
+    "status": "clear",
+    "page": 249,
+    "scope": "standalone"
+   },
+   {
+    "id": "viii",
+    "status": "clear",
+    "page": 247,
+    "scope": "standalone"
+   },
+   {
+    "id": "ii",
+    "status": "clear",
+    "page": 244,
+    "scope": "standalone"
+   },
+   {
+    "id": "xxi",
+    "status": "clear",
+    "page": 163,
+    "scope": "consolidated"
+   }
+  ]
+ },
+ "infosys": {
+  "pages_used": [
+   203,
+   204,
+   205,
+   206,
+   231,
+   262,
+   274,
+   303,
+   319
+  ],
+  "read": {
+   "ageing": 1,
+   "ratios": 9,
+   "caro": 18,
+   "contingent": 1,
+   "maturity": 4,
+   "related_parties": 0
+  },
+  "findings": [],
+  "ratios": [
+   {
+    "id": "current_ratio",
+    "current": 2,
+    "previous": 2.4,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "dscr",
+    "current": 35.8,
+    "previous": 33.9,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "roe",
+    "current": 34.7,
+    "previous": 30.3,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 5.2,
+    "previous": 5.3,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "payables_turnover",
+    "current": 12.5,
+    "previous": 13.5,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "net_capital_turnover",
+    "current": 3.6,
+    "previous": 3,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "net_margin",
+    "current": 19.6,
+    "previous": 18.7,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "roce",
+    "current": 45.6,
+    "previous": 38.9,
+    "page": 274,
+    "basis": "consolidated"
+   },
+   {
+    "id": "roi",
+    "current": 15.1,
+    "previous": 9.7,
+    "page": 274,
+    "basis": "consolidated"
+   }
+  ],
+  "caro_clauses": [
+   {
+    "id": "i",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.b",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.c",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.d",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.e",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.f",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   },
+   {
+    "id": "vii",
+    "status": "clear",
+    "page": 204,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.c",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.e",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xi",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xiii",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xvii",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xviii",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xix",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "xx",
+    "status": "clear",
+    "page": 206,
+    "scope": "unknown"
+   },
+   {
+    "id": "viii",
+    "status": "clear",
+    "page": 205,
+    "scope": "unknown"
+   },
+   {
+    "id": "ii",
+    "status": "clear",
+    "page": 203,
+    "scope": "unknown"
+   }
+  ]
+ },
+ "tml": {
+  "pages_used": [
+   435,
+   436,
+   437,
+   438,
+   489,
+   513,
+   526,
+   528,
+   538,
+   539,
+   551,
+   635
+  ],
+  "read": {
+   "ageing": 2,
+   "ratios": 10,
+   "caro": 19,
+   "contingent": 5,
+   "maturity": 10,
+   "related_parties": 34
+  },
+  "findings": [
+   {
+    "note": "ageing",
+    "id": "ageing_over_1y",
+    "severity": "high",
+    "page": 513,
+    "title": "100.0% of trade receivables has been outstanding over a year past its due date",
+    "detail": "2,367 million of 2,367 million gross is over a year overdue, 100.0% over three years; the allowance for credit loss is 2,367 million, 100.0% of gross. Thresholds of 5% and 15% are starting assumptions."
+   },
+   {
+    "note": "caro",
+    "id": "caro_xi",
+    "severity": "high",
+    "page": 437,
+    "title": "The auditor's CARO answer on fraud is not the clean one (standalone)",
+    "detail": "Clause (xi): \"(b) A report under sub-section (12) of section 143 of the Companies Act has been filed by us in Form ADT-4 as prescribed under rule 13 of Companies (Audit and Auditors) Rules, 2014 with the Central Government. However, this has not been considered for our reporting in clause (a) above on the basis of materiality.\""
+   },
+   {
+    "note": "caro",
+    "id": "caro_xxi",
+    "severity": "high",
+    "page": 551,
+    "title": "The auditor's CARO answer on group companies' caro answers is not the clean one (consolidated)",
+    "detail": "Clause (xxi): \"Tech Mahindra Limited (Holding Company): Clause (i)(c) and Clause (xi)(b)\""
+   },
+   {
+    "note": "ageing",
+    "id": "ageing_impaired",
+    "severity": "medium",
+    "page": 513,
+    "title": "100.0% of trade receivables is marked credit impaired",
+    "detail": "2,367 million of 2,367 million gross is classed credit impaired; the allowance is 2,367 million."
+   },
+   {
+    "note": "caro",
+    "id": "caro_i",
+    "severity": "medium",
+    "page": 435,
+    "title": "The auditor's CARO answer on title deeds of immovable property is not the clean one (standalone)",
+    "detail": "Clause (i): \"(c) According to the information and explanations given to us and on the basis of our examination of the records of the Company, the title deeds of immovable properties disclosed in the standalone financial statements are held in the name of the Company, except for properties (including three leasehold properties), included in Appendix 1, which are not held in the name of the Company. (d) According to the information and explanations given to us and on the basis of our examination of the records of the Company, the Company has not revalued its Property, Plant and Equipment (including ...\""
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_debt_equity",
+    "severity": "info",
+    "page": 538,
+    "title": "Debt-equity ratio moved up 58% (4.38 to 6.93)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_roi",
+    "severity": "info",
+    "page": 539,
+    "title": "Return on investment moved down 29% (8.27 to 5.84)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "contingent",
+    "id": "contingent",
+    "severity": "info",
+    "page": 489,
+    "title": "Contingent liability - total: 31,898 million (31,500 million the year before, +1%)",
+    "detail": "Not on the balance sheet. As printed: \"Sum of the 4 rows above\""
+   },
+   {
+    "note": "maturity",
+    "id": "maturity_borrowings",
+    "severity": "info",
+    "page": 635,
+    "title": "100% of borrowings fall due within a year (1% of the liabilities in the table)",
+    "detail": "696 million of 696 million (Borrowings) is contractually due in under a year. Whether the company can meet it depends on cash and unused facilities, which this table does not show: check them against the liquidity discussion. Thresholds of 50% and 90% due within a year, and borrowings of at least 5% of the listed liabilities, are starting assumptions. As printed: \"Borrowings 696 - - 696\""
+   },
+   {
+    "note": "related_parties",
+    "id": "rpt_revenue",
+    "severity": "info",
+    "page": 526,
+    "title": "Revenue from related parties: 44,878 million",
+    "detail": "Revenue from operations 3,664 40,778 436 - - 44,878. Columns are the types of related party as printed on the page. Thresholds of 25% and 50% are starting assumptions."
+   }
+  ],
+  "ratios": [
+   {
+    "id": "current_ratio",
+    "current": 1.59,
+    "previous": 1.67,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "debt_equity",
+    "current": 6.93,
+    "previous": 4.38,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "dscr",
+    "current": 11.52,
+    "previous": 9.99,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "roe",
+    "current": 17.48,
+    "previous": 15.4,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 4.54,
+    "previous": 4.59,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "payables_turnover",
+    "current": 4.12,
+    "previous": 4.64,
+    "page": 538,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_capital_turnover",
+    "current": 6.57,
+    "previous": 6.36,
+    "page": 539,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_margin",
+    "current": 7.89,
+    "previous": 7.86,
+    "page": 539,
+    "basis": "standalone"
+   },
+   {
+    "id": "roce",
+    "current": 23.36,
+    "previous": 20.24,
+    "page": 539,
+    "basis": "standalone"
+   },
+   {
+    "id": "roi",
+    "current": 5.84,
+    "previous": 8.27,
+    "page": 539,
+    "basis": "standalone"
+   }
+  ],
+  "caro_clauses": [
+   {
+    "id": "i",
+    "status": "adverse",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.b",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.c",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.d",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.e",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.f",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "vii",
+    "status": "clear",
+    "page": 436,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix",
+    "status": "clear",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.c",
+    "status": "clear",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.e",
+    "status": "clear",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.f",
+    "status": "clear",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "xi",
+    "status": "adverse",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "xiii",
+    "status": "clear",
+    "page": 438,
+    "scope": "standalone"
+   },
+   {
+    "id": "xvii",
+    "status": "clear",
+    "page": 438,
+    "scope": "standalone"
+   },
+   {
+    "id": "xviii",
+    "status": "clear",
+    "page": 438,
+    "scope": "standalone"
+   },
+   {
+    "id": "xix",
+    "status": "clear",
+    "page": 438,
+    "scope": "standalone"
+   },
+   {
+    "id": "viii",
+    "status": "clear",
+    "page": 437,
+    "scope": "standalone"
+   },
+   {
+    "id": "ii",
+    "status": "clear",
+    "page": 435,
+    "scope": "standalone"
+   },
+   {
+    "id": "xxi",
+    "status": "adverse",
+    "page": 551,
+    "scope": "consolidated"
+   }
+  ]
+ },
+ "wipro": {
+  "pages_used": [
+   45,
+   170,
+   171,
+   172,
+   173,
+   174,
+   175,
+   210,
+   231,
+   270,
+   332,
+   354
+  ],
+  "read": {
+   "ageing": 2,
+   "ratios": 14,
+   "caro": 15,
+   "contingent": 3,
+   "maturity": 42,
+   "related_parties": 0
+  },
+  "findings": [
+   {
+    "note": "maturity",
+    "id": "maturity_borrowings",
+    "severity": "high",
+    "page": 231,
+    "title": "100% of borrowings fall due within a year (33% of the liabilities in the table)",
+    "detail": "61,988 million of 61,988 million (Borrowings(1)) is contractually due in under a year. Whether the company can meet it depends on cash and unused facilities, which this table does not show: check them against the liquidity discussion. Thresholds of 50% and 90% due within a year, and borrowings of at least 5% of the listed liabilities, are starting assumptions. As printed: \"Borrowings(1) I 61,988 I - I - I - I 61,988 I (488) I 61,500\""
+   },
+   {
+    "note": "maturity",
+    "id": "maturity_borrowings",
+    "severity": "high",
+    "page": 332,
+    "title": "99% of borrowings fall due within a year (51% of the liabilities in the table)",
+    "detail": "167,648 million of 169,724 million (Borrowings(1)) is contractually due in under a year. Whether the company can meet it depends on cash and unused facilities, which this table does not show: check them against the liquidity discussion. Thresholds of 50% and 90% due within a year, and borrowings of at least 5% of the listed liabilities, are starting assumptions. As printed: \"Borrowings(1) I 167,648 I 2,076 I - I - K 169,724 I (1,850) K 167,874\""
+   },
+   {
+    "note": "ageing",
+    "id": "ageing_impaired",
+    "severity": "medium",
+    "page": 210,
+    "title": "3.1% of trade receivables is marked credit impaired",
+    "detail": "3,161 million of 102,886 million gross is classed credit impaired; the allowance is 6,270 million."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_inventory_turnover",
+    "severity": "info",
+    "page": 270,
+    "title": "Inventory turnover moved up 230% (2.14 to 7.06)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "contingent",
+    "id": "contingent",
+    "severity": "info",
+    "page": 270,
+    "title": "Contingent liability - total: 84,832 million (77,772 million the year before, +9%)",
+    "detail": "Not on the balance sheet. As printed: \"Sum of the 2 rows above\""
+   }
+  ],
+  "ratios": [
+   {
+    "id": "roe",
+    "current": 15.4,
+    "previous": 16.7,
+    "page": 45,
+    "basis": "consolidated"
+   },
+   {
+    "id": "current_ratio",
+    "current": 2.05,
+    "previous": 2.72,
+    "page": 45,
+    "basis": "consolidated"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 6.81,
+    "previous": 7.55,
+    "page": 45,
+    "basis": "consolidated"
+   },
+   {
+    "id": "current_ratio",
+    "current": 2.42,
+    "previous": 2.72,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "debt_equity",
+    "current": 0.13,
+    "previous": 0.12,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "dscr",
+    "current": 0.66,
+    "previous": 0.75,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "roe",
+    "current": 19.08,
+    "previous": 17.93,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "inventory_turnover",
+    "current": 7.06,
+    "previous": 2.14,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 8.04,
+    "previous": 8.26,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "payables_turnover",
+    "current": 2.84,
+    "previous": 2.69,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_capital_turnover",
+    "current": 1.9,
+    "previous": 1.9,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_margin",
+    "current": 17,
+    "previous": 15.91,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "roce",
+    "current": 23.91,
+    "previous": 22.13,
+    "page": 270,
+    "basis": "standalone"
+   },
+   {
+    "id": "roi",
+    "current": 7.33,
+    "previous": 8.02,
+    "page": 270,
+    "basis": "standalone"
+   }
+  ],
+  "caro_clauses": [
+   {
+    "id": "i",
+    "status": "clear",
+    "page": 170,
+    "scope": "standalone"
+   },
+   {
+    "id": "iii.b",
+    "status": "clear",
+    "page": 171,
+    "scope": "standalone"
+   },
+   {
+    "id": "vii",
+    "status": "clear",
+    "page": 171,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.c",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.e",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "ix.f",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "xi",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "xiii",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "xvii",
+    "status": "clear",
+    "page": 175,
+    "scope": "standalone"
+   },
+   {
+    "id": "xviii",
+    "status": "clear",
+    "page": 175,
+    "scope": "standalone"
+   },
+   {
+    "id": "xix",
+    "status": "clear",
+    "page": 175,
+    "scope": "standalone"
+   },
+   {
+    "id": "xx",
+    "status": "clear",
+    "page": 175,
+    "scope": "standalone"
+   },
+   {
+    "id": "viii",
+    "status": "clear",
+    "page": 174,
+    "scope": "standalone"
+   },
+   {
+    "id": "ii",
+    "status": "clear",
+    "page": 171,
+    "scope": "standalone"
+   }
+  ]
+ },
+ "hcl": {
+  "pages_used": [
+   123,
+   128,
+   292,
+   293,
+   294,
+   295,
+   296,
+   325,
+   346,
+   371,
+   442
+  ],
+  "read": {
+   "ageing": 2,
+   "ratios": 16,
+   "caro": 21,
+   "contingent": 1,
+   "maturity": 0,
+   "related_parties": 0
+  },
+  "findings": [
+   {
+    "note": "ratios",
+    "id": "ratio_interest_cover",
+    "severity": "info",
+    "page": 123,
+    "title": "Interest coverage ratio moved down 30% (38.8 to 27.2)",
+    "detail": "The company's own disclosure. A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_net_margin",
+    "severity": "info",
+    "page": 128,
+    "title": "Net profit margin moved down 42% (24 to 13.9)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_current_ratio",
+    "severity": "info",
+    "page": 128,
+    "title": "Current ratio moved down 29% (2.1 to 1.5)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_inventory_turnover",
+    "severity": "info",
+    "page": 128,
+    "title": "Inventory turnover moved up 38% (7.7 to 10.6)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   },
+   {
+    "note": "ratios",
+    "id": "ratio_interest_cover",
+    "severity": "info",
+    "page": 128,
+    "title": "Interest coverage ratio moved down 61% (110.8 to 42.9)",
+    "detail": "The company's own disclosure (standalone). A move of 25% or more has to be explained in the report; read the reasons next to the table."
+   }
+  ],
+  "ratios": [
+   {
+    "id": "operating_margin",
+    "current": 17.2,
+    "previous": 18.3,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "net_margin",
+    "current": 12.8,
+    "previous": 14.9,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "roe",
+    "current": 23,
+    "previous": 25.2,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "current_ratio",
+    "current": 2.2,
+    "previous": 2.2,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 4.4,
+    "previous": 4.4,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "inventory_turnover",
+    "current": 14,
+    "previous": 12.8,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "interest_cover",
+    "current": 27.2,
+    "previous": 38.8,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "debt_equity",
+    "current": 0.1,
+    "previous": 0.1,
+    "page": 123,
+    "basis": null
+   },
+   {
+    "id": "operating_margin",
+    "current": 26.8,
+    "previous": 30.1,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "net_margin",
+    "current": 13.9,
+    "previous": 24,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "roe",
+    "current": 25.1,
+    "previous": 33,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "current_ratio",
+    "current": 1.5,
+    "previous": 2.1,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "receivables_turnover",
+    "current": 3.9,
+    "previous": 3.7,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "inventory_turnover",
+    "current": 10.6,
+    "previous": 7.7,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "interest_cover",
+    "current": 42.9,
+    "previous": 110.8,
+    "page": 128,
+    "basis": "standalone"
+   },
+   {
+    "id": "debt_equity",
+    "current": 0,
+    "previous": 0,
+    "page": 128,
+    "basis": "standalone"
+   }
+  ],
+  "caro_clauses": [
+   {
+    "id": "i",
+    "status": "clear",
+    "page": 292,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.b",
+    "status": "clear",
+    "page": 293,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.c",
+    "status": "clear",
+    "page": 293,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.d",
+    "status": "clear",
+    "page": 293,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.e",
+    "status": "clear",
+    "page": 293,
+    "scope": "unknown"
+   },
+   {
+    "id": "iii.f",
+    "status": "clear",
+    "page": 293,
+    "scope": "unknown"
+   },
+   {
+    "id": "vii",
+    "status": "clear",
+    "page": 294,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.c",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.d",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.e",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "ix.f",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "xi",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "xiii",
+    "status": "clear",
+    "page": 296,
+    "scope": "unknown"
+   },
+   {
+    "id": "xvii",
+    "status": "clear",
+    "page": 296,
+    "scope": "unknown"
+   },
+   {
+    "id": "xviii",
+    "status": "clear",
+    "page": 296,
+    "scope": "unknown"
+   },
+   {
+    "id": "xix",
+    "status": "clear",
+    "page": 296,
+    "scope": "unknown"
+   },
+   {
+    "id": "xx",
+    "status": "clear",
+    "page": 296,
+    "scope": "unknown"
+   },
+   {
+    "id": "viii",
+    "status": "clear",
+    "page": 295,
+    "scope": "unknown"
+   },
+   {
+    "id": "ii",
+    "status": "clear",
+    "page": 292,
+    "scope": "unknown"
+   },
+   {
+    "id": "xxi",
+    "status": "clear",
+    "page": 371,
+    "scope": "consolidated"
+   }
+  ]
+ }
+}
