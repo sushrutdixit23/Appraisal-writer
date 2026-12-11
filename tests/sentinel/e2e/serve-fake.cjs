@@ -140,6 +140,13 @@ b.anthropicReply = (body) => {
   return { text: JSON.stringify({ questions: ["Was there a one-off order?"], recommendations: [{ title: "Check order book", priority: "High", business_value: "Confirms durability", owner: "Finance Head", timeline: "0-2 weeks", difficulty: "Easy" }] }) };
 };
 
+// A real-company run: SENTINEL_FAKE_EXTRA=<file made by scripts/make-tech-seed.cjs> adds that company's rows; with SENTINEL_FAKE_REPLACE=1 they replace the fictional ones.
+if (process.env.SENTINEL_FAKE_EXTRA) {
+  const extra = JSON.parse(require("fs").readFileSync(process.env.SENTINEL_FAKE_EXTRA, "utf8"));
+  for (const [name, rows] of Object.entries(extra.tables)) b.tables[name] = process.env.SENTINEL_FAKE_REPLACE ? rows : [...(b.tables[name] ?? []), ...rows];
+  if (process.env.SENTINEL_FAKE_REPLACE) for (const name of ["sentinel_investigations", "sentinel_filings", "sentinel_holdings", "sentinel_recommendations", "sentinel_review_cycles"]) b.tables[name] = [];
+}
+
 b.start(port).then((url) => {
   console.log("FAKE_BACKEND_READY " + url);
 });

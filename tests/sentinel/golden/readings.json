@@ -491,14 +491,6 @@
   },
   "findings": [
    {
-    "note": "ageing",
-    "id": "ageing_over_1y",
-    "severity": "high",
-    "page": 513,
-    "title": "100.0% of trade receivables has been outstanding over a year past its due date",
-    "detail": "2,367 million of 2,367 million gross is over a year overdue, 100.0% over three years; the allowance for credit loss is 2,367 million, 100.0% of gross. Thresholds of 5% and 15% are starting assumptions."
-   },
-   {
     "note": "caro",
     "id": "caro_xi",
     "severity": "high",
@@ -516,11 +508,19 @@
    },
    {
     "note": "ageing",
+    "id": "ageing_over_1y",
+    "severity": "medium",
+    "page": 513,
+    "title": "12.2% of trade receivables has been outstanding over a year past its due date",
+    "detail": "9,363 million of 76,820 million gross is over a year overdue, 4.9% over three years; the allowance for credit loss is 10,344 million, 13.5% of gross. Thresholds of 5% and 15% are starting assumptions."
+   },
+   {
+    "note": "ageing",
     "id": "ageing_impaired",
     "severity": "medium",
     "page": 513,
-    "title": "100.0% of trade receivables is marked credit impaired",
-    "detail": "2,367 million of 2,367 million gross is classed credit impaired; the allowance is 2,367 million."
+    "title": "8.9% of trade receivables is marked credit impaired",
+    "detail": "6,820 million of 76,820 million gross is classed credit impaired; the allowance is 10,344 million."
    },
    {
     "note": "caro",
@@ -529,6 +529,14 @@
     "page": 435,
     "title": "The auditor's CARO answer on title deeds of immovable property is not the clean one (standalone)",
     "detail": "Clause (i): \"(c) According to the information and explanations given to us and on the basis of our examination of the records of the Company, the title deeds of immovable properties disclosed in the standalone financial statements are held in the name of the Company, except for properties (including three leasehold properties), included in Appendix 1, which are not held in the name of the Company. (d) According to the information and explanations given to us and on the basis of our examination of the records of the Company, the Company has not revalued its Property, Plant and Equipment (including ...\""
+   },
+   {
+    "note": "ageing",
+    "id": "ageing_long_dated",
+    "severity": "info",
+    "page": 513,
+    "title": "A second receivables table holds 2,367 million, 100.0% of it over a year overdue",
+    "detail": "The allowance against it is 2,367 million, 100.0% of the table."
    },
    {
     "note": "ratios",

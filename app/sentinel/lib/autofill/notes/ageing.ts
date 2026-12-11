@@ -83,7 +83,11 @@ function tablesOnPage(page: PdfPage): AgeingTable[] {
     // No year beside the heading: a later table on the page is the year before the one above it (the reports list the current year first); the first one
     // takes the latest year the page dates anything "as at", the best available hint.
     const before = out[out.length - 1];
-    if (years.length === 0 && before?.year_hint != null) years = [before.year_hint - 1];
+    // Some reports print two tables for the SAME year, headed "... - non-current:" and "... - current:" (the prior year is in brackets inside each). A heading
+    // that ends that way is the same year as the table above it, not the year before.
+    const sameYearPair = /(?:non[- ]?current|-\s*current)\s*:?\s*$/i.test(lines.slice(Math.max(0, i - 4), i).join("\n").trim().split("\n").filter((l) => /receivable/i.test(l)).pop() ?? "");
+    if (years.length === 0 && before?.year_hint != null && sameYearPair && before.page === page.num) years = [before.year_hint];
+    else if (years.length === 0 && before?.year_hint != null) years = [before.year_hint - 1];
     else if (years.length === 0) years = [...page.text.matchAll(/(?:as at|as on|march|31)\s*,?\s*(?:\d{1,2}\s*)?(?:march\s*)?,?\s*(20\d{2})/gi)].map((m) => Number(m[1]));
     const unit = UNIT.exec(above)?.[1]?.toLowerCase() ?? null;
     const raws: Raw[] = [];

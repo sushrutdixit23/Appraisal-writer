@@ -180,7 +180,7 @@ export function concernPoints(findings: Pick<PortfolioFinding, "severity">[]): n
  * against the stored readings, so it cannot drift). Notes findings only: those reports carry no auditor checks or covenants here. Five reports, all large listed
  * companies, are a reference point and not a distribution of borrowers.
  */
-export const CONCERN_REFERENCE = { reports: 5, min: 0, median: 1, max: 11 } as const;
+export const CONCERN_REFERENCE = { reports: 5, min: 0, median: 1, max: 9 } as const;
 
 export const CONCERN_LABEL = "Uncalibrated: it has not been tested against defaults or any outcome. It orders companies by how much there is to read; it does not estimate risk of default.";
 

@@ -23,6 +23,9 @@ test("a standalone entity that is a small part of the group, that lost money, an
   assert.equal(gap.status, "both");
   if (gap.status !== "both") return;
   assert.deepEqual(gap.items.map((i) => i.id), ["revenue_share", "standalone_loss", "cash_in_subsidiaries", "debt_at_parent"]);
+  // A debt-free group: where the cash sits is not a lender's concern, so no cash line.
+  const free = buildBasisGap(W, [fy("standalone", { revenue_from_operations: 900, cash_and_equivalents: 10, total_debt: 0 }), fy("consolidated", { revenue_from_operations: 1000, cash_and_equivalents: 200, total_debt: 0 })])!;
+  assert.ok(free.status === "both" && !free.items.some((i) => i.id === "cash_in_subsidiaries"));
   assert.match(gap.items[0].text, /30% of consolidated/);
   assert.equal(gap.rows.find((r) => r.line === "Total debt")!.standalone, 95);
 });

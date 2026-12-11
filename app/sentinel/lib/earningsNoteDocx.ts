@@ -20,9 +20,21 @@ const cell = (text: string, opts: { head?: boolean; right?: boolean; width: numb
 
 function tableOf(t: NoteTable): Table {
   const total = 9360; // US Letter text width in twentieths of a point (6.5 in)
-  const first = Math.round(total * 0.28);
-  const rest = Math.floor((total - first) / Math.max(t.head.length - 1, 1));
-  const widths = t.head.map((_, i) => (i === 0 ? first : rest));
+  let widths: number[];
+  if (t.numeric) {
+    const first = Math.round(total * 0.28);
+    const rest = Math.floor((total - first) / Math.max(t.head.length - 1, 1));
+    widths = t.head.map((_, i) => (i === 0 ? first : rest));
+  } else {
+    // Text tables: each column in proportion to the longest text it holds (kept between 4 and 60 characters' weight), so a "#" column stays narrow and a "Why" column gets room.
+    const weight = t.head.map((h, i) => Math.min(60, Math.max(4, h.length, ...t.rows.map((r) => (r[i] ?? "").length))));
+    // No column narrower than its longest single word needs (so "Severity" or "BREACH" never breaks mid-word); the rest is shared by weight.
+    const word = t.head.map((h, i) => Math.max(...[h, ...t.rows.map((r) => r[i] ?? "")].flatMap((c) => c.split(/\s+/)).map((w) => w.length)));
+    const floor = word.map((w) => (Math.min(w, 14) + 2) * 105);
+    const spare = Math.max(0, total - floor.reduce((a, b) => a + b, 0));
+    const sum = weight.reduce((a, b) => a + b, 0);
+    widths = floor.map((f, i) => f + Math.floor((spare * weight[i]) / sum));
+  }
   const border = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
   return new Table({
     width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA },
