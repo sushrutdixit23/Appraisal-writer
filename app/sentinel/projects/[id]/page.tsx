@@ -17,6 +17,7 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import EvidenceViewer from "../../lib/shell/EvidenceViewer";
 import FindingDecision from "../../lib/shell/FindingDecision";
 import { decisionKey, type Decision } from "../../lib/findingDecisions";
 import { concernLine } from "../../lib/memoParts";
@@ -31,7 +32,7 @@ import { useShell } from "../../lib/shell/ShellData";
 import { HEALTH_STYLE, summarise } from "../../lib/shell/summary";
 import { makeDelta } from "../../lib/viz/delta";
 import { StatTile } from "../../lib/viz/StatTile";
-import { SERIF, T } from "../../lib/theme";
+import { SANS, SERIF, T } from "../../lib/theme";
 import { unitLabel } from "../../lib/units";
 import type { FinancialStatement } from "../../lib/types";
 
@@ -59,6 +60,8 @@ export default function ProjectOverviewPage() {
   const [statements, setStatements] = useState<FinancialStatement[]>([]);
   const [investigations, setInvestigations] = useState<{ workspace_id: string; status: string }[]>([]);
   const [covenants, setCovenants] = useState<CovenantRow[]>([]);
+  const [filingFile, setFilingFile] = useState<File | null>(null);
+  const [evidenceFor, setEvidenceFor] = useState<number | null>(null);
   const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map());
   const [decisionsSetUp, setDecisionsSetUp] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -311,6 +314,25 @@ export default function ProjectOverviewPage() {
                         </div>
                         <div style={{ fontSize: "0.78rem", color: T.inkSoft, marginTop: 3 }}>Why here: {i.reasons.join("; ")}.</div>
                         <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 3 }}>{i.detail}</div>
+                        {i.page != null && (
+                          <div style={{ marginTop: "0.45rem" }}>
+                            <button type="button" data-testid="evidence-open" aria-expanded={evidenceFor === i.rank} onClick={() => setEvidenceFor(evidenceFor === i.rank ? null : i.rank)} style={{ fontFamily: SANS, fontSize: "0.74rem", padding: "0.2rem 0.6rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.background, color: T.accent, cursor: "pointer" }}>
+                              {evidenceFor === i.rank ? "Hide the page" : `Show PDF page ${i.page}`}
+                            </button>
+                            {evidenceFor === i.rank && (
+                              <div>
+                                {!filingFile && (
+                                  <label style={{ display: "block", fontSize: "0.78rem", color: T.inkSoft, margin: "0.4rem 0 0 0" }}>
+                                    Open the annual report PDF from your computer. It is read in this tab only; Sentinel does not upload or keep it.{" "}
+                                    <input type="file" accept="application/pdf,.pdf" data-testid="evidence-file" aria-label="Annual report PDF" onChange={(e) => setFilingFile(e.target.files?.[0] ?? null)} />
+                                  </label>
+                                )}
+                                {filingFile && <p style={{ fontSize: "0.74rem", color: T.inkSoft, margin: "0.3rem 0 0 0" }}>{filingFile.name} <button type="button" onClick={() => setFilingFile(null)} style={{ fontFamily: SANS, fontSize: "0.72rem", border: "none", background: "none", color: T.accent, cursor: "pointer", textDecoration: "underline" }}>use another file</button></p>}
+                                <EvidenceViewer file={filingFile} page={i.page} title={i.title} detail={i.detail} />
+                              </div>
+                            )}
+                          </div>
+                        )}
                         {workspace.owner_id === userId && (
                           <FindingDecision
                             workspaceId={workspace.id}
