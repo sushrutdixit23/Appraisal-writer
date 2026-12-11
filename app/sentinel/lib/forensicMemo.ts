@@ -5,8 +5,12 @@
 //
 // This file builds the plain document model (earningsNote.ts's blocks); earningsNoteDocx.ts renders it to Word.
 
-import type { CovenantRow } from "./covenants";
+import { parseChecks } from "./autofill/annualChecks";
+import { NOTE_KINDS, parseNotes } from "./autofill/notes";
+import { evaluateAll, type CovenantRow } from "./covenants";
 import type { EarningsNote, NoteBlock, NoteSection } from "./earningsNote";
+import { covenantTable, evaluatePolicy, FINDING_CATEGORIES, rupeeContext, rupeeLine, type LenderPolicy } from "./memoParts";
+import { findingsFor } from "./portfolio";
 import { BRIEF_CAVEAT, buildReadingBrief } from "./readingBrief";
 import type { FinancialStatement, Workspace } from "./types";
 
@@ -14,19 +18,54 @@ export const MEMO_BANNER = "DRAFT for analyst review. Built from the findings Se
 const MEMO_MAX_ITEMS = 40;
 const SOURCE_LABEL = { notes: "Notes to the accounts", auditor: "Auditor's report", covenant: "Covenant" } as const;
 
+export type MemoOptions = {
+  /** A lender's own policy, already parsed (memoParts.parsePolicy). With one, "Policy breaches" leads the memo. */
+  policy?: LenderPolicy | null;
+  /** How many times a figure on the company's statements was edited after import (sentinel_statement_changes); null when that log is not available. */
+  changes_logged?: number | null;
+};
+
 /** The memo, or null when the company has no annual statement on file (there is no report to write about). */
-export function buildForensicMemo(workspace: Workspace, statements: FinancialStatement[], covenants: CovenantRow[], today: string): EarningsNote | null {
+export function buildForensicMemo(workspace: Workspace, statements: FinancialStatement[], covenants: CovenantRow[], today: string, options: MemoOptions = {}): EarningsNote | null {
   const brief = buildReadingBrief(workspace, statements, covenants, today, MEMO_MAX_ITEMS);
   if (!brief) return null;
   const sections: NoteSection[] = [];
+  const mine = statements.filter((s) => s.workspace_id === workspace.id && s.period_type === "FY").sort((a, b) => b.period_end_date.localeCompare(a.period_end_date));
+  const latest = mine[0] ?? null;
+  const { findings: allFindings } = findingsFor(workspace, statements, covenants, today);
+  const notesRow = mine.find((s) => parseNotes(s.annual_report_notes));
+  const notes = notesRow ? parseNotes(notesRow.annual_report_notes) : null;
+  const checksRow = mine.find((s) => parseChecks(s.annual_report_checks));
+  const myCovenants = covenants.filter((c) => !c.workspace_id || c.workspace_id === workspace.id);
+
+  if (options.policy) {
+    const outcomes = evaluatePolicy(options.policy, workspace, statements, allFindings, { notes_read: notes?.read ?? null, auditor_read: !!checksRow, covenants_on_file: myCovenants.length > 0 }, today);
+    const breaches = outcomes.filter((o) => o.status === "breach");
+    const untested = outcomes.filter((o) => o.status === "not_tested");
+    sections.push({
+      heading: `Policy breaches: ${options.policy.name}`,
+      blocks: [
+        { kind: "paragraph", text: `${breaches.length} of ${outcomes.length} rule${outcomes.length === 1 ? "" : "s"} breached, ${untested.length} could not be tested, ${outcomes.length - breaches.length - untested.length} met. The rules are the lender's own, as loaded; Sentinel only reads the filing against them.` },
+        {
+          kind: "table",
+          table: {
+            head: ["Rule", "Result", "Why", "PDF page"],
+            rows: [...breaches, ...untested, ...outcomes.filter((o) => o.status === "met")].map((o) => [o.rule.label, o.status === "breach" ? "BREACH" : o.status === "met" ? "Met" : "Not tested", o.why, o.page != null ? String(o.page) : "-"]),
+            numeric: false,
+          },
+        },
+        { kind: "paragraph", text: "\"Not tested\" means Sentinel could not read that area, which is not the same as met.", italic: true },
+      ],
+    });
+  }
 
   const start: NoteBlock[] = [{ kind: "paragraph", text: brief.headline }];
   if (brief.items.length > 0) {
     start.push({
       kind: "table",
       table: {
-        head: ["#", "Finding", "Severity", "Where", "PDF page"],
-        rows: brief.items.map((i) => [String(i.rank), i.title, i.severity === "high" ? "High" : "Medium", SOURCE_LABEL[i.source], i.page != null ? String(i.page) : "-"]),
+        head: ["#", "Finding", "Category", "Severity", "Where", "PDF page"],
+        rows: brief.items.map((i) => [String(i.rank), i.title, i.category, i.severity === "high" ? "High" : "Medium", SOURCE_LABEL[i.source], i.page != null ? String(i.page) : "-"]),
         numeric: false,
       },
     });
@@ -34,13 +73,36 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
   }
   sections.push({ heading: "Where to start", blocks: start });
 
+  const counts = FINDING_CATEGORIES.map((c) => [c, allFindings.filter((f) => f.category === c && f.severity === "high").length, allFindings.filter((f) => f.category === c && f.severity === "medium").length] as const);
+  sections.push({
+    heading: "Findings by category",
+    blocks: [
+      { kind: "table", table: { head: ["Category", "High", "Medium"], rows: counts.map(([c, h, m]) => [c, String(h), String(m)]), numeric: true } },
+      { kind: "paragraph", text: "Counts cover every finding at medium or high, not only those listed above. A zero is a finding count, not a clean result; see \"What was not read\".", italic: true },
+    ],
+  });
+
   if (brief.items.length > 0) {
     sections.push({
       heading: "Each finding, in the filing's own words",
-      blocks: brief.items.flatMap((i): NoteBlock[] => [
-        { kind: "paragraph", text: `${i.rank}. ${i.title}${i.page != null ? ` (PDF page ${i.page})` : ""}` },
-        { kind: "bullets", items: [`As printed: ${i.detail}`, `Why it ranks here: ${i.reasons.join("; ")} (${i.points} point${i.points === 1 ? "" : "s"}).`] },
-      ]),
+      blocks: brief.items.flatMap((i): NoteBlock[] => {
+        const rc = rupeeContext(i, latest, workspace);
+        return [
+          { kind: "paragraph", text: `${i.rank}. ${i.title}${i.page != null ? ` (PDF page ${i.page})` : ""}` },
+          { kind: "bullets", items: [`As printed: ${i.detail}`, ...(rc ? [rupeeLine(rc)] : []), `Why it ranks here: ${i.reasons.join("; ")} (${i.points} point${i.points === 1 ? "" : "s"}).`] },
+        ];
+      }),
+    });
+  }
+
+  if (myCovenants.length > 0) {
+    const results = evaluateAll(myCovenants.map((c) => ({ ...c, workspace_id: workspace.id })), statements, [workspace], today);
+    sections.push({
+      heading: "Covenant headroom",
+      blocks: [
+        { kind: "table", table: { ...covenantTable(results), numeric: false } },
+        { kind: "paragraph", text: "Computed by Sentinel from the filed annual statement with the limits the analyst entered. A facility agreement may define the ratio differently; check its own definition.", italic: true },
+      ],
     });
   }
 
@@ -68,6 +130,25 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
         "Findings come from fixed rules reading the filed document, not from a model. The thresholds the rules use are starting assumptions, not calibrated values.",
         "Precision and recall of these rules have not been measured by anyone outside this project.",
       ] },
+    ],
+  });
+
+  const readers = notes ? NOTE_KINDS.map((k) => `${k}: ${notes.read[k]} read`).join(", ") : "no notes read";
+  sections.push({
+    heading: "How this memo was made",
+    blocks: [
+      {
+        kind: "bullets",
+        items: [
+          `Source: the ${latest ? latest.period_label : "latest"} annual statement on file${latest?.source_file ? ` (file: ${latest.source_file})` : ""}, ${mine.length} annual period${mine.length === 1 ? "" : "s"} on file for this company.`,
+          `Notes read from ${notesRow ? notesRow.period_label : "no report"}; counts per reader: ${readers}.`,
+          `Auditor's report checks read from ${checksRow ? checksRow.period_label : "no report"}.`,
+          options.changes_logged != null ? `Figures edited after import: ${options.changes_logged} change${options.changes_logged === 1 ? "" : "s"} recorded in the statement change log.` : "The statement change log was not available when this memo was made.",
+          `Covenants: ${myCovenants.length} on file. Policy: ${options.policy ? `${options.policy.name} (${options.policy.rules.length} rule${options.policy.rules.length === 1 ? "" : "s"})` : "none loaded"}.`,
+          "Rules, not a model, produced the findings. A model was not used to write or rank anything in this memo.",
+          `Prepared ${today}.`,
+        ],
+      },
     ],
   });
 

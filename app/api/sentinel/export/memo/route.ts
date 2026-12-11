@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import type { CovenantRow } from "../../../../sentinel/lib/covenants";
+import { parsePolicy } from "../../../../sentinel/lib/memoParts";
 import { renderEarningsNoteDocx } from "../../../../sentinel/lib/earningsNoteDocx";
 import { buildForensicMemo } from "../../../../sentinel/lib/forensicMemo";
 import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared, safeFilename } from "../../../../sentinel/lib/server";
@@ -34,7 +35,18 @@ export async function POST(req: Request) {
   if (cov.error && !missing) return fail(cov.error.message, 500);
   const covenants = ((cov.data ?? []) as Record<string, unknown>[]).map((r) => ({ ...r, limit_value: Number(r.limit_value) })) as unknown as CovenantRow[];
 
-  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10));
+  // An optional lender policy. A malformed one is refused with the reasons, not quietly ignored: a memo that skips the rules it was asked to apply would look like a clean one.
+  let policy = null;
+  if (body.policy != null) {
+    const parsed = parsePolicy(body.policy);
+    if (!parsed.policy) return fail(`The lender policy was not used: ${parsed.errors.join(" ")}`, 400);
+    policy = parsed.policy;
+  }
+  // How often a figure was edited after import. The log table may not exist yet; the memo then says the log was not available.
+  const log = await a.admin.from("sentinel_statement_changes").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
+  const changes_logged = log.error ? null : log.count ?? 0;
+
+  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10), { policy, changes_logged });
   if (!memo) return fail("This company has no annual statement on file, so there is no report to write a memo about.", 404);
   const bytes = await renderEarningsNoteDocx(memo);
   return new NextResponse(new Uint8Array(bytes), {

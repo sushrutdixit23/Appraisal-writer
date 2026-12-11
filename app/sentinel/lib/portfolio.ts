@@ -13,10 +13,11 @@
 import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_LABEL, parseNotes } from "./autofill/notes";
 import { evaluateAll, type CovenantRow } from "./covenants";
+import { categoryFor, type FindingCategory } from "./memoParts";
 import type { FinancialStatement, Workspace } from "./types";
 
 export type HoldingRow = { id?: string; workspace_id: string; quantity: number; avg_cost: number | null; notes?: string | null };
-export type PortfolioFinding = { source: "notes" | "auditor" | "covenant"; severity: "high" | "medium"; title: string; detail: string; page: number | null };
+export type PortfolioFinding = { source: "notes" | "auditor" | "covenant"; severity: "high" | "medium"; title: string; detail: string; page: number | null; category: FindingCategory };
 
 export type PositionRow = {
   holding: HoldingRow;
@@ -68,13 +69,13 @@ export function findingsFor(workspace: Workspace, statements: FinancialStatement
   const withChecks = years.find((s) => parseChecks(s.annual_report_checks));
   const findings: PortfolioFinding[] = [];
   const notes = withNotes ? parseNotes(withNotes.annual_report_notes) : null;
-  for (const f of notes?.findings ?? []) if (f.severity !== "info") findings.push({ source: "notes", severity: f.severity, title: f.title, detail: `${NOTE_LABEL[f.note]}, ${withNotes!.period_label}: ${f.detail}`, page: f.page });
+  for (const f of notes?.findings ?? []) if (f.severity !== "info") findings.push({ source: "notes", severity: f.severity, title: f.title, detail: `${NOTE_LABEL[f.note]}, ${withNotes!.period_label}: ${f.detail}`, page: f.page, category: categoryFor("notes", f.note) });
   const checks = withChecks ? parseChecks(withChecks.annual_report_checks) : null;
   if (checks) {
-    for (const f of checks.findings) if (f.severity !== "info") findings.push({ source: "auditor", severity: f.severity === "high" ? "high" : "medium", title: f.title, detail: `Auditor's report, ${withChecks!.period_label}: ${f.detail.slice(0, 240)}`, page: f.page });
+    for (const f of checks.findings) if (f.severity !== "info") findings.push({ source: "auditor", severity: f.severity === "high" ? "high" : "medium", title: f.title, detail: `Auditor's report, ${withChecks!.period_label}: ${f.detail.slice(0, 240)}`, page: f.page, category: categoryFor("auditor") });
   }
   for (const r of evaluateAll(covenants.filter((c) => c.workspace_id === workspace.id), statements, [workspace], today)) {
-    if (r.status === "breach" || r.status === "tight") findings.push({ source: "covenant", severity: r.status === "breach" ? "high" : "medium", title: `${r.covenant.name}: covenant ${r.status === "breach" ? "breached" : "tight"}`, detail: r.reason, page: null });
+    if (r.status === "breach" || r.status === "tight") findings.push({ source: "covenant", severity: r.status === "breach" ? "high" : "medium", title: `${r.covenant.name}: covenant ${r.status === "breach" ? "breached" : "tight"}`, detail: r.reason, page: null, category: categoryFor("covenant") });
   }
   return { findings, notes_year: withNotes?.period_label ?? null, latest_end: years[0]?.period_end_date ?? null };
 }
