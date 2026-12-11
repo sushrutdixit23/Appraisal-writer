@@ -55,3 +55,11 @@ test("the frozen readings are not empty: every company has pages, and the reader
     assert.ok(Object.values(frozen[c].read as Record<string, number>).some((v) => v > 0), `${c}: nothing was recognised`);
   }
 });
+
+test("the published spread of the concern score matches the five frozen readings", async () => {
+  const { CONCERN_REFERENCE, concernPoints } = await import("../../app/sentinel/lib/memoParts");
+  const golden = JSON.parse(fs.readFileSync(goldenFile, "utf8")) as Record<string, { findings: { severity: string }[] }>;
+  const pts = COMPANIES.map((c) => concernPoints(golden[c].findings.filter((f) => f.severity === "high" || f.severity === "medium") as { severity: "high" | "medium" }[])).sort((a, b) => a - b);
+  assert.equal(pts.length, CONCERN_REFERENCE.reports);
+  assert.deepEqual([pts[0], pts[2], pts[pts.length - 1]], [CONCERN_REFERENCE.min, CONCERN_REFERENCE.median, CONCERN_REFERENCE.max]);
+});

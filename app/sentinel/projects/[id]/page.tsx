@@ -17,6 +17,7 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import { concernLine } from "../../lib/memoParts";
 import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
 import { VIZ } from "../../lib/viz/tokens";
 import { computeRatios, findPriorYear } from "../../lib/engine";
@@ -281,6 +282,7 @@ export default function ProjectOverviewPage() {
             <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Read first{brief.period_label ? `, ${brief.period_label}` : ""}</h2>
             <div style={{ ...card, padding: "0.9rem 1.1rem", borderTop: `2px solid ${T.accent}` }}>
               <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.6, fontWeight: 600 }} data-testid="reading-brief-headline">{brief.headline}</p>
+              <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="concern-points">{concernLine(brief.concern_points)}</p>
               {brief.items.length > 0 && (
                 <ol style={{ listStyle: "none", margin: "0.4rem 0 0 0", padding: 0 }}>
                   {brief.items.map((i) => (

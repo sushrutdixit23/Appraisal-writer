@@ -15,7 +15,7 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "./autofill/notes";
 import type { CovenantRow } from "./covenants";
 import { buildEws } from "./ews";
 import { buildNotesChange, findingKey } from "./notesChange";
-import type { FindingCategory } from "./memoParts";
+import { concernPoints, type FindingCategory } from "./memoParts";
 import { findingsFor } from "./portfolio";
 import type { FinancialStatement, Workspace } from "./types";
 
@@ -42,6 +42,8 @@ export type ReadingBrief = {
   /** Notes and checks that could not be read for this company and year, each with what it means. */
   not_read: string[];
   headline: string;
+  /** 3 per high and 1 per medium finding on file (all of them, not only those listed). Uncalibrated; see memoParts.concernLine. */
+  concern_points: number;
 };
 
 export const BRIEF_LIMIT = 5;
@@ -86,5 +88,5 @@ export function buildReadingBrief(workspace: Workspace, statements: FinancialSta
   const headline = items.length === 0
     ? (latestNotes ? `Nothing at medium or high in what was read of ${notes_year ?? "the latest report"}${not_read.length ? `, and ${not_read.length} thing${not_read.length === 1 ? " was" : "s were"} not read` : ""}.` : "Nothing can be said yet: no annual report has been read.")
     : `${items.length === 1 ? "One finding" : `${items.length} findings`} to read first${pages ? `, ${pages} with a page to open` : ""}${not_read.length ? `; ${not_read.length} thing${not_read.length === 1 ? " was" : "s were"} not read` : ""}.`;
-  return { period_label: notes_year, items, more: Math.max(0, ordered.length - items.length), not_read, headline };
+  return { period_label: notes_year, items, more: Math.max(0, ordered.length - items.length), not_read, headline, concern_points: concernPoints(findings) };
 }

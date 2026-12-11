@@ -167,3 +167,23 @@ export function evaluatePolicy(policy: LenderPolicy, workspace: Workspace, state
     return { rule, status: "met", why: `No ${rule.min_severity === "medium" ? "medium or high" : "high"} finding in this area in what was read.`, page: null };
   });
 }
+
+// ---- the concern score --------------------------------------------------------------------------------------------------------------
+
+/** Points for the findings on file: 3 for each high, 1 for each medium, with no weight for newness (that orders the reading; it is not a measure of the company). */
+export function concernPoints(findings: Pick<PortfolioFinding, "severity">[]): number {
+  return findings.reduce((n, f) => n + (f.severity === "high" ? 3 : 1), 0);
+}
+
+/**
+ * The spread of this score on the five FY26 annual reports whose note pages are kept as fixtures (tests/sentinel/golden-readings.test.ts checks this constant
+ * against the stored readings, so it cannot drift). Notes findings only: those reports carry no auditor checks or covenants here. Five reports, all large listed
+ * companies, are a reference point and not a distribution of borrowers.
+ */
+export const CONCERN_REFERENCE = { reports: 5, min: 0, median: 1, max: 11 } as const;
+
+export const CONCERN_LABEL = "Uncalibrated: it has not been tested against defaults or any outcome. It orders companies by how much there is to read; it does not estimate risk of default.";
+
+export function concernLine(points: number): string {
+  return `Concern points: ${points}. For scale, the five FY26 reports kept as fixtures score ${CONCERN_REFERENCE.min} to ${CONCERN_REFERENCE.max} (median ${CONCERN_REFERENCE.median}). ${CONCERN_LABEL}`;
+}

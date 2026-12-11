@@ -5,11 +5,12 @@
 //
 // This file builds the plain document model (earningsNote.ts's blocks); earningsNoteDocx.ts renders it to Word.
 
+import { buildBasisGap } from "./basisGap";
 import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_KINDS, parseNotes } from "./autofill/notes";
 import { evaluateAll, type CovenantRow } from "./covenants";
 import type { EarningsNote, NoteBlock, NoteSection } from "./earningsNote";
-import { covenantTable, evaluatePolicy, FINDING_CATEGORIES, rupeeContext, rupeeLine, type LenderPolicy } from "./memoParts";
+import { concernLine, concernPoints, covenantTable, evaluatePolicy, FINDING_CATEGORIES, rupeeContext, rupeeLine, type LenderPolicy } from "./memoParts";
 import { findingsFor } from "./portfolio";
 import { BRIEF_CAVEAT, buildReadingBrief } from "./readingBrief";
 import type { FinancialStatement, Workspace } from "./types";
@@ -59,7 +60,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     });
   }
 
-  const start: NoteBlock[] = [{ kind: "paragraph", text: brief.headline }];
+  const start: NoteBlock[] = [{ kind: "paragraph", text: brief.headline }, { kind: "paragraph", text: concernLine(concernPoints(allFindings)), italic: true }];
   if (brief.items.length > 0) {
     start.push({
       kind: "table",
@@ -106,10 +107,23 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     });
   }
 
+  const gap = buildBasisGap(workspace, statements);
+  if (gap?.status === "both") {
+    const f = (v: number | null) => (v == null ? "-" : v.toLocaleString("en-IN", { maximumFractionDigits: 1 }));
+    sections.push({
+      heading: `Standalone against consolidated, ${gap.period_label}`,
+      blocks: [
+        { kind: "table", table: { head: ["Line (crore)", "Standalone", "Consolidated"], rows: gap.rows.map((r) => [r.line, f(r.standalone), f(r.consolidated)]), numeric: true } },
+        gap.items.length > 0 ? { kind: "bullets", items: gap.items.map((i) => i.text) } : { kind: "paragraph", text: "Nothing stands out on the thresholds used (starting assumptions)." },
+      ],
+    });
+  }
+
+  const notRead = [...brief.not_read, ...(gap?.status === "one_basis" ? [gap.reason] : [])];
   sections.push({
     heading: "What was not read",
-    blocks: brief.not_read.length > 0
-      ? [{ kind: "paragraph", text: "Absence of a finding is not a clean result for any of these." }, { kind: "bullets", items: brief.not_read }]
+    blocks: notRead.length > 0
+      ? [{ kind: "paragraph", text: "Absence of a finding is not a clean result for any of these." }, { kind: "bullets", items: notRead }]
       : [{ kind: "paragraph", text: "Every note and check Sentinel is set up to read was recognised in the latest report." }],
   });
 
