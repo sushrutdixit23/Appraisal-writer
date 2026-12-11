@@ -17,6 +17,8 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import FindingDecision from "../../lib/shell/FindingDecision";
+import { decisionKey, type Decision } from "../../lib/findingDecisions";
 import { concernLine } from "../../lib/memoParts";
 import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
 import { VIZ } from "../../lib/viz/tokens";
@@ -57,6 +59,8 @@ export default function ProjectOverviewPage() {
   const [statements, setStatements] = useState<FinancialStatement[]>([]);
   const [investigations, setInvestigations] = useState<{ workspace_id: string; status: string }[]>([]);
   const [covenants, setCovenants] = useState<CovenantRow[]>([]);
+  const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map());
+  const [decisionsSetUp, setDecisionsSetUp] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +93,18 @@ export default function ProjectOverviewPage() {
           if (r.ok && !cancelled) setCovenants(((await r.json()) as { covenants?: CovenantRow[] }).covenants ?? []);
         }
       } catch { /* the brief simply has no covenants */ }
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token && workspace.owner_id === userId) {
+          const r = await fetch(`/api/sentinel/decisions?workspace_id=${id}`, { headers: { Authorization: `Bearer ${token}` } });
+          if (r.ok && !cancelled) {
+            const out = (await r.json()) as { decisions?: Decision[]; set_up?: boolean };
+            setDecisions(new Map((out.decisions ?? []).map((d) => [d.finding_key, d])));
+            setDecisionsSetUp(out.set_up !== false);
+          }
+        }
+      } catch { /* no decisions are shown */ }
       setLoaded(true);
     })();
     return () => {
@@ -295,6 +311,15 @@ export default function ProjectOverviewPage() {
                         </div>
                         <div style={{ fontSize: "0.78rem", color: T.inkSoft, marginTop: 3 }}>Why here: {i.reasons.join("; ")}.</div>
                         <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 3 }}>{i.detail}</div>
+                        {workspace.owner_id === userId && (
+                          <FindingDecision
+                            workspaceId={workspace.id}
+                            item={i}
+                            current={decisions.get(decisionKey(i))}
+                            setUp={decisionsSetUp}
+                            onChange={(d, key) => setDecisions((m) => { const n = new Map(m); if (d) n.set(key, d); else n.delete(key); return n; })}
+                          />
+                        )}
                       </div>
                     </li>
                   ))}

@@ -6,6 +6,7 @@
 // This file builds the plain document model (earningsNote.ts's blocks); earningsNoteDocx.ts renders it to Word.
 
 import { buildBasisGap } from "./basisGap";
+import { decisionKey, decisionLine, type Decision } from "./findingDecisions";
 import { checkCharges, type Charge } from "./mcaCharges";
 import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_KINDS, parseNotes } from "./autofill/notes";
@@ -27,6 +28,8 @@ export type MemoOptions = {
   changes_logged?: number | null;
   /** The company's charges, as the analyst loaded them from a list downloaded from MCA (mcaCharges.parseChargeCsv). */
   charges?: Charge[] | null;
+  /** The analyst's keep / dismiss calls (findingDecisions.ts). They are printed beside each finding; a dismissed finding stays in the memo. */
+  decisions?: Decision[] | null;
 };
 
 /** The memo, or null when the company has no annual statement on file (there is no report to write about). */
@@ -40,6 +43,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
   const notesRow = mine.find((s) => parseNotes(s.annual_report_notes));
   const notes = notesRow ? parseNotes(notesRow.annual_report_notes) : null;
   const checksRow = mine.find((s) => parseChecks(s.annual_report_checks));
+  const decided = new Map((options.decisions ?? []).map((d) => [d.finding_key, d]));
   const myCovenants = covenants.filter((c) => !c.workspace_id || c.workspace_id === workspace.id);
 
   if (options.policy) {
@@ -93,7 +97,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
         const rc = rupeeContext(i, latest, workspace);
         return [
           { kind: "paragraph", text: `${i.rank}. ${i.title}${i.page != null ? ` (PDF page ${i.page})` : ""}` },
-          { kind: "bullets", items: [`As printed: ${i.detail}`, ...(rc ? [rupeeLine(rc)] : []), `Why it ranks here: ${i.reasons.join("; ")} (${i.points} point${i.points === 1 ? "" : "s"}).`] },
+          { kind: "bullets", items: [`As printed: ${i.detail}`, ...(rc ? [rupeeLine(rc)] : []), ...(decided.get(decisionKey(i)) ? [`Analyst decision: ${decisionLine(decided.get(decisionKey(i))!)}`] : []), `Why it ranks here: ${i.reasons.join("; ")} (${i.points} point${i.points === 1 ? "" : "s"}).`] },
         ];
       }),
     });
@@ -106,6 +110,17 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
       blocks: [
         { kind: "table", table: { ...covenantTable(results), numeric: false } },
         { kind: "paragraph", text: "Computed by Sentinel from the filed annual statement with the limits the analyst entered. A facility agreement may define the ratio differently; check its own definition.", italic: true },
+      ],
+    });
+  }
+
+  const dismissed = allFindings.filter((f) => decided.get(decisionKey(f))?.decision === "dismiss");
+  if (dismissed.length > 0) {
+    sections.push({
+      heading: "Dismissed by the analyst",
+      blocks: [
+        { kind: "paragraph", text: "These findings were raised by Sentinel's readers and dismissed by the analyst, with the reason given. They still count in the points, the category counts and the policy check above; a dismissal records a judgement, it does not remove the finding." },
+        { kind: "table", table: { head: ["Finding", "PDF page", "Reason", "Date"], rows: dismissed.map((f) => { const d = decided.get(decisionKey(f))!; return [f.title, f.page != null ? String(f.page) : "-", d.reason ?? "", d.decided_at.slice(0, 10)]; }), numeric: false } },
       ],
     });
   }
@@ -186,6 +201,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
           `Auditor's report checks read from ${checksRow ? checksRow.period_label : "no report"}.`,
           options.changes_logged != null ? `Figures edited after import: ${options.changes_logged} change${options.changes_logged === 1 ? "" : "s"} recorded in the statement change log.` : "The statement change log was not available when this memo was made.",
           `Charges: ${options.charges && options.charges.length > 0 ? `${options.charges.length} loaded from a list the analyst downloaded` : "none loaded (the MCA charge register was not consulted)"}.`,
+          `Decisions: ${(options.decisions ?? []).length} recorded by the analyst (${dismissed.length} dismissed).`,
           `Covenants: ${myCovenants.length} on file. Policy: ${options.policy ? `${options.policy.name} (${options.policy.rules.length} rule${options.policy.rules.length === 1 ? "" : "s"})` : "none loaded"}.`,
           "Rules, not a model, produced the findings. A model was not used to write or rank anything in this memo.",
           `Prepared ${today}.`,

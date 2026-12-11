@@ -4,6 +4,7 @@
 
 import { NextResponse } from "next/server";
 import type { CovenantRow } from "../../../../sentinel/lib/covenants";
+import type { Decision } from "../../../../sentinel/lib/findingDecisions";
 import { parseChargeCsv } from "../../../../sentinel/lib/mcaCharges";
 import { parsePolicy } from "../../../../sentinel/lib/memoParts";
 import { renderEarningsNoteDocx } from "../../../../sentinel/lib/earningsNoteDocx";
@@ -51,11 +52,14 @@ export async function POST(req: Request) {
     if (parsed.errors.length > 0 || parsed.charges.length === 0) return fail(`The charge list was not used: ${parsed.errors.join(" ")}`, 400);
     charges = parsed.charges;
   }
+  // The caller's own keep / dismiss decisions. The table may not exist yet: the memo is then written without them.
+  const dec = await a.admin.from("sentinel_finding_decisions").select("finding_key,title,decision,reason,decided_at").eq("workspace_id", workspace.id).eq("owner_id", who.userId);
+  const decisions = dec.error ? null : ((dec.data ?? []) as Decision[]);
   // How often a figure was edited after import. The log table may not exist yet; the memo then says the log was not available.
   const log = await a.admin.from("sentinel_statement_changes").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);
   const changes_logged = log.error ? null : log.count ?? 0;
 
-  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10), { policy, changes_logged, charges });
+  const memo = buildForensicMemo(workspace, (stmts.data ?? []) as never, covenants, new Date().toISOString().slice(0, 10), { policy, changes_logged, charges, decisions });
   if (!memo) return fail("This company has no annual statement on file, so there is no report to write a memo about.", 404);
   const bytes = await renderEarningsNoteDocx(memo);
   return new NextResponse(new Uint8Array(bytes), {

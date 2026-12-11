@@ -1405,6 +1405,23 @@ async function ready(page, url, waitFor) {
     assert.equal(clearColor, "rgb(31, 92, 153)");
   }, a);
 
+  await check("Decisions: a dismissal needs a reason, is shown on the finding after a reload, and can be cleared; nothing about the finding's points changes", async () => {
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    const first = a.locator('[data-testid="brief-item"]').first();
+    const pointsBefore = await a.locator('[data-testid="concern-points"]').textContent();
+    await first.locator('[data-testid="decision-dismiss"]').click();
+    assert.equal(await first.locator('[data-testid="decision-confirm"]').isDisabled(), true); // no reason yet
+    await first.locator('[data-testid="decision-reason"]').fill("Management explained it on the results call");
+    await first.locator('[data-testid="decision-confirm"]').click();
+    await first.locator('[data-testid="decision-line"]').waitFor();
+    assert.match(await first.locator('[data-testid="decision-line"]').textContent(), /Dismissed by the analyst on \d{4}-\d{2}-\d{2}: Management explained it on the results call/);
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    assert.match(await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-line"]').textContent(), /Management explained it/);
+    assert.equal(await a.locator('[data-testid="concern-points"]').textContent(), pointsBefore);
+    await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-clear"]').click();
+    await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-line"]').waitFor({ state: "detached" });
+  }, a);
+
   await check("Operating metrics: the owner records one, it is listed with its source, and a reference company shows none", async () => {
     await ready(a, "/sentinel/projects/" + IDS.alpha, '[data-testid="operating-metrics"]');
     await a.getByLabel("Period", { exact: true }).fill("Q3 FY26");

@@ -298,6 +298,39 @@ assert.equal((await db.query(`select count(*)::int as n from sentinel_covenants`
 console.log("ok  covenants migration");
 }
 
+async function decisionsMigration() {
+const db = new PGlite();
+const U1 = "11111111-1111-1111-1111-111111111111";
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant select, insert, update, delete on all tables in schema public to authenticated;
+  grant usage on schema auth to authenticated;
+`);
+const sql = fs.readFileSync(root + "20261115000000_sentinel_finding_decisions.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`);
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${U1}') returning id`)).rows[0].id;
+const ins = (key, decision, reason) =>
+  `insert into sentinel_finding_decisions (workspace_id, owner_id, finding_key, title, decision, reason) values ('${ws}','${U1}','${key}','A finding','${decision}',${reason === null ? "null" : `'${reason}'`})`;
+await db.query(ins("k1", "keep", null));
+await db.query(ins("k2", "dismiss", "Explained by the CFO on the call"));
+await assert.rejects(db.query(ins("k3", "dismiss", null)), /check constraint/, "a dismissal needs a reason");
+await assert.rejects(db.query(ins("k3", "dismiss", " ")), /check constraint/);
+await assert.rejects(db.query(ins("k3", "maybe", "x")), /check constraint/);
+await assert.rejects(db.query(ins("k1", "keep", null)), /unique|duplicate/, "one decision per finding per person");
+await db.exec(`set role authenticated`);
+await db.exec(`set test.uid = '${U1}'`);
+assert.equal((await db.query(`select * from sentinel_finding_decisions`)).rows.length, 0, "closed to browser reads");
+await db.exec(`reset role`);
+await db.query(`delete from sentinel_workspaces where id = '${ws}'`);
+assert.equal((await db.query(`select count(*)::int as n from sentinel_finding_decisions`)).rows[0].n, 0, "deleting the company takes its decisions");
+console.log("ok  finding decisions migration");
+}
+
 async function annualNotesMigration() {
 const db = new PGlite();
 await db.exec(`create table sentinel_statements (id uuid primary key default gen_random_uuid(), period_label text);`);
@@ -450,5 +483,6 @@ await covenantsMigration();
 await annualNotesMigration();
 await holdingsMigration();
 await rateLimitMigration();
+await decisionsMigration();
 await bundleMigration();
 await schemaCheckFile();
