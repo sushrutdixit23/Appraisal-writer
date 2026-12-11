@@ -88,6 +88,8 @@ export const summarise = (n: AnnualNotes): string => {
 
 const MAX_FINDINGS = 40;
 const MAX_DETAIL = 420;
+/** Shorten at a word boundary and say so, so a stored excerpt never ends mid-word ("According to th"). The result is never longer than `n`. */
+const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, Math.max(s.lastIndexOf(" ", n - 4), Math.floor(n / 2))).trim()} ...`);
 
 /** The notes as saved with the year: findings (title, detail, page), what each reader found, and the disclosed ratios. Bounded so it fits one text column. */
 export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
@@ -95,7 +97,7 @@ export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
     JSON.stringify({
       v: 1,
       r: n.read,
-      f: n.findings.slice(0, limit).map((f) => ({ n: f.note, i: f.id, s: f.severity === "high" ? "h" : f.severity === "medium" ? "m" : "i", t: f.title.slice(0, 200), d: f.detail.slice(0, MAX_DETAIL), p: f.page })),
+      f: n.findings.slice(0, limit).map((f) => ({ n: f.note, i: f.id, s: f.severity === "high" ? "h" : f.severity === "medium" ? "m" : "i", t: clip(f.title, 200), d: clip(f.detail, MAX_DETAIL), p: f.page })),
       q: n.ratios.slice(0, 30).map((r) => ({ i: r.id, c: r.current, v: r.previous, p: r.page, b: r.basis })),
       ...(n.caro_clauses ? { c: n.caro_clauses.slice(0, 60).map((c) => ({ i: c.id, s: c.status === "clear" ? "c" : c.status === "adverse" ? "a" : "r", p: c.page, k: c.scope === "standalone" ? "s" : c.scope === "consolidated" ? "c" : "u" })) } : {}),
     });

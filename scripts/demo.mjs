@@ -26,6 +26,7 @@ fake.on("exit", (code) => { if (code) { console.error(`The fake backend stopped 
 const env = {
   ...process.env,
   NEXT_PUBLIC_SENTINEL_DEMO: "1",
+  // Set NEXT_PUBLIC_SENTINEL_DEMO_LABEL when the seed is a real company (SENTINEL_FAKE_EXTRA), so the banner does not call it fictional.
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${FAKE_PORT}`,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
   SUPABASE_SERVICE_ROLE_KEY: "service-role-key",

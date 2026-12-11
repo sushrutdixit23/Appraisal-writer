@@ -17,6 +17,7 @@ import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
+import { creditFileSteps } from "../../lib/creditFile";
 import EvidenceViewer from "../../lib/shell/EvidenceViewer";
 import FindingDecision from "../../lib/shell/FindingDecision";
 import { decisionKey, type Decision } from "../../lib/findingDecisions";
@@ -291,6 +292,26 @@ export default function ProjectOverviewPage() {
           </div>
         </section>
       )}
+
+      {!empty && workspace.owner_id === userId && (() => {
+        const brief = buildReadingBrief(workspace, statements, covenants);
+        const steps = creditFileSteps({ workspaceId: workspace.id, statements, findings: { listed: brief?.items.length ?? 0, decided: (brief?.items ?? []).filter((i) => decisions.has(decisionKey(i))).length }, covenants: covenants.length });
+        const mark = { done: "Done", partial: "In progress", todo: "To do" } as const;
+        return (
+          <section aria-label="Credit file" data-testid="credit-file" style={{ marginBottom: "1.8rem" }}>
+            <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Credit file</h2>
+            <ol style={{ ...card, listStyle: "none", margin: 0, padding: "0.5rem 1.1rem", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.2rem 1rem" }}>
+              {steps.map((st, n) => (
+                <li key={st.id} data-testid="credit-step" data-state={st.state} style={{ padding: "0.5rem 0" }}>
+                  <div style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: st.state === "done" ? T.green : T.inkSoft, fontWeight: 600 }}>{n + 1}. {mark[st.state]}</div>
+                  <Link href={st.href} style={{ color: T.accent, fontWeight: 600, fontSize: "0.88rem" }}>{st.label}</Link>
+                  <div style={{ fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.45 }}>{st.detail}</div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })()}
 
       {!empty && (() => {
         // Where to start: the findings below, in one order, with the reason for each place and what was not read.

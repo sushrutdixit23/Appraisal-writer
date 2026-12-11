@@ -51,7 +51,8 @@ export function buildBasisGap(workspace: Workspace, statements: FinancialStateme
     items.push({ id: "revenue_share", severity: "medium", text: `Standalone revenue is ${Math.round((rev.standalone / rev.consolidated) * 100)}% of consolidated: most of the group's business sits outside the borrower itself.` });
   if (pbt.standalone != null && pbt.consolidated != null && pbt.consolidated > 0 && pbt.standalone < 0)
     items.push({ id: "standalone_loss", severity: "medium", text: "The standalone entity made a loss before tax while the group made a profit." });
-  if (cash.standalone != null && cash.consolidated != null && cash.consolidated > 0 && cash.standalone / cash.consolidated < BASIS_THRESHOLDS.cash_share_low)
+  // Only worth saying when the group has borrowings the parent's cash would have to serve; for a debt-free group it is just where the cash sits.
+  if (debt.consolidated != null && debt.consolidated > 0 && cash.standalone != null && cash.consolidated != null && cash.consolidated > 0 && cash.standalone / cash.consolidated < BASIS_THRESHOLDS.cash_share_low)
     items.push({ id: "cash_in_subsidiaries", severity: "medium", text: `Standalone cash is ${Math.round((cash.standalone / cash.consolidated) * 100)}% of the group's: most of the cash is in subsidiaries, which may not be free to repay the borrower's debt.` });
   if (debt.standalone != null && debt.consolidated != null && debt.consolidated > 0 && debt.standalone / debt.consolidated > BASIS_THRESHOLDS.debt_share_high)
     items.push({ id: "debt_at_parent", severity: "info", text: `${Math.round((debt.standalone / debt.consolidated) * 100)}% of the group's debt is at the standalone entity.` });

@@ -56,6 +56,7 @@ const GLOBAL_CSS = `
   .sn-skip { position: absolute; left: -9999px; top: 0; background: ${T.ink}; color: ${T.background}; padding: 0.6rem 1rem; z-index: 100; }
   .sn-skip:focus { left: 0; }
   .sn-aside { transition: width 200ms ease, padding 200ms ease; }
+  @media print { .sn-aside, .sn-skip, [data-testid="demo-banner"] { display: none !important; } .sn-root { display: block !important; } button, input[type=file] { display: none !important; } }
   .sn-aside-inner { transition: opacity 150ms ease; }
   .sn-toggle:hover { background: ${T.accentSoft}; }
   @media (prefers-reduced-motion: reduce) { .sn-nav a, .sn-aside, .sn-aside-inner { transition: none; } }
@@ -174,7 +175,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}
       {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
         <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.74rem", letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
-          Illustrative demo data: a fictional company, not a real filing
+          {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
         </div>
       )}
 

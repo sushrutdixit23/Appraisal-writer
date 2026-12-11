@@ -137,3 +137,14 @@ test("a long tail is flagged with the thresholds named as assumptions; a clean b
   assert.match(risky[0].detail, /starting assumptions/);
   assert.deepEqual(ageingFindings(readReceivablesAgeing(book([900, 90, 5, 3, 1, 1, 1000]))), []);
 });
+
+test("Tech Mahindra: the 'non-current' and 'current' tables on one page are the same year, so the real current table drives the finding", () => {
+  const tables = readReceivablesAgeing(load("tml"));
+  const years = new Set(tables.map((t) => t.year_hint));
+  assert.equal(years.size, 1, "both tables belong to FY26");
+  const f = ageingFindings(tables);
+  const over = f.find((x) => x.id === "ageing_over_1y")!;
+  assert.equal(over.severity, "medium");
+  assert.match(over.title, /^12\.2%/);
+  assert.ok(!f.some((x) => x.severity === "high"), "the 2,367 million disputed non-current table must not read as 100% of receivables");
+});

@@ -177,9 +177,15 @@ export function buildTimeSeries(
   metricKey: string,
   periodType: string = "FY"
 ): { label: string; value: number }[] {
-  const own = statements
-    .filter((s) => s.workspace_id === workspace.id && s.period_type === periodType)
-    .sort((a, b) => (a.period_end_date < b.period_end_date ? -1 : 1));
+  // One point per period. A company that has both its standalone and its consolidated statement for a period is plotted on its own comparison basis, never as
+  // two points (or, worse, the later row silently replacing the one it was meant to show); a period with only the other basis is plotted on what exists.
+  const byEnd = new Map<string, FinancialStatement>();
+  for (const s of statements) {
+    if (s.workspace_id !== workspace.id || s.period_type !== periodType) continue;
+    const have = byEnd.get(s.period_end_date);
+    if (!have || (s.basis === workspace.comparison_basis && have.basis !== workspace.comparison_basis)) byEnd.set(s.period_end_date, s);
+  }
+  const own = [...byEnd.values()].sort((a, b) => (a.period_end_date < b.period_end_date ? -1 : 1));
 
   const out: { label: string; value: number }[] = [];
   for (const stmt of own) {
