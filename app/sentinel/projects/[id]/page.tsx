@@ -14,6 +14,7 @@ import { supabase } from "../../../lib/supabase";
 import { useDisplayUnit } from "../../lib/displayUnit";
 import { parseChecks } from "../../lib/autofill/annualChecks";
 import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
+import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
 import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
@@ -376,6 +377,11 @@ export default function ProjectOverviewPage() {
                   Not read from this report (its layout was not recognised, which is not the same as nothing to report): {notRead.map((k) => NOTE_LABEL[k].toLowerCase()).join(", ")}.
                 </p>
               )}
+              <p style={{ margin: "0.6rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="notes-accuracy">
+                {nothingMeasured()
+                  ? "How accurate are these readings? Not yet measured by anyone outside the project. The checks so far are the author's own; an outside review is set up and has not been done."
+                  : NOTE_KINDS.map((k) => `${NOTE_LABEL[k]}: ${precisionLine(k)}`).join(" ")}
+              </p>
             </div>
           </section>
         );
