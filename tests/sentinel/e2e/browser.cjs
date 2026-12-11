@@ -1443,6 +1443,13 @@ async function ready(page, url, waitFor) {
   }, a);
 
   // ------------------------------------------------------------------------------- console health
+  await check("A mistyped address under /sentinel shows the Sentinel not-found page inside the shell, with a way back", async () => {
+    await a.goto(BASE + "/sentinel/no-such-page", { waitUntil: "networkidle" });
+    await a.waitForSelector('[data-testid="sentinel-not-found"]');
+    assert.ok(await a.getByRole("link", { name: "All projects" }).first().isVisible());
+    assert.ok(await a.locator("#sentinel-main, main").first().isVisible());
+  }, a);
+
   await check("no uncaught page errors on any page visited", async () => {
     assert.deepEqual([...a.errors, ...b.errors], []);
   });

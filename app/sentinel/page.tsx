@@ -600,7 +600,7 @@ export default function InvestigationQueuePage() {
               <p style={{ fontSize: "0.8rem", color: T.inkSoft, lineHeight: 1.6, margin: 0 }}>
                 An investigation is drafted only where a figure moves past its threshold: a swing on the year before, a liquidity, leverage or working-capital
                 ratio past its sector line, an outsized exceptional item, or unbilled revenue outgrowing revenue. A healthy, unremarkable year produces none of
-                these - see each company&apos;s <a href="/sentinel/kpi" style={{ color: T.accent }}>KPI page</a> for the full picture, including a year-on-year
+                these - see each company&apos;s <Link href="/sentinel/kpi" style={{ color: T.accent }}>KPI page</Link> for the full picture, including a year-on-year
                 comparison once a prior period is on file.
               </p>
             </>

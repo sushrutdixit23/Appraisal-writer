@@ -34,6 +34,10 @@ import { BLOB_PATH_PREFIX } from "./extraction";
 
 const FUNCTION_BODY_SAFE_LIMIT = 4 * 1024 * 1024;
 
+/** In the local demo (npm run demo) there is no Vercel Blob token and no 4.5MB serverless body cap, so a large
+ * PDF goes straight to the read route as one multipart request instead of through Blob. Production is unchanged. */
+const IS_LOCAL_DEMO = process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1";
+
 /** The server read route's own ceiling, plus a margin - past this point the server has certainly given up even
  * if no response has arrived yet. */
 export const READ_TIMEOUT_MS = 320_000;
@@ -131,7 +135,7 @@ export async function sendFile<T>(
 
   try {
     let res: Response;
-    if (file.size > FUNCTION_BODY_SAFE_LIMIT) {
+    if (file.size > FUNCTION_BODY_SAFE_LIMIT && !IS_LOCAL_DEMO) {
       if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
         throw new UploadError("Spreadsheets can be up to 4MB. Remove unused sheets or save only the statement as CSV.");
       }

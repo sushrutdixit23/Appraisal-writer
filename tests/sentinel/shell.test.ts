@@ -90,6 +90,7 @@ const REACHED_OTHER_WAYS: Record<string, string> = {
   "data-entry": "a link on Edit periods, and a command in the palette",
   "reviews/[id]": "a review in the list on Reviews",
   "home": "a redirect that keeps old links working; it is not a destination",
+  "[...slug]": "not a destination: any unmatched address lands here and shows the Sentinel not-found page",
   "results": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
   "executive": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
   "calibration": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
@@ -117,7 +118,7 @@ test("export: every download on the Export page points at a route that exists, w
   const sections = exportSections("w1", "Alpha Tyres Ltd", "INR_LAKH");
   const entries = sections.flatMap((s) => s.entries);
   assert.equal(new Set(entries.map((e) => e.testid)).size, entries.length);
-  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]);
+  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-cma", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]);
   for (const e of entries) {
     const route = e.job.path.split("?")[0].replace("/api/", "");
     assert.ok(existsSync(join(process.cwd(), "app", "api", route, "route.ts")), `${e.job.path} has no route`);

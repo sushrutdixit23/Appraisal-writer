@@ -51,7 +51,7 @@ The author estimates 100 rows take one to two hours. That is an estimate, not a 
 
 ## What this does not measure
 
-- **Recall**: what Sentinel missed. Marking its output cannot find what it never extracted. Recall needs someone to list, for a few reports, every receivables table, CARO clause and related-party matrix, and then compare. That is a separate exercise.
+- **Recall**: what Sentinel missed. Marking its output cannot find what it never extracted, so recall is a separate exercise with its own sheet, described below.
 - **Whether the thresholds are sensible** (for example 15% of receivables over a year as "high"). Those are starting assumptions, not under test here.
 - **Reports outside the first five** (TCS, Infosys, HCLTech, Wipro, Tech Mahindra, FY26), which the author chose.
 
@@ -62,3 +62,13 @@ npm run review:sample -- docs/scorecard/run-2026-10-30/items.csv --n 100 --overl
 ```
 
 The seed is fixed and published, so anyone can redraw the same sample from the same sheet, and nobody can be accused of picking the easy rows. A different seed gives a different valid sample; if the first result is weak, do not redraw until it improves.
+
+## Recall: what Sentinel missed (a separate, smaller exercise)
+
+Precision says whether what Sentinel found is right. Recall says how much of what is there it found. For recall the reviewer works from the PDFs alone:
+
+1. `npm run review:sample -- --recall-template --out review-pack` writes `recall-list.csv`, a blank sheet.
+2. For two or three of the reports, the reviewer goes through the notes and the auditor's report and lists **every** item of each kind: each receivables ageing table, each ratio in the ratio table, each CARO clause, each contingent liability, each maturity table row, each related-party table. One row each: `file`, `reader` (the same words as in the marking sheet), the PDF `page`, and a short description. They must not look at Sentinel's output while listing.
+3. `npm run review:sample -- --recall review-pack/recall-list-filled.csv <items.csv>` prints, for each kind of item, how many of the listed ones Sentinel also extracted, with a 95% interval, and lists every one it missed. An item Sentinel has one page away counts as found but is reported separately, since that is a page-reference slip rather than a miss.
+
+A few reports listed completely are worth more here than many listed loosely: a skipped item on the reviewer's side makes Sentinel's recall look better than it is.

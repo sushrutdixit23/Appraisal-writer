@@ -4,7 +4,7 @@
 //
 //   node tests/sentinel/e2e/serve-fake.cjs 4010 &        (fake backend)
 //   ... next dev -p 3100 &                               (see tests/sentinel/e2e/browser.cjs for the environment)
-//   NODE_PATH=$(npm root -g) node tests/sentinel/e2e/crawl.cjs --out crawl.json [--shots dir]
+//   node tests/sentinel/e2e/crawl.cjs --out crawl.json [--shots dir]
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");

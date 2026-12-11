@@ -136,3 +136,46 @@ export function agreement(a: Sheet, b: Sheet): Agreement {
   const po = agree / n;
   return { n, agree, rate: po, kappa: pe >= 1 ? null : (po - pe) / (1 - pe), interval: wilson(agree, n), disagreements: pairs.filter((p) => p.a !== p.b) };
 }
+
+// ---- recall: what Sentinel missed ----------------------------------------------------------------------------
+// Marking Sentinel's own output measures precision only. For recall, an outside reviewer lists, for a few reports,
+// EVERY item of each kind they find (the RECALL_HEADER sheet), without looking at what Sentinel extracted. recall()
+// then counts how many of those Sentinel also has: same file, same reader, and a page within `pageSlack` of the
+// listed one (a one-page slip is a page-reference error, not a miss, and is reported separately).
+
+export const RECALL_HEADER = ["file", "reader", "page", "what (short description)", "checker_notes"];
+
+export type RecallReader = { listed: number; found: number; nearPage: number; recall: number | null; interval: [number, number] | null };
+export type Recall = { perReader: Record<string, RecallReader>; overall: RecallReader; missed: { file: string; reader: string; page: string; what: string }[] };
+
+export function recall(listed: Sheet, extracted: Sheet, pageSlack = 1): Recall {
+  const col = (s: Sheet, name: string) => s.header.findIndex((h) => h.trim().toLowerCase().startsWith(name));
+  const lf = col(listed, "file"), lr = col(listed, "reader"), lp = col(listed, "page"), lw = col(listed, "what");
+  const ef = col(extracted, "file"), er = col(extracted, "reader"), ep = col(extracted, "page");
+  if ([lf, lr, lp].includes(-1)) throw new Error("The listed sheet needs file, reader and page columns.");
+  if ([ef, er, ep].includes(-1)) throw new Error("The extracted items sheet needs file, reader and page columns.");
+  const norm = (v: string | undefined) => (v ?? "").trim().toLowerCase();
+  const have = new Map<string, number[]>();
+  for (const r of extracted.rows) {
+    const k = `${norm(r[ef])}|${norm(r[er])}`;
+    const p = Number(r[ep]);
+    if (Number.isFinite(p)) have.set(k, [...(have.get(k) ?? []), p]);
+  }
+  const per: Record<string, { listed: number; found: number; nearPage: number }> = {};
+  const missed: Recall["missed"] = [];
+  for (const r of listed.rows) {
+    const reader = norm(r[lr]);
+    if (!reader) continue;
+    const p = Number(r[lp]);
+    const pages = have.get(`${norm(r[lf])}|${reader}`) ?? [];
+    const t = (per[reader] ??= { listed: 0, found: 0, nearPage: 0 });
+    t.listed++;
+    if (Number.isFinite(p) && pages.includes(p)) t.found++;
+    else if (Number.isFinite(p) && pages.some((q) => Math.abs(q - p) <= pageSlack)) { t.found++; t.nearPage++; }
+    else missed.push({ file: r[lf] ?? "", reader, page: r[lp] ?? "", what: lw >= 0 ? r[lw] ?? "" : "" });
+  }
+  const finish = (x: { listed: number; found: number; nearPage: number }): RecallReader => ({ ...x, recall: x.listed ? x.found / x.listed : null, interval: wilson(x.found, x.listed) });
+  const perReader = Object.fromEntries(Object.entries(per).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, finish(v)]));
+  const sum = Object.values(per).reduce((a, v) => ({ listed: a.listed + v.listed, found: a.found + v.found, nearPage: a.nearPage + v.nearPage }), { listed: 0, found: 0, nearPage: 0 });
+  return { perReader, overall: finish(sum), missed };
+}

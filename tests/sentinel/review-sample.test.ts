@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { agreement, allocate, drawSample, parseCsv, rng, writeCsv } from "../../app/sentinel/lib/evaluation/reviewSample";
+import { agreement, allocate, drawSample, parseCsv, recall, RECALL_HEADER, rng, writeCsv } from "../../app/sentinel/lib/evaluation/reviewSample";
 
 const HEADER = "file,reader,page,what,values,source_text,verdict (right / wrong / partly),checker_notes";
 const sheet = (rows: [string, string, number][], verdicts: string[] = []) =>
@@ -95,4 +95,32 @@ test("the sample works on the real first-run sheet: 100 of 254, all seven reader
   assert.equal(Object.keys(d.perReader).length, 7);
   assert.ok(Object.values(d.perReader).every((v) => v.sampled >= 5));
   assert.ok(d.sheet.rows.every((r) => r[6] === "")); // every verdict is still empty: the sample never leaks a mark
+});
+
+test("recall: listed items Sentinel also has count as found, a one-page slip is found but reported, the rest are missed", () => {
+  const listed = parseCsv(
+    "file,reader,page,what (short description),checker_notes\n" +
+      "tcs.pdf,caro,201,clause 3(vii) statutory dues,\n" +
+      "tcs.pdf,caro,202,clause 3(ix) loans,\n" + // Sentinel has it on 203: a page slip
+      "tcs.pdf,ageing,150,receivables ageing,\n" +
+      "tcs.pdf,contingent,262,claims not acknowledged,\n" + // not extracted: a miss
+      "infy.pdf,ageing,150,receivables ageing,\n" // same page, other file: a miss
+  );
+  const extracted = parseCsv("file,reader,page,what,values\ntcs.pdf,caro,201,x,\ntcs.pdf,caro,203,y,\nTCS.pdf,Ageing,150,z,\nwipro.pdf,contingent,262,w,\n");
+  const r = recall(listed, extracted);
+  assert.deepEqual(Object.keys(r.perReader), ["ageing", "caro", "contingent"]);
+  assert.equal(r.perReader.caro.found, 2);
+  assert.equal(r.perReader.caro.nearPage, 1);
+  assert.equal(r.perReader.ageing.found, 1); // case-insensitive on file and reader
+  assert.equal(r.perReader.ageing.listed, 2);
+  assert.equal(r.perReader.contingent.recall, 0);
+  assert.equal(r.overall.listed, 5);
+  assert.equal(r.overall.found, 3);
+  assert.deepEqual(r.missed.map((m) => `${m.file}|${m.reader}|${m.page}`), ["tcs.pdf|contingent|262", "infy.pdf|ageing|150"]);
+  assert.ok(r.overall.interval![0] < 0.6 && r.overall.interval![1] > 0.6);
+});
+
+test("recall: the blank list has the columns recall() reads, and a sheet without them is a clear error", () => {
+  assert.deepEqual(RECALL_HEADER.slice(0, 3), ["file", "reader", "page"]);
+  assert.throws(() => recall({ header: ["file", "what"], rows: [] }, { header: ["file", "reader", "page"], rows: [] }), /listed sheet needs/);
 });

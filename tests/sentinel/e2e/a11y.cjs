@@ -3,7 +3,7 @@
 // a screen reader would meet, so a pass is not a claim of full accessibility.
 //
 //   npm run demo   (or the fake backend and dev server as in browser.cjs)
-//   NODE_PATH=$(npm root -g) node tests/sentinel/e2e/a11y.cjs [--out a11y.json]
+//   node tests/sentinel/e2e/a11y.cjs [--out a11y.json]
 const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");

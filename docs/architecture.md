@@ -70,10 +70,10 @@ Charts are in `lib/viz`: colours and sizes come from `tokens.ts`, never green ag
 | `npm run test:sentinel` | unit and route tests; `-- --test-name-pattern="text"` runs a subset |
 | `npm run test:migrations` | every migration in an embedded Postgres, then the one-paste bundle twice |
 | `npm run migrations:bundle` | one SQL file of all migrations, in order, to paste into the Supabase SQL editor |
-| browser checks | start the fake backend and a dev server, then run `tests/sentinel/e2e/browser.cjs` (steps are in its header). Start from a clean fake backend each time: a second run against the same one fails |
+| browser checks | `npm run test:e2e` starts the fake backend and a dev server, runs `tests/sentinel/e2e/browser.cjs`, restarts the fake (a second run against the same one fails), then runs the accessibility check and the screenshot crawl |
 | `npm run score:*`, `ocr:bench`, `review:sample` | the measurement tools behind `docs/scorecard` and `docs/ocr.md` |
 
-CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, the unit tests, the migration tests and a build. It does not run the browser checks.
+CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, the unit tests, the migration tests and a build, and in a second job `npm run test:e2e` (browser checks, accessibility, screenshot crawl).
 
 ## Known gaps
 

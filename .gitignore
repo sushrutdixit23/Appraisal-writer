@@ -45,3 +45,7 @@ build-log.txt
 
 # built on demand by npm run migrations:bundle
 /supabase/sentinel-migrations.bundle.sql
+
+# browser check output
+/e2e-shots
+/e2e-report

@@ -372,7 +372,7 @@ export default function AddPeriodPage() {
         <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Manage Periods</h1>
         <p style={{ fontSize: "0.9rem", color: T.inkSoft, marginTop: "0.8rem" }}>
           You don&apos;t have any companies of your own yet. (The reference companies are read-only.){" "}
-          <a href="/sentinel/new-project" style={{ color: T.accent }}>Create one via New Project</a> first.
+          <Link href="/sentinel/new-project" style={{ color: T.accent }}>Create one via New Project</Link> first.
         </p>
       </div>
     );
@@ -394,7 +394,7 @@ export default function AddPeriodPage() {
         Add, edit, or delete a period for a company you created
       </p>
       <p style={{ fontSize: "0.82rem", color: T.inkSoft, margin: "-0.9rem 0 1.4rem 0" }}>
-        Adding a new period? <a href="/sentinel/data-entry" data-testid="to-checked-add" style={{ color: T.accent }}>Use the form that checks the figures on the server</a>.
+        Adding a new period? <Link href="/sentinel/data-entry" data-testid="to-checked-add" style={{ color: T.accent }}>Use the form that checks the figures on the server</Link>.
       </p>
 
       {errors.length > 0 && (

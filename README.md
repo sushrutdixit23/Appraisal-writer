@@ -57,6 +57,7 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | Auditor's report checks and Key Audit Matters | Built |
 | Portfolio: holdings, weights by position size, weighted digest | Built, tested (unit, route and browser) |
 | Covenant tracker, KPIs and forensic scores, peers, results brief, investigations | Built |
+| **CMA data workbook for banks** (Forms II to VI: operating statement, balance sheet, current items, MPBF by Tandon methods I and II, funds flow) | Built, tested (unit, route, and recalculated in LibreOffice). Carries only the lines the filed statements give; short-term bank borrowings are a typed input, since filings do not split them out. No projections. |
 | Import: text PDF, CSV, Excel, XBRL, scanned PDF (OCR), large-file upload, CA upload link | Built |
 | **Annual-report fetch from BSE** | Built, tested against a **fake** BSE only. **Not verified against the live site** (it was built where bseindia.com is unreachable). |
 | **Filing watcher** (BSE announcements) | Built, **not verified against the live feed** |
@@ -64,10 +65,10 @@ A designed, send-ready overview is in [`docs/Sentinel-overview.pdf`](docs/Sentin
 | **Reading brief** ("Read first" on each project) | Built, tested. Orders existing findings by stated points (3 high, 1 medium, +2 new this year, +1 worse) and lists what was not read. Whether the order matches an analyst's judgement is not measured. Breached and tight covenants are included. |
 | **Year-on-year change in the notes** | Built, tested (unit and browser). Compares real FY26 reports only against a prior year when one is imported; the real-data test is limited to the layouts of the five FY26 reports. Whether its "changed" matches what a human calls material is not yet measured. |
 | **Early-warning-signal checklist** (13 indicators, four statuses, page and quote) | Built, tested. The seven indicators are worded as in RBI's 7 May 2015 circular on loan frauds, Appendix I (checked against the RBI page on 8 December 2026; that circular is for banks, and RBI's 2026 NBFC directions list no indicators, so it is a starting template). Sentinel tests only some of the seven. |
-| Accuracy: precision and recall of the findings | **Not measured**: needs an outside person to mark the findings. The review pack (a reproducible 100-row sample, an overlap for a second reviewer, an agreement measure) and a reviewer guide are ready: `docs/scorecard/REVIEWER-GUIDE.md`. |
+| Accuracy: precision and recall of the findings | **Not measured**: needs an outside person to mark the findings. The review pack (a reproducible 100-row sample, an overlap for a second reviewer, an agreement measure, and a recall sheet that lists what Sentinel missed) and a reviewer guide are ready: `docs/scorecard/REVIEWER-GUIDE.md`. |
 | Backtest on five known collapses and fifteen controls | **Designed and pre-registered, not run**: needs the filings (`docs/backtest/PROTOCOL.md`). A dated amendment (`docs/backtest/EXPANSION.md`) adds the research report's 14 cases and finds that only about 8 can be tested with an annual-report reader; 6 are exchange or MCA events. |
 | Statement figures read from a whole annual report | **Improved on 2026-11-14: TCS 23 of 23 and Infosys 22 of 24 typed figures match** (was 65% and 58%). Not a held-out test: the fixes were developed on these two reports, so other layouts are unproven. |
-| Automated tests | 910 pass (1 opt-in live-model test skipped), plus migration tests (including a fresh-database two-account isolation test), 91 browser checks and a 19-page accessibility check (re-run 2026-12-10) |
+| Automated tests | 919 pass (1 opt-in live-model test skipped), plus migration tests (including a fresh-database two-account isolation test), 91 browser checks and a 19-page accessibility check. Since 2026-12-11 the browser and accessibility checks also run in CI, with screenshots kept as a build artifact |
 | Accessibility | axe-core (WCAG 2.0/2.1 A and AA rules) finds no violations on 19 Sentinel pages at desktop width (`npm run test:a11y`, run 2026-12-09; it first found 5 kinds of issue, now fixed). Automated rules catch only part of what a screen-reader user meets; no manual screen-reader or keyboard test has been done. |
 | Navigation | 55 of 61 features are reachable from the Projects page in at most three clicks (measured by a crawl, `docs/navigation/README.md`); the menu is ordered by an analyst's route: bring in data, read, decide, export and share, across your book. Six more (the Results brief and its three tools, the Executive dashboard, Confidence calibration) are deliberately left out of the menu to keep it short and work by address only |
 
@@ -328,7 +329,7 @@ npm run score:notes -- <folder of annual-report PDFs>   # the accuracy scorecard
 npm run build
 ```
 
-Browser checks (Playwright, 84 checks against a seeded fake backend): see the header of `tests/sentinel/e2e/browser.cjs` for the four commands (compile the fake, start `serve-fake.cjs`, start `next dev` pointed at it, run `browser.cjs`). CI (`.github/workflows/sentinel.yml`) runs typecheck, unit and route tests, migrations and the build on every push to `main` and every pull request.
+Browser checks (Playwright, 91 checks against a seeded fake backend), the accessibility check and a screenshot crawl run with one command, `npm run test:e2e` (first time: `npx playwright install chromium`). CI (`.github/workflows/sentinel.yml`) runs typecheck, lint, unit and route tests, migrations and the build, and in a second job the browser, accessibility and crawl checks, keeping the screenshots as a download on the run, on every push to `main` and every pull request.
 
 ## Database migrations
 
@@ -369,7 +370,7 @@ Ranked from a research report on analyst workflows and Indian failures (*Sentine
 5. **Auditor, Reg 30, rating-action and pledge watcher** (the BSE feed has to be verified live first).
 6. ~~Multi-year comparison of the notes~~ **built** (see above). Still to do: a multi-year flag *timeline* across three or more years, and checking its "changed" against what outside reviewers call material.
 7. **MCA module**: charges against disclosed borrowings, director changes, late filings (needs a paid data source).
-8. **CAM section generator and CMA builder**, with citations and Word/Excel export.
+8. **CAM section generator**, with citations and Word export. (The CMA data workbook is ~~to do~~ **built**, from filed figures only; projections are not.)
 9. **Related-party graph** across years and entities, and a consolidated-versus-standalone consistency check.
 10. **NBFC counterparty notes** (RBI divergence, net owned fund, ALM buckets), and a forensic memo per company.
 
