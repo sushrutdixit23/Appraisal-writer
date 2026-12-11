@@ -1,0 +1,17 @@
+# Weekly dependency update pull requests, grouped so a week's patch and minor bumps arrive as one change.
+# Each runs the same CI as any other pull request (typecheck, unit tests, build, and the browser, accessibility and crawl checks).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
