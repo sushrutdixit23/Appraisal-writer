@@ -105,8 +105,9 @@ type Line =
 /** One form as a sheet: a title, the unit, a column per period, then each line. Returns nothing; rows are numbered as written. */
 function addForm(wb: ExcelJS.Workbook, name: string, title: string, data: CmaExportData, lines: Line[], inputs: Record<string, number[]>) {
   const ws = wb.addWorksheet(name, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
-  ws.getColumn(1).width = 46;
-  data.periods.forEach((_, i) => { ws.getColumn(i + 2).width = 16; });
+  // Wide enough for the longest line label and the period headings ("FY26 (consolidated)"), so nothing is cut off on screen or in print.
+  ws.getColumn(1).width = Math.min(90, Math.max(46, ...lines.filter((l) => l.kind !== "note").map((l) => l.label.length + 4)));
+  data.periods.forEach((p, i) => { ws.getColumn(i + 2).width = Math.max(16, `${p.label} (${p.basis})`.length + 4); });
   ws.getCell("A1").value = `${data.companyName}: ${title}`;
   ws.getCell("A1").font = { bold: true, size: 13, color: { argb: OXFORD } };
   ws.getCell("A2").value = `Amounts in ${data.currencyUnit}. Plain figures are as filed; shaded figures are formulas Sentinel worked out.`;

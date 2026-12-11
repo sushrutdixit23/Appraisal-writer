@@ -98,7 +98,7 @@ export function ProjectSwitcher({ currentId }: { currentId: string }) {
           </ul>
           <div style={{ borderTop: `1px solid ${T.rule}`, display: "flex", justifyContent: "space-between", padding: "0.5rem 0.8rem", fontSize: "0.8rem" }}>
             <Link href="/sentinel/projects" style={{ color: T.ink }}>All projects</Link>
-            <a href="/sentinel/new-project" style={{ color: T.accent, fontWeight: 600 }}>+ New project</a>
+            <Link href="/sentinel/new-project" style={{ color: T.accent, fontWeight: 600 }}>+ New project</Link>
           </div>
         </div>
       )}

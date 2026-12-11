@@ -90,6 +90,7 @@ const REACHED_OTHER_WAYS: Record<string, string> = {
   "data-entry": "a link on Edit periods, and a command in the palette",
   "reviews/[id]": "a review in the list on Reviews",
   "home": "a redirect that keeps old links working; it is not a destination",
+  "[...slug]": "not a destination: any unmatched address lands here and shows the Sentinel not-found page",
   "results": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
   "executive": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
   "calibration": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",

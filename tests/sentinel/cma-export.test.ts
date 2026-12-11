@@ -156,3 +156,15 @@ test("route: another person's company is not found; no token is 401; no annual s
   assert.equal((await call(null, { workspace_id: mine })).status, 401);
   assert.equal((await call("tok-a", { workspace_id: bare })).status, 404);
 });
+
+test("columns are wide enough for the longest line label and the period headings, so nothing is cut off", async () => {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load((await buildCmaWorkbook({ companyName: "Alpha Tyres", currencyUnit: "Rs crore", periods: [{ ...full, basis: "standalone" }, sparse] })) as never);
+  for (const ws of wb.worksheets.filter((s) => s.name.startsWith("Form"))) {
+    let longest = 0;
+    ws.eachRow((row, n) => { if (n >= 5 && row.getCell(2).value != null) longest = Math.max(longest, String(row.getCell(1).value ?? "").length); });
+    assert.ok((ws.getColumn(1).width ?? 0) >= longest, `${ws.name}: column A is ${ws.getColumn(1).width} wide, longest label is ${longest}`);
+    const head = ws.getRow(4);
+    for (let c = 2; c <= 3; c++) assert.ok((ws.getColumn(c).width ?? 0) >= String(head.getCell(c).value).length, `${ws.name}: period heading ${head.getCell(c).value} is cut off`);
+  }
+});

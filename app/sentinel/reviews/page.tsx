@@ -24,6 +24,7 @@ export const dynamic = "force-dynamic";
 // roadmap's diagram (no backward arrows shown). Reaching Approved or
 // Closed stamps closed_at.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -204,9 +205,9 @@ export default function ReviewCyclesPage() {
         </h1>
         <p style={{ fontSize: "0.9rem", color: T.inkSoft, marginTop: "0.8rem" }}>
           You don&apos;t have any companies yet.{" "}
-          <a href="/sentinel/new-project" style={{ color: T.accent }}>
+          <Link href="/sentinel/new-project" style={{ color: T.accent }}>
             Create one via New Project
-          </a>{" "}
+          </Link>{" "}
           first.
         </p>
       </div>
