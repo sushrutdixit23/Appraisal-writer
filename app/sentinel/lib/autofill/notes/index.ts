@@ -9,7 +9,7 @@
 import type { PdfPage } from "../../extraction";
 import type { FinancialStatement } from "../../types";
 import { ageingFindings, readReceivablesAgeing, type NoteFinding } from "./ageing";
-import { caroFindings, readCaro, type ClauseStatus } from "./caro";
+import { caroFindings, clauseKey, readCaro, type ClauseStatus } from "./caro";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { maturityFindings, readMaturities } from "./maturity";
@@ -30,7 +30,7 @@ export type AnnualNotes = {
   read: Record<NoteKind, number>;
   /** The company's own ratio figures, as disclosed, kept for the cross-check and the reader. */
   ratios: { id: RatioId; current: number; previous: number; page: number; basis: string | null }[];
-  /** Every CARO clause the reader recognised, clean or not: what lets a checklist say "read and clear" rather than only "nothing raised". Absent on notes stored
+  /** Every CARO clause the reader recognised, clean or not (id: the 2020 numeral, or "16:" and the numeral for a CARO 2016 annexure): what lets a checklist say "read and clear" rather than only "nothing raised". Absent on notes stored
    * before it was kept, which a checklist must treat as unknown, not clear. */
   caro_clauses?: { id: string; status: ClauseStatus; page: number; scope: "standalone" | "consolidated" | "unknown" }[];
 };
@@ -77,7 +77,7 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     findings,
     read: { ageing: ageing.length, ratios: ratios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0), disclosures: disclosed.sentences },
     ratios: ratios.map((r) => ({ id: r.id, current: r.current, previous: r.previous, page: r.page, basis: r.basis })),
-    caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: c.id, status: c.status, page: c.page, scope: r.scope }))),
+    caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
   };
 }
 
