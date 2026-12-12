@@ -3,9 +3,29 @@
 
 import ExcelJS from "exceljs";
 import { FACT_COLUMNS, FINDING_COLUMNS, type TidyFact, type TidyFinding } from "../tidy";
+import { OFFICE_FONTS, OOXML, SEVERITY, TAGLINE } from "../exportBrand";
 
-const INK_SOFT = "FF5C5850";
-const BACKGROUND = "FFF7F3EB";
+// Brand colours as ARGB, the form exceljs takes.
+const argb = (k: keyof typeof OOXML) => `FF${OOXML[k]}`;
+const INK = argb("ink");
+const INK_SOFT = argb("inkSoft");
+const OXFORD = argb("oxford");
+const RULE = argb("rule");
+const WASH = { high: `FF${SEVERITY.high.wash.slice(1)}`, medium: `FF${SEVERITY.medium.wash.slice(1)}` };
+const BODY_FONT = OFFICE_FONTS.text;
+
+/** Printing: landscape, every column on one page width, the header row repeated. */
+const PRINT: Partial<ExcelJS.PageSetup> = { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:1" };
+
+/** The header row of every sheet: Oxford blue with white text, like the deck's and the PDF's tables, so the file reads as Sentinel's at a glance. */
+function styleHeader(row: ExcelJS.Row) {
+  row.height = 22;
+  row.eachCell((cell) => {
+    cell.font = { name: BODY_FONT, bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: OXFORD } };
+    cell.alignment = { vertical: "middle" };
+  });
+}
 
 const GUIDE: [string, string][] = [
   ["Cross-check", "Recomputes ten ratios from the reported lines with Excel formulas of their own and sets the result beside Sentinel's. Every row should say agrees; a row that says DIFFERS is a reason to look at the filing line, not to trust either number."],
@@ -23,7 +43,9 @@ function addTable(workbook: ExcelJS.Workbook, sheetName: string, tableName: stri
   const body = rows.length ? rows : [columns.map(() => null)];
   sheet.addTable({ name: tableName, ref: "A1", headerRow: true, totalsRow: false, style: { theme: "TableStyleLight1", showRowStripes: true }, columns: columns.map((name) => ({ name, filterButton: true })), rows: body });
   sheet.columns.forEach((c, i) => { c.width = widths[i] ?? 14; });
-  sheet.getRow(1).eachCell((cell) => { cell.font = { bold: true, color: { argb: INK_SOFT } }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BACKGROUND } }; });
+  styleHeader(sheet.getRow(1));
+  sheet.properties.tabColor = { argb: OXFORD };
+  sheet.pageSetup = PRINT;
   return sheet;
 }
 
@@ -62,7 +84,9 @@ const NOT_COMPUTED = "not computed (an input is missing)";
 function addCrossCheck(workbook: ExcelJS.Workbook, facts: TidyFact[]) {
   const sheet = workbook.addWorksheet("Cross-check", { views: [{ state: "frozen", ySplit: 1 }] });
   sheet.addRow(["period_label", "basis", "ratio", "Sentinel value", "Recomputed in Excel", "difference", "result"]);
-  sheet.getRow(1).eachCell((cell) => { cell.font = { bold: true, color: { argb: INK_SOFT } }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: BACKGROUND } }; });
+  styleHeader(sheet.getRow(1));
+  sheet.properties.tabColor = { argb: argb("gold") };
+  sheet.pageSetup = PRINT;
   [14, 14, 24, 16, 20, 14, 36].forEach((w, i) => { sheet.getColumn(i + 1).width = w; });
   const last = Math.max(2, facts.length + 1);
   // Facts sheet columns: B basis, C period_label, G item_key, I value.
@@ -94,6 +118,16 @@ function addCrossCheck(workbook: ExcelJS.Workbook, facts: TidyFact[]) {
     }
   }
   if (r === 2) sheet.addRow(["No statement rows to check."]);
+  else {
+    // The result column in words and colour together: green for agrees, oxblood for any difference.
+    sheet.addConditionalFormatting({
+      ref: `G2:G${r - 1}`,
+      rules: [
+        { type: "containsText", operator: "containsText", text: "DIFFERS", priority: 1, style: { font: { bold: true, color: { argb: argb("oxblood") } } } },
+        { type: "containsText", operator: "containsText", text: "agrees", priority: 2, style: { font: { color: { argb: argb("green") } } } },
+      ],
+    });
+  }
 }
 
 export async function buildDataWorkbook(opts: { company: string; unitLabel: string; facts: TidyFact[]; findings: TidyFinding[] }): Promise<Buffer> {
@@ -101,19 +135,66 @@ export async function buildDataWorkbook(opts: { company: string; unitLabel: stri
   workbook.creator = "Sentinel";
   workbook.created = new Date();
 
-  const read = workbook.addWorksheet("Read me");
-  read.getColumn(1).width = 20;
-  read.getColumn(2).width = 110;
-  read.addRow([`${opts.company}: Sentinel data`]).font = { bold: true, size: 14 };
-  read.addRow([`Amounts in ${opts.unitLabel || "the unit named in each row"}. Built from the same stored statements as the screens.`]);
-  read.addRow([]);
-  for (const [k, v] of GUIDE) { const row = read.addRow([k, v]); row.getCell(1).font = { bold: true }; row.getCell(2).alignment = { wrapText: true, vertical: "top" }; }
+  // The cover: what the file is, whose figures, in what unit, and what each sheet holds. No gridlines, so it reads as a page.
+  const read = workbook.addWorksheet("Read me", { views: [{ showGridLines: false }], properties: { tabColor: { argb: argb("gold") } } });
+  read.pageSetup = { ...PRINT, printTitlesRow: undefined };
+  read.getColumn(1).width = 3;
+  read.getColumn(2).width = 22;
+  read.getColumn(3).width = 104;
+  read.getRow(2).height = 22;
+  read.getCell("B2").value = "\u25c6 Sentinel";
+  read.getCell("B2").font = { name: OFFICE_FONTS.display, size: 14, color: { argb: OXFORD } };
+  read.getCell("C2").value = TAGLINE.toUpperCase();
+  read.getCell("C2").font = { name: BODY_FONT, size: 9, color: { argb: INK_SOFT } };
+  read.getCell("C2").alignment = { vertical: "middle" };
+  read.getRow(4).height = 34;
+  read.getCell("B4").value = `${opts.company}: Sentinel data`;
+  read.getCell("B4").font = { name: OFFICE_FONTS.display, size: 24, color: { argb: INK } };
+  read.getCell("B5").value = `Amounts in ${opts.unitLabel || "the unit named in each row"}. Built from the same stored statements as the screens. Prepared ${new Date().toISOString().slice(0, 10)}.`;
+  read.getCell("B5").font = { name: BODY_FONT, size: 11, color: { argb: INK_SOFT } };
+  const guideHead = read.getRow(7);
+  guideHead.getCell(2).value = "Sheet or term";
+  guideHead.getCell(3).value = "What it holds, and how to use it";
+  for (const c of [2, 3]) {
+    const cell = guideHead.getCell(c);
+    cell.font = { name: BODY_FONT, size: 9, bold: true, color: { argb: INK_SOFT } };
+    cell.border = { bottom: { style: "medium", color: { argb: INK } } };
+  }
+  GUIDE.forEach(([k, v], i) => {
+    const row = read.getRow(8 + i);
+    row.getCell(2).value = k;
+    row.getCell(3).value = v;
+    row.getCell(2).font = { name: BODY_FONT, bold: true, color: { argb: OXFORD } };
+    row.getCell(3).font = { name: BODY_FONT, color: { argb: INK } };
+    row.getCell(2).alignment = { vertical: "top" };
+    row.getCell(3).alignment = { wrapText: true, vertical: "top" };
+    for (const c of [2, 3]) row.getCell(c).border = { bottom: { style: "thin", color: { argb: RULE } } };
+    row.height = Math.max(20, Math.ceil(v.length / 110) * 16 + 6);
+  });
+  const noteCell = read.getCell(`B${9 + GUIDE.length}`);
+  noteCell.value = "Draft for analyst review. A finding is a reason to read the page it names, not a conclusion about the company.";
+  noteCell.font = { name: BODY_FONT, size: 9, italic: true, color: { argb: INK_SOFT } };
 
   const factSheet = addTable(workbook, "Facts", "SentinelFacts", FACT_COLUMNS, opts.facts.map((f) => FACT_COLUMNS.map((c) => f[c])), [22, 14, 14, 16, 12, 18, 28, 36, 16, 12, 10, 60]);
   const valueCol = FACT_COLUMNS.indexOf("value") + 1;
   factSheet.getColumn(valueCol).numFmt = "#,##0.00##;[Red]-#,##0.00##";
   addCrossCheck(workbook, opts.facts);
-  addTable(workbook, "Findings", "SentinelFindings", FINDING_COLUMNS, opts.findings.map((f) => FINDING_COLUMNS.map((c) => f[c])), [22, 14, 14, 22, 28, 10, 70, 90, 8]);
+  const findingSheet = addTable(workbook, "Findings", "SentinelFindings", FINDING_COLUMNS, opts.findings.map((f) => FINDING_COLUMNS.map((c) => f[c])), [22, 14, 14, 22, 28, 10, 60, 80, 8, 30, 12]);
+  const col = (name: (typeof FINDING_COLUMNS)[number]) => FINDING_COLUMNS.indexOf(name) + 1;
+  for (const name of ["title", "detail"] as const) findingSheet.getColumn(col(name)).alignment = { wrapText: true, vertical: "top" };
+  findingSheet.getColumn(col("page")).alignment = { horizontal: "center", vertical: "top" };
+  if (opts.findings.length > 0) {
+    // Each finding's row shaded in its severity's colour; the severity word itself stays in its column.
+    const sev = findingSheet.getColumn(col("severity")).letter;
+    const lastCol = findingSheet.getColumn(FINDING_COLUMNS.length).letter;
+    findingSheet.addConditionalFormatting({
+      ref: `A2:${lastCol}${opts.findings.length + 1}`,
+      rules: [
+        { type: "expression", formulae: [`$${sev}2="high"`], priority: 1, style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: WASH.high } } } },
+        { type: "expression", formulae: [`$${sev}2="medium"`], priority: 2, style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: WASH.medium } } } },
+      ],
+    });
+  }
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }

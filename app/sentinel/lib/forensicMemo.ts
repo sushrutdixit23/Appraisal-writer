@@ -70,7 +70,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
 
   // The same one-line verdict the PDF credit pack and the committee deck open with (creditRead.ts), so the three files cannot disagree.
   const verdict = buildCreditRead(workspace, statements, covenants, today).verdict;
-  const start: NoteBlock[] = [{ kind: "paragraph", text: verdict.headline }, { kind: "paragraph", text: brief.headline }, { kind: "paragraph", text: concernLine(concernPoints(allFindings)), italic: true }];
+  const start: NoteBlock[] = [{ kind: "paragraph", text: verdict.headline, tone: verdict.tone }, { kind: "paragraph", text: brief.headline }, { kind: "paragraph", text: concernLine(concernPoints(allFindings)), italic: true }];
   if (brief.items.length > 0) {
     start.push({
       kind: "table",
