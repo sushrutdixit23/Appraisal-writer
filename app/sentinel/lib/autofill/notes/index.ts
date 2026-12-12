@@ -21,6 +21,13 @@ import { liquidityFindings, readLiquidity } from "./liquidity";
 import { msmeFindings, readMsme } from "./msme";
 import { readStores, storeFindings } from "./stores";
 import { readWorkingCapital, workingCapitalFindings } from "./workingCapital";
+import { realEstateFindings } from "./realEstate";
+import { epcFindings } from "./epc";
+import { nbfcCoverFindings } from "./nbfcCover";
+import { manufacturingFindings } from "./manufacturing";
+import { powerFindings } from "./power";
+import { pharmaFindings } from "./pharma";
+import { itFindings } from "./itServices";
 import { maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
@@ -96,6 +103,13 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     ...tag("ratios", liquidityFindings(liquidity, figures, leases.liabilities?.current ?? null, lender)),
     ...tag("disclosures", msmeFindings(msme)),
     ...tag("disclosures", storeFindings(stores)),
+    ...tag("ratios", realEstateFindings(pages, figures, lender)),
+    ...tag("ratios", epcFindings(pages, figures, lender)),
+    ...tag("ratios", nbfcCoverFindings(pages, figures, lenderRead.figures, lender)),
+    ...tag("ratios", manufacturingFindings(pages, figures, lender)),
+    ...tag("ratios", powerFindings(pages, figures, lender)),
+    ...tag("disclosures", pharmaFindings(pages, figures, lender)),
+    ...tag("ratios", itFindings(pages, figures, lender)),
   ];
   // The company's own current ratio and net margin against what Sentinel computed from the statements it read: a disagreement is worth a look either way.
   if (ctx.statement) {
