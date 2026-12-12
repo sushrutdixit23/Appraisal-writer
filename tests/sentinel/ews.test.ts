@@ -7,7 +7,7 @@ import { buildEws, EWS_SOURCE_NOTE, EWS_THRESHOLDS, type EwsChecklist } from "..
 import { st, ws } from "./helpers";
 
 const W = ws("a", { owner_id: "me", is_public_reference: false, sector: "technology", comparison_basis: "consolidated" });
-const READ0 = { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0 };
+const READ0 = { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 };
 type Clause = NonNullable<AnnualNotes["caro_clauses"]>[number];
 const clause = (id: string, status: Clause["status"], page = 400): Clause => ({ id, status, page, scope: "standalone" });
 const notes = (over: Partial<AnnualNotes> = {}): string => serialiseNotes({ read: { ...READ0, caro: 5 }, findings: [], ratios: [], caro_clauses: [], ...over });

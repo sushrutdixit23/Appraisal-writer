@@ -5,7 +5,7 @@ import { serialiseNotes, type AnnualNotes } from "../../app/sentinel/lib/autofil
 import { creditFileSteps } from "../../app/sentinel/lib/creditFile";
 import { st } from "./helpers";
 
-const notes = serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0 }, ratios: [], caro_clauses: [], findings: [] } as AnnualNotes);
+const notes = serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 }, ratios: [], caro_clauses: [], findings: [] } as AnnualNotes);
 const state = (i: Parameters<typeof creditFileSteps>[0]) => Object.fromEntries(creditFileSteps(i).map((s) => [s.id, s.state]));
 
 test("an empty company: everything to do, and no finding step is called done", () => {
@@ -29,7 +29,7 @@ test("the memo step is never marked done, because Sentinel does not know a downl
 
 test("stored note excerpts are cut at a word boundary, never mid-word", () => {
   const long = "According to the information and explanations given to us, ".repeat(20);
-  const out = JSON.parse(serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 1, contingent: 0, maturity: 0, related_parties: 0 }, ratios: [], caro_clauses: [], findings: [{ note: "caro", id: "x", severity: "medium", page: 1, title: long, detail: long }] } as unknown as AnnualNotes)) as { f?: { t: string; d: string }[] };
+  const out = JSON.parse(serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 1, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 }, ratios: [], caro_clauses: [], findings: [{ note: "caro", id: "x", severity: "medium", page: 1, title: long, detail: long }] } as unknown as AnnualNotes)) as { f?: { t: string; d: string }[] };
   const f = out.f?.[0];
   assert.ok(f, "finding stored");
   for (const s of [f.t, f.d]) { assert.ok(s.length <= 430); assert.ok(s.endsWith(" ...")); const last = s.slice(0, -4).split(" ").pop()!; assert.ok(long.split(" ").includes(last), `ends on a whole word, got "${last}"`); }
