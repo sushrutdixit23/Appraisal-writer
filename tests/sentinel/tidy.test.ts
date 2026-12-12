@@ -14,7 +14,7 @@ import { st, ws } from "./helpers";
 const W = ws("a", { company_name: "Alpha 'Tyres' Ltd" });
 const FY26 = st("a", { period_label: "FY26", period_end_date: "2026-03-31", revenue_from_operations: 1000, ebitda: 200, profit_before_tax: 120, profit_after_tax: 80, finance_costs: 30, current_assets: 500, current_liabilities: 250, inventory: 200, total_debt: 400, total_equity: 800, total_assets: 2000, cash_and_equivalents: 100 });
 const FY25 = st("a", { period_label: "FY25", period_end_date: "2025-03-31", revenue_from_operations: 800, ebitda: 150, profit_before_tax: 90, profit_after_tax: 60 });
-const note = (title: string) => serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0 }, ratios: [], findings: [{ note: "ageing", id: "ageing_over_1y", severity: "medium", title, detail: "as printed, with 'quotes' and, commas", page: 184 }] });
+const note = (title: string) => serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 }, ratios: [], findings: [{ note: "ageing", id: "ageing_over_1y", severity: "medium", title, detail: "as printed, with 'quotes' and, commas", page: 184 }] });
 
 test("facts: one row per period and line, in the reported unit; a missing line is a blank, never a zero", () => {
   const facts = buildTidyFacts(W, [FY26, FY25], "INR crore");

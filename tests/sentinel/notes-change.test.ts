@@ -9,7 +9,7 @@ import { st, ws } from "./helpers";
 
 const W = ws("a", { owner_id: "me", is_public_reference: false, comparison_basis: "consolidated" });
 type Read = Partial<AnnualNotes["read"]>;
-const R = (r: Read = {}) => ({ ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, ...r });
+const R = (r: Read = {}) => ({ ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0, ...r });
 type F = { note: AnnualNotes["findings"][number]["note"]; id: string; severity: "high" | "medium" | "info"; title: string; page?: number };
 const notes = (read: Read, findings: F[] = [], caro_clauses?: AnnualNotes["caro_clauses"]): AnnualNotes => parseNotes(serialiseNotes({ read: R(read), ratios: [], caro_clauses, findings: findings.map((f) => ({ ...f, detail: "as printed", page: f.page ?? 1 })) }))!;
 const checks = (opinion: string, findings: { id: string; s?: string; t: string; p?: number }[] = []) => parseChecks(JSON.stringify({ o: opinion, f: findings.map((f) => ({ id: f.id, s: f.s ?? "high", t: f.t, d: "as printed", p: f.p ?? 9 })) }));
@@ -124,7 +124,7 @@ test("coverage lists which notes were read in which year, and the summary counts
   const c = diffNotes(side("FY26", now), side("FY25", prior));
   const m = c.coverage.find((x) => x.kind === "maturity")!;
   assert.deepEqual([m.read_prior, m.read_current], [false, true]);
-  assert.equal(c.coverage.length, 7); // six notes plus the auditor's report
+  assert.equal(c.coverage.length, 8); // seven notes plus the auditor's report
   assert.equal(c.summary.new + c.summary.resolved + c.summary.changed + c.summary.prior_unread + c.summary.now_unread, c.items.length);
 });
 

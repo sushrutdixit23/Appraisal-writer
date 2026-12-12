@@ -18,6 +18,7 @@ import { detectUnitInText } from "../units";
 import { runAnnualReportChecks, summariseChecks } from "./annualChecks";
 import type { NumericField } from "../fields";
 import { readAnnualNotes, summarise as summariseNotes } from "./notes";
+import { readUnbilledTotals, type UnbilledRead } from "./unbilled";
 import { checkAndDowngrade, deriveFields, type Raw } from "./derive";
 import { matchLabel, statementOfHeading, type StatementKind, type Target } from "./labels";
 import { findDates, findFiscalYearRanges, periodForEndDate } from "./periods";
@@ -161,6 +162,14 @@ function previousYear(iso: string): string {
 
 const RUNNING_HEAD = /\b(?:annual|integrated)\s+report\b/i;
 const NOTE_REF_TAIL = /\s+\d{1,2}\s?\([a-z]{1,2}\)$/i;
+// A list of dotted note references ("Depreciation and amortization expenses  2.2, 2.4.2 and 2.21  4,902  4,812"): the last
+// reference is taken as the note column, and the rest ("2.2, 2.4.2 and") is left on the label, where it stops the label matching.
+const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
+const stripNoteRefs = (label: string) => {
+  const t = label.replace(NOTE_REF_TAIL, "");
+  const m = t.match(NOTE_LIST_TAIL);
+  return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
+};
 
 type Parent = { name: string; heading: RegExp; parts: { pattern: RegExp; targets: Target[] }[] };
 const PARENTS: Parent[] = [
@@ -194,7 +203,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   for (const line of lines) {
     const r = splitRow(line);
     // A lettered note reference ("Property, plant and equipment 8(a) 8,259 8,346") is not an amount, so it is left on the end of the label: take it off.
-    if (r && r.label.length > 1) rows.push({ label: r.label.replace(NOTE_REF_TAIL, ""), tokens: r.tokens, text: line });
+    if (r && r.label.length > 1) rows.push({ label: stripNoteRefs(r.label), tokens: r.tokens, text: line });
   }
 
   // A note-number column ("Revenue from operations  24  1,000.00  900.00") shows up as one extra small
@@ -406,13 +415,48 @@ export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {
   }
   periods.sort((a, b) => (b.period_end_date ?? "").localeCompare(a.period_end_date ?? ""));
 
+  // A debt-free balance sheet prints no borrowings line, so total debt is left unread and leverage shows as "no data". When the whole
+  // equity-and-liabilities side is on one page and nothing on that page names a borrowing of any kind, total debt is set to nil (lease
+  // liabilities are not debt here, as for every other company).
+  const DEBT_WORDS = /borrowing|debenture|term loan|loans? from|commercial paper|bonds?\b|external commercial|cash credit|overdraft|working capital (?:loan|demand)|notes payable/i;
+  for (const p of periods) {
+    if (p.fields.total_debt) continue;
+    const at = p.fields.current_liabilities?.source.match(/^p\.(\d+)/);
+    const page = at ? pages.find((x) => x.num === Number(at[1])) : null;
+    if (!page || !p.fields.total_equity) continue;
+    const text = page.text;
+    if (!/total equity and liabilities/i.test(text) || !/non-current liabilities/i.test(text) || !/\bcurrent liabilities/i.test(text) || DEBT_WORDS.test(text)) continue;
+    p.fields.total_debt = { value: 0, source: `p.${page.num} | no borrowings line on the equity-and-liabilities page`, confidence: "medium", derived: "nil: the equity-and-liabilities page names no borrowing of any kind (lease liabilities are not counted as debt)" };
+  }
+
+  // Unbilled revenue printed only as a total in the notes (Infosys): added to billed receivables, the basis this sector's receivable ratios use.
+  const unitNow = selection.unit ?? detectUnitInText(selection.text);
+  if (unitNow?.unit === "INR_CRORE") {
+    const byBasis = new Map<string, UnbilledRead[]>();
+    for (const p of periods) {
+      if (p.fields.unbilled_revenue || !p.period_end_date || !p.basis) continue;
+      if (!byBasis.has(p.basis)) byBasis.set(p.basis, readUnbilledTotals(pages, p.basis));
+      const hit = byBasis.get(p.basis)!.find((u) => u.end_date === p.period_end_date);
+      if (!hit) continue;
+      const src = `p.${hit.page} | ${hit.text}`;
+      p.fields.unbilled_revenue = { value: hit.value, source: src, confidence: "medium" };
+      const billed = p.fields.trade_receivables;
+      if (billed) {
+        p.fields.trade_receivables = { value: round2(billed.value + hit.value), source: `${billed.source}; ${src}`, confidence: billed.confidence === "low" ? "low" : "medium", derived: "billed trade receivables plus unbilled revenue from the notes" };
+        p.notes.push(`Receivables include unbilled revenue of ${hit.value.toLocaleString("en-IN")} crore, read from p.${hit.page}, as this sector's receivable ratios expect.`);
+      }
+    }
+  }
+
   // The notes to the accounts (ageing, CARO, ratios, contingent liabilities, maturities, related parties), with the filing's own latest-year figures for scale.
   // Only an annual report has them; a results announcement finds none and the field is null.
   const year = periods.find((p) => p.period_type === "FY");
   const v = (k: NumericField) => year?.fields[k]?.value ?? null;
+  const sure = (k: NumericField) => (year?.fields[k] && year.fields[k]!.confidence !== "low" && !year.fields[k]!.derived ? year.fields[k]!.value : null);
   const annualNotes = readAnnualNotes(pages, {
     net_worth: v("total_equity"), revenue: v("revenue_from_operations"), expenses: v("total_expenses"),
     statement: year ? { basis: year.basis ?? "consolidated", current_assets: v("current_assets"), current_liabilities: v("current_liabilities"), profit_after_tax: v("profit_after_tax") ?? 0, revenue_from_operations: v("revenue_from_operations") ?? 0 } : null,
+    leverage: year ? { finance_costs: sure("finance_costs"), profit_before_tax: sure("profit_before_tax"), total_debt: sure("total_debt"), total_equity: sure("total_equity"), revenue: sure("revenue_from_operations") } : null,
   });
   const anyNotes = Object.values(annualNotes.read).some((n) => n > 0);
   if (anyNotes) notes.push(summariseNotes(annualNotes));

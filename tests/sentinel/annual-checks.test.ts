@@ -118,3 +118,26 @@ test("through the file reader: a text PDF that holds an auditor's report returns
   const without = await readFileToResult(await makePdf(ANNUAL_REPORT_PAGES), "ar.pdf", "application/pdf", {});
   assert.equal(without.annual_report_checks, null);
 });
+
+// Found on the back-test of six Indian borrowers that later went bad (Dec 2026). Future Retail and Gensol print the report's heading with a line break inside
+// it; Videocon's FY2016-17 report uses the older heading "Report on the Standalone Financial Statements" and numbers its sections.
+test("the report's heading is found when a line break falls inside it", () => {
+  const pages = [page(84, "To the Members of", "Acme Limited", "Report on the Audit of the Standalone Financial", "Statements", ...OPINION_CLEAN, "Emphasis of Matter", "We draw attention to Note 5 which describes the impact of the pandemic. Our opinion is not modified in respect of this matter.")];
+  const r = runAnnualReportChecks(pages)!;
+  assert.deepEqual(r.report_pages, [84]);
+  assert.deepEqual(r.findings.map((f) => [f.id, f.severity]), [["emphasis", "medium"]]);
+});
+
+test("the older heading 'Report on the Standalone Financial Statements', with numbered sections, is found and its qualification read", () => {
+  const pages = [page(49, "INDEPENDENT AUDITORS' REPORT", "To the Members of Acme Limited", "Report on the Standalone Financial Statements",
+    "We have audited the accompanying standalone financial statements of Acme Limited.",
+    "4. Basis for Qualified Opinion", "The Company has investments of Rs 75,002 million in a subsidiary whose net worth is eroded; no provision has been made.",
+    "5. Qualified Opinion", "In our opinion, except for the effects of the matter described in the Basis for Qualified Opinion paragraph, the statements give a true and fair view.")];
+  const r = runAnnualReportChecks(pages)!;
+  assert.equal(r.opinion, "qualified");
+  assert.match(r.findings.find((f) => f.id === "qualified")!.detail, /investments of Rs 75,002 million/);
+});
+
+test("the older heading alone is not taken for the report when the page does not say 'we have audited' (a directors' report can carry the same words)", () => {
+  assert.equal(runAnnualReportChecks([page(12, "Report on the Standalone Financial Statements", "The Board presents the statements for the year.")]), null);
+});

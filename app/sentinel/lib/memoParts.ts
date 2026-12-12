@@ -20,6 +20,7 @@ export const FINDING_CATEGORIES = [
   "Borrowings and covenants",
   "Contingent liabilities",
   "Reported ratios",
+  "Events the company disclosed",
 ] as const;
 export type FindingCategory = (typeof FINDING_CATEGORIES)[number];
 
@@ -30,6 +31,7 @@ const NOTE_CATEGORY: Record<NoteKind, FindingCategory> = {
   maturity: "Borrowings and covenants",
   contingent: "Contingent liabilities",
   ratios: "Reported ratios",
+  disclosures: "Events the company disclosed",
 };
 
 export function categoryFor(source: PortfolioFinding["source"], note?: NoteKind): FindingCategory {
@@ -148,6 +150,7 @@ function categoryTested(category: FindingCategory, cov: PolicyCoverage): boolean
     case "Borrowings and covenants": return (n?.maturity ?? 0) > 0 || cov.covenants_on_file;
     case "Contingent liabilities": return (n?.contingent ?? 0) > 0;
     case "Reported ratios": return (n?.ratios ?? 0) > 0;
+    case "Events the company disclosed": return (n?.disclosures ?? 0) > 0;
   }
 }
 

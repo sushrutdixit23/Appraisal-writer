@@ -12,7 +12,7 @@ import { st, ws } from "./helpers";
 const W = ws("a", { owner_id: "me", is_public_reference: false, comparison_basis: "consolidated", company_name: "Acme Ltd", currency_unit: "INR_CRORE" });
 type F = { note: AnnualNotes["findings"][number]["note"]; id: string; severity: "high" | "medium" | "info"; title: string; page: number };
 const notes = (read: Partial<AnnualNotes["read"]>, findings: F[]) =>
-  serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, ...read }, ratios: [], caro_clauses: [], findings: findings.map((f) => ({ ...f, detail: `printed words for ${f.title}` })) } as AnnualNotes);
+  serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0, ...read }, ratios: [], caro_clauses: [], findings: findings.map((f) => ({ ...f, detail: `printed words for ${f.title}` })) } as AnnualNotes);
 const fy = (n: string | null, extra: Record<string, unknown> = {}) => st("a", { period_label: "FY26", period_end_date: "2026-03-31", basis: "consolidated", annual_report_notes: n, ...extra });
 const TODAY = "2026-12-10";
 
@@ -22,7 +22,7 @@ test("each reader maps to one fixed category, and every category is reachable", 
   assert.equal(categoryFor("notes", "caro"), "Auditor's report and statutory answers");
   assert.equal(categoryFor("auditor"), "Auditor's report and statutory answers");
   assert.equal(categoryFor("covenant"), "Borrowings and covenants");
-  const reached = new Set(["ageing", "ratios", "caro", "contingent", "maturity", "related_parties"].map((k) => categoryFor("notes", k as never)));
+  const reached = new Set(["ageing", "ratios", "caro", "contingent", "maturity", "related_parties", "disclosures"].map((k) => categoryFor("notes", k as never)));
   assert.equal(reached.size, FINDING_CATEGORIES.length);
 });
 
@@ -85,14 +85,14 @@ test("policy rules: breach, met, and 'not tested' is never 'met'", () => {
     { id: "rp", label: "No related-party finding", type: "no_finding", category: "Related parties", min_severity: "medium" },
     { id: "lev", label: "Leverage at most 3x", type: "ratio", metric: "net_debt_ebitda", limit: 3 },
   ] });
-  const out = evaluatePolicy(policy!, W, stmts, findings, { notes_read: { ageing: 0, ratios: 0, caro: 5, contingent: 0, maturity: 0, related_parties: 0 }, auditor_read: false, covenants_on_file: false }, TODAY);
+  const out = evaluatePolicy(policy!, W, stmts, findings, { notes_read: { ageing: 0, ratios: 0, caro: 5, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 }, auditor_read: false, covenants_on_file: false }, TODAY);
   const by = Object.fromEntries(out.map((o) => [o.rule.id, o]));
   assert.equal(by.cr.status, "breach");           // 1.0 < 1.33
   assert.equal(by.aud.status, "breach");          // the CARO fraud answer
   assert.equal(by.aud.page, 437);
   assert.equal(by.rp.status, "not_tested");       // the related-party note was not read: silence is not "met"
   assert.equal(by.lev.status, "not_tested");      // no EBITDA/debt on file
-  const reread = evaluatePolicy(policy!, W, stmts, findings, { notes_read: { ageing: 0, ratios: 0, caro: 5, contingent: 0, maturity: 0, related_parties: 3 }, auditor_read: false, covenants_on_file: false }, TODAY);
+  const reread = evaluatePolicy(policy!, W, stmts, findings, { notes_read: { ageing: 0, ratios: 0, caro: 5, contingent: 0, maturity: 0, related_parties: 3, disclosures: 0 }, auditor_read: false, covenants_on_file: false }, TODAY);
   assert.equal(reread.find((o) => o.rule.id === "rp")!.status, "met");
 });
 
