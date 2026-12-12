@@ -15,6 +15,7 @@ import type { EarningsNote, NoteBlock, NoteSection } from "./earningsNote";
 import { concernLine, concernPoints, covenantTable, evaluatePolicy, FINDING_CATEGORIES, rupeeContext, rupeeLine, type LenderPolicy } from "./memoParts";
 import { findingsFor } from "./portfolio";
 import { BRIEF_CAVEAT, buildReadingBrief } from "./readingBrief";
+import { buildCreditRead } from "./creditRead";
 import type { FinancialStatement, Workspace } from "./types";
 
 export const MEMO_BANNER = "DRAFT for analyst review. Built from the findings Sentinel's readers produced; open each page in the filing and check it before it goes into a credit file.";
@@ -67,7 +68,9 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     });
   }
 
-  const start: NoteBlock[] = [{ kind: "paragraph", text: brief.headline }, { kind: "paragraph", text: concernLine(concernPoints(allFindings)), italic: true }];
+  // The same one-line verdict the PDF credit pack and the committee deck open with (creditRead.ts), so the three files cannot disagree.
+  const verdict = buildCreditRead(workspace, statements, covenants, today).verdict;
+  const start: NoteBlock[] = [{ kind: "paragraph", text: verdict.headline }, { kind: "paragraph", text: brief.headline }, { kind: "paragraph", text: concernLine(concernPoints(allFindings)), italic: true }];
   if (brief.items.length > 0) {
     start.push({
       kind: "table",
