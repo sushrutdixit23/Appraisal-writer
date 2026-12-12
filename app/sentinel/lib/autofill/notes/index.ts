@@ -15,6 +15,12 @@ import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
 import { lenderFindings, readLenderFigures } from "./nbfc";
+import { repairFigures, type YearFigures } from "./figures";
+import { leaseFindings, readLeases } from "./leases";
+import { liquidityFindings, readLiquidity } from "./liquidity";
+import { msmeFindings, readMsme } from "./msme";
+import { readStores, storeFindings } from "./stores";
+import { readWorkingCapital, workingCapitalFindings } from "./workingCapital";
 import { maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
@@ -46,6 +52,9 @@ export type NotesContext = {
   statement?: Pick<FinancialStatement, "current_assets" | "current_liabilities" | "profit_after_tax" | "revenue_from_operations" | "basis"> | null;
   /** Borrowing and interest figures read from the statements with more than low confidence, for the debt checks when the company prints no ratio of its own. */
   leverage?: LeverageStatement | null;
+  /** This year's and last year's statement figures as read, with their pages: for readers that go back to a statement page for a line the statements do not keep
+   * (leases, current borrowings) and for the working-capital and refinancing checks. */
+  figures?: YearFigures | null;
 };
 
 const RANK = { high: 0, medium: 1, info: 2 } as const;
@@ -63,6 +72,12 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
   const g186 = read186(pages);
   const lender = isLenderReport(pages);
   const lenderRead = lender ? readLenderFigures(pages) : { figures: [], text: [] };
+  const figures = repairFigures(pages, ctx.figures);
+  const leases = readLeases(pages, figures);
+  const wc = readWorkingCapital(pages, figures);
+  const liquidity = readLiquidity(pages, figures);
+  const msme = readMsme(pages);
+  const stores = readStores(pages);
 
   const tag = (note: NoteKind, fs: NoteFinding[]): NoteItem[] => fs.map((f) => ({ ...f, note }));
   const findings: NoteItem[] = [
@@ -76,6 +91,11 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
     ...tag("disclosures", disclosureFindings(disclosed.hits)),
     ...tag("disclosures", lenderFindings(lenderRead)),
+    ...tag("ratios", leaseFindings(leases, figures, lender)),
+    ...tag("ratios", workingCapitalFindings(wc, figures, lender)),
+    ...tag("ratios", liquidityFindings(liquidity, figures, leases.liabilities?.current ?? null, lender)),
+    ...tag("disclosures", msmeFindings(msme)),
+    ...tag("disclosures", storeFindings(stores)),
   ];
   // The company's own current ratio and net margin against what Sentinel computed from the statements it read: a disagreement is worth a look either way.
   if (ctx.statement) {
