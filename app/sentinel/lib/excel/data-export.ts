@@ -179,8 +179,10 @@ export async function buildDataWorkbook(opts: { company: string; unitLabel: stri
   const valueCol = FACT_COLUMNS.indexOf("value") + 1;
   factSheet.getColumn(valueCol).numFmt = "#,##0.00##;[Red]-#,##0.00##";
   addCrossCheck(workbook, opts.facts);
-  const findingSheet = addTable(workbook, "Findings", "SentinelFindings", FINDING_COLUMNS, opts.findings.map((f) => FINDING_COLUMNS.map((c) => f[c])), [22, 14, 14, 22, 28, 10, 60, 80, 8, 30, 12]);
+  const findingSheet = addTable(workbook, "Findings", "SentinelFindings", FINDING_COLUMNS, opts.findings.map((f) => FINDING_COLUMNS.map((c) => f[c])), [22, 14, 14, 22, 28, 10, 60, 80, 8, 40, 12]);
   const col = (name: (typeof FINDING_COLUMNS)[number]) => FINDING_COLUMNS.indexOf(name) + 1;
+  // Every cell sits at the top of its row, so a wrapped title does not leave the short cells beside it floating at the bottom.
+  findingSheet.columns.forEach((c) => { c.alignment = { vertical: "top" }; });
   for (const name of ["title", "detail"] as const) findingSheet.getColumn(col(name)).alignment = { wrapText: true, vertical: "top" };
   findingSheet.getColumn(col("page")).alignment = { horizontal: "center", vertical: "top" };
   if (opts.findings.length > 0) {
