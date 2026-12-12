@@ -203,6 +203,6 @@ test("pptx: the KPI slide names the unit and converts the amounts", async () => 
   const zip = await JSZip.loadAsync(Buffer.from(await res.arrayBuffer()));
   const slides = await Promise.all(Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).map((f) => zip.files[f].async("string")));
   const all = slides.join("");
-  assert.match(all, /Revenue \(latest FY\), ₹ Lakh/);
+  assert.match(all, /Revenue \(latest FY\), \u20b9 Lakh/i); // KPI labels are set in capitals
   assert.match(all, /1,20,000/);
 });

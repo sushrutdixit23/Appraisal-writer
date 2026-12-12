@@ -36,9 +36,7 @@ function registerFonts() {
   fontsReady = true;
 }
 
-export type PackKpi = { label: string; value: string; note: string | null };
-export type PackStatementRow = { label: string; values: (string | null)[]; bold?: boolean };
-export type PackInvestigation = { periodLabel: string; verdict: string | null; narrative: string; namedPeer: string | null };
+import type { PackInvestigation, PackKpi, PackStatementRow } from "../exportFigures";
 
 export type CreditPackData = {
   read: CreditRead;
