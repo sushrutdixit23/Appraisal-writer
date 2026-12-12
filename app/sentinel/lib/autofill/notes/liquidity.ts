@@ -26,7 +26,7 @@ const NON_CURRENT = /^\s*(?:\(?\d+[.)]?\s*|\(?[ivx]+[.)]?\s*|[a-z][.)]\s*)?non[\
 const ENDS = /^(?:total|equity|total equity and liabilities)\b/i;
 const BORROWINGS = /^(?:\(?[a-z0-9ivx]+\)\s*)?(?:short[\s-]*term\s+)?borrowings\b/i;
 const MATURITIES = /^(?:\(?[a-z0-9ivx]+\)\s*)?current maturities of long[\s-]*term (?:borrowings|debt|debentures|loans)/i;
-const LIQUID = /^(?:\(?[a-z0-9ivx]+\)\s*)?(?:cash and cash equivalents|bank balances? other than|other bank balances|investments)\b/i;
+const LIQUID = /^(?:\(?[a-z0-9ivx]+\)\s*)?(?:cash and cash equivalents|cash and bank balances|bank balances? other than|other bank balances|(?:current )?investments)\b/i;
 
 /** Figure rows under a heading line, until the next heading or total. */
 function section(page: PdfPage, start: RegExp): Row[] {

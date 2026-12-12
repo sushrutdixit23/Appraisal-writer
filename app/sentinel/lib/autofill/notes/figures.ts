@@ -48,25 +48,36 @@ export function yearOrderOn(num: number, figs: YearFigures): YearOrder | null {
 export function yearOrderOrHeadings(page: PdfPage, figs: YearFigures): YearOrder | null {
   const o = yearOrderOn(page.num, figs);
   if (o) return o;
-  const years: number[] = [];
-  for (const m of page.text.split("\n").slice(0, 25).join(" ").matchAll(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(?:\d{1,2}(?:st|nd|rd|th)?,?\s*)?(19[89]\d|20[0-4]\d)\b/gi)) {
-    const y = Number(m[1]);
-    if (!years.includes(y)) years.push(y);
-    if (years.length === 2) break;
-  }
-  if (years.length < 2 || Math.abs(years[0] - years[1]) !== 1) return null;
+  const top = page.text.split("\n").slice(0, 25).join(" ");
+  const MONTH_YEAR = String.raw`(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(?:\d{1,2}(?:st|nd|rd|th)?,?\s*)?(19[89]\d|20[0-4]\d)\b`;
+  const pick = (re: RegExp) => {
+    const ys: number[] = [];
+    for (const m of top.matchAll(re)) { const y = Number(m[1]); if (!ys.includes(y)) ys.push(y); if (ys.length === 2) break; }
+    return ys;
+  };
+  // Column headings ("as at", "year ended", "15 months ended") first, so a period line above them ("For the period 1st January, 2016 to 31st March, 2017") does not
+  // set the order; any month and year when there are none.
+  let years = pick(new RegExp(String.raw`\b(?:as at|as on|ended|ending)\s+(?:\d{1,2}(?:st|nd|rd|th)?\s+)?` + MONTH_YEAR, "gi"));
+  if (years.length < 2) years = pick(new RegExp(String.raw`\b` + MONTH_YEAR, "gi"));
+  // One year apart, or two where the prior period ran longer than a year (Videocon FY2016-17 compares with a 15-month period to December 2015).
+  if (years.length < 2 || Math.abs(years[0] - years[1]) < 1 || Math.abs(years[0] - years[1]) > 2) return null;
   return years[0] > years[1] ? "current_first" : "prior_first";
 }
 
 /** A row's two year figures, this year's first. Null when the row has fewer than two. */
-export function yearsOf(row: Row, order: YearOrder): { current: number; prior: number } | null {
+export function yearsOf(row: Row, order: YearOrder, page?: PdfPage): { current: number; prior: number } | null {
   if (row.cells.length < 2) return null;
+  // A page that prints a restated opening balance as a third date column: the year and the year before are the first two of the row's last three figures.
+  if (page && row.cells.length >= 3 && dateColumns(page) >= 3) {
+    const [a, b, c] = row.cells.slice(-3).map((x) => x.value);
+    return order === "current_first" ? { current: a, prior: b } : { current: c, prior: b };
+  }
   const [a, b] = row.cells.slice(-2).map((c) => c.value);
   return order === "current_first" ? { current: a, prior: b } : { current: b, prior: a };
 }
 
 /** A row label without a leading dash or bullet ("- Borrowings" is "Borrowings"). */
-export const bare = (label: string) => label.replace(/^[-\u2013\u2022*]\s*/, "");
+export const bare = (label: string) => label.replace(/^[-\u2013\u2022*]\s*/, "").replace(/^(?:\(?(?:[ivx]{1,5}|[a-z]|\d{1,2})\)\s*|(?:[ivx]{1,5}|[a-z]|\d{1,2})\.\s+)/i, "");
 
 /** The rows on a page whose label matches, read as figure rows. */
 export function rowsOn(page: PdfPage, label: RegExp): Row[] {
@@ -104,7 +115,7 @@ export const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDig
 // reader found a line it was sure of (profit before tax for the profit and loss lines, total equity or total assets for the balance-sheet lines), takes the row's
 // last two figures, and orders them by that sure line. A line the statement reader was sure of is kept as read.
 const PL_ANCHORS: NumericField[] = ["profit_before_tax", "total_income", "revenue_from_operations"];
-const BS_ANCHORS: NumericField[] = ["total_equity", "total_assets"];
+const BS_ANCHORS: NumericField[] = ["total_equity", "total_assets", "inventory", "trade_receivables"];
 const RELABEL: Partial<Record<NumericField, { label: RegExp; on: "pl" | "bs" }>> = {
   revenue_from_operations: { label: /^revenue from operations\b/i, on: "pl" },
   other_income: { label: /^other income\b/i, on: "pl" },
@@ -112,7 +123,8 @@ const RELABEL: Partial<Record<NumericField, { label: RegExp; on: "pl" | "bs" }>>
   depreciation_amortisation: { label: /^depreciation\b/i, on: "pl" },
   exceptional_items: { label: /^exceptional items?\b/i, on: "pl" },
   inventory: { label: /^inventories\b/i, on: "bs" },
-  cash_and_equivalents: { label: /^cash and cash equivalents\b/i, on: "bs" },
+  cash_and_equivalents: { label: /^cash and (?:cash equivalents|bank balances)\b/i, on: "bs" },
+  total_equity: { label: /^total equity\b/i, on: "bs" },
 };
 
 function anchorPage(pages: PdfPage[], figs: YearFigures, anchors: NumericField[]): PdfPage | null {
@@ -138,12 +150,12 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
   const pl = anchorPage(pages, figs, PL_ANCHORS), bs = anchorPage(pages, figs, BS_ANCHORS);
   for (const [k, spec] of Object.entries(RELABEL) as [NumericField, { label: RegExp; on: "pl" | "bs" }][]) {
     const h = figs.current[k];
-    if (h && h.confidence !== "low") continue;
+    if (h && h.confidence !== "low" && !noteNumber(h)) continue;
     const page = spec.on === "pl" ? pl : bs;
     if (!page) continue;
     const order = yearOrderOrHeadings(page, figs);
     const row = order ? rowsOn(page, spec.label)[0] : undefined;
-    const y = row && order ? yearsOf(row, order) : null;
+    const y = row && order ? yearsOf(row, order, page) : null;
     if (!y) continue;
     const src = `p.${page.num} | ${row!.label} | ${row!.cells.map((c) => String(c.value)).join("  ")}`;
     current[k] = { value: y.current, source: src, confidence: "medium" };
@@ -155,7 +167,7 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
   if ((!td || td.confidence === "low") && bs) {
     const order = yearOrderOrHeadings(bs, figs);
     const rows = order ? rowsOn(bs, /^(?:\(?[a-z0-9ivx]+[.)]\s*)?(?:(?:long|short)[\s-]*term\s+)?borrowings\b|^current maturities of long[\s-]*term (?:borrowings|debt)/i) : [];
-    const ys = rows.map((r) => yearsOf(r, order!)).filter((y): y is NonNullable<typeof y> => y != null && y.current >= 0);
+    const ys = rows.map((r) => yearsOf(r, order!, bs)).filter((y): y is NonNullable<typeof y> => y != null && y.current >= 0);
     if (ys.length) {
       const src = `p.${bs.num} | Borrowings | ${ys.length} balance-sheet rows added`;
       const add = (k: "current" | "prior") => Math.round(ys.reduce((a, y) => a + y[k], 0) * 100) / 100;
@@ -172,13 +184,13 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
     if (order && at >= 0) {
       let c = 0, pr = 0, n = 0;
       const own = parseRow(lines[at]);
-      const ownY = own && own.cells.length >= 2 ? yearsOf(own, order) : null;
+      const ownY = own && own.cells.length >= 2 ? yearsOf(own, order, bs) : null;
       if (ownY) { c = ownY.current; pr = ownY.prior; n = 1; }
       else {
         for (const l of lines.slice(at + 1, at + 5)) {
           const r = parseRow(l);
           if (!r || !/micro|small|others|outstanding dues/i.test(bare(r.label))) break;
-          const y = yearsOf(r, order);
+          const y = yearsOf(r, order, bs);
           if (!y) break;
           c += y.current; pr += y.prior; n++;
         }
@@ -190,5 +202,100 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
       }
     }
   }
+  // Total equity with no total line (the older Indian GAAP layout prints "Shareholders' Funds" with share capital and reserves and surplus under it and an unlabelled
+  // subtotal): share capital and reserves (or other equity) on the balance-sheet page are added.
+  const te = current.total_equity;
+  if ((!te || te.confidence === "low") && bs) {
+    const order = yearOrderOrHeadings(bs, figs);
+    const cap = order ? rowsOn(bs, /^(?:equity )?share capital\b/i)[0] : undefined;
+    const res = order ? rowsOn(bs, /^(?:reserves and surplus|other equity)\b/i)[0] : undefined;
+    const yc = cap && order ? yearsOf(cap, order, bs) : null, yr = res && order ? yearsOf(res, order, bs) : null;
+    if (yc && yr) {
+      const src = `p.${bs.num} | Share capital + ${res!.label} | added`;
+      const d = "share capital and reserves on the balance-sheet page added";
+      current.total_equity = { value: Math.round((yc.current + yr.current) * 100) / 100, source: src, confidence: "medium", derived: d };
+      if (figs.prior) prior.total_equity = { value: Math.round((yc.prior + yr.prior) * 100) / 100, source: src, confidence: "medium", derived: d };
+    }
+  }
   return { current, prior: figs.prior ? prior : null };
+}
+
+/** A line the statement reader was sure of that holds the note number rather than the figure: a whole number under 100 that is the first of three or more
+ * numbers in the line it read ("Inventories  18  28,660.70  23,649.06" read as 18). */
+function noteNumber(h: FieldHit): boolean {
+  if (!Number.isInteger(h.value) || h.value <= 0 || h.value > 99) return false;
+  const nums = (h.source.split("|")[2] ?? "").match(/\(?-?[\d,]+(?:\.\d+)?\)?/g) ?? [];
+  return nums.length >= 3 && Number(nums[0]!.replace(/[(),]/g, "")) === h.value;
+}
+
+/** How many different "as at" dates the page's column headings give. Three where a restated opening balance sheet is printed beside the two years. */
+const DATE_COLUMNS = new WeakMap<PdfPage, number>();
+function dateColumns(page: PdfPage): number {
+  const known = DATE_COLUMNS.get(page);
+  if (known != null) return known;
+  const seen = new Set<string>();
+  for (const m of page.text.replace(/\s+/g, " ").matchAll(/\bas at\s+((?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(?:\d{1,2},?\s*)?(?:19|20)\d\d)/gi)) {
+    // "31st March, 2017" and "31st Mar., 2017" are one date: keyed by day, the month's first three letters and the year.
+    const d = m[1].toLowerCase(), mon = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.exec(d)?.[1] ?? "", yr = /(?:19|20)\d\d/.exec(d)?.[0] ?? "", day = /\b(\d{1,2})(?:st|nd|rd|th)?\b(?!\d)/.exec(d.replace(yr, ""))?.[1] ?? "";
+    seen.add(`${day}${mon}${yr}`);
+  }
+  DATE_COLUMNS.set(page, seen.size);
+  return seen.size;
+}
+
+
+
+export type FoundRows = { current: number; prior: number | null; page: number; rows: string[] };
+
+/** The first page (in the window given) with rows whose label matches, those rows added, in the page's own year order. A page whose year order cannot be told
+ * (no sure statement line on it, no month-and-year column headings) is passed over, so a figure is never put in the wrong year. */
+export function findRows(pages: PdfPage[], figs: YearFigures, label: RegExp, window?: { from?: number; to?: number; absolute?: boolean }): FoundRows | null {
+  for (const p of pages) {
+    if (window?.from != null && p.num < window.from) continue;
+    if (window?.to != null && p.num > window.to) continue;
+    const rows = rowsOn(p, label).filter((r) => r.cells.length >= 2);
+    if (!rows.length) continue;
+    const order = yearOrderOrHeadings(p, figs);
+    if (!order) continue;
+    let c = 0, pr = 0;
+    for (const r of rows) { const y = yearsOf(r, order, p)!; c += window?.absolute ? Math.abs(y.current) : y.current; pr += window?.absolute ? Math.abs(y.prior) : y.prior; }
+    return { current: Math.round(c * 100) / 100, prior: Math.round(pr * 100) / 100, page: p.num, rows: rows.map((r) => r.text.slice(0, 140)) };
+  }
+  return null;
+}
+
+/** The notes that belong to the statements the reader chose: from the balance-sheet page to 120 pages after it (standalone and consolidated notes each follow
+ * their own statements). The whole report when the balance sheet was not found. */
+export function notesWindow(pages: PdfPage[], figs: YearFigures): { from?: number; to?: number } {
+  const bs = statementPage(pages, figs, ["total_equity", "total_assets"]);
+  return bs ? { from: bs.num, to: bs.num + 120 } : {};
+}
+
+/** A sentence anywhere in the report (spaces joined), first match. */
+export function sentence(pages: PdfPage[], re: RegExp): { page: number; text: string } | null {
+  for (const p of pages) {
+    const flat = p.text.replace(/\s+/g, " ");
+    const m = re.exec(flat);
+    if (m) {
+      const start = Math.max(0, flat.lastIndexOf(".", m.index) + 1);
+      const end = flat.indexOf(".", m.index + m[0].length);
+      return { page: p.num, text: flat.slice(start, end < 0 ? undefined : end + 1).trim().slice(0, 300) };
+    }
+  }
+  return null;
+}
+
+/** Interest (borrowing costs) capitalised into assets or inventory this year: a row in the notes, else a sentence giving the amount. */
+const CAPITALISED_ROW = /^(?:(?:less\s*:?\s*)?(?:interest|borrowing costs?|finance costs?)\s+(?:capitali[sz]ed|transferred to (?:inventor(?:y|ies)|capital work[\s-]*in[\s-]*progress|cwip|projects?))|(?:amount of )?borrowing costs? capitali[sz]ed)\b/i;
+const CAPITALISED_TEXT = /(?:borrowing costs?|interest)\s+(?:of|amounting to)?\s*(?:rs\.?|inr|`|\u20b9)?\s*([\d,]+(?:\.\d+)?)\s*(?:crores?|lakhs?|millions?)?\s+(?:\([^)]{0,40}\)\s+)?(?:has|have)\s+been\s+capitali[sz]ed/i;
+export function capitalisedInterest(pages: PdfPage[], figs: YearFigures): { amount: number; page: number; source: string } | null {
+  const w = notesWindow(pages, figs);
+  const r = findRows(pages, figs, CAPITALISED_ROW, { ...w, absolute: true });
+  if (r && r.current > 0) return { amount: r.current, page: r.page, source: r.rows.join(" / ") };
+  for (const p of pages) {
+    if (w.from != null && (p.num < w.from || p.num > (w.to ?? Infinity))) continue;
+    const m = CAPITALISED_TEXT.exec(p.text.replace(/\s+/g, " "));
+    if (m) { const v = Number(m[1].replace(/,/g, "")); if (v > 0) return { amount: v, page: p.num, source: m[0].slice(0, 200) }; }
+  }
+  return null;
 }
