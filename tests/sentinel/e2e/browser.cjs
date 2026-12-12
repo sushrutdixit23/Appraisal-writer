@@ -546,8 +546,8 @@ async function ready(page, url, waitFor) {
     const [download] = await Promise.all([a.waitForEvent("download", { timeout: 120000 }), a.getByRole("button", { name: "Export PDF" }).click()]);
     const file = await download.path();
     assert.equal(fs.readFileSync(file).subarray(0, 4).toString(), "%PDF");
-    // The page names the download itself (company name + MIS_Pack); the server header carries the period.
-    assert.match(download.suggestedFilename(), /^Alpha_Tyres_MIS_Pack\.pdf$/);
+    // The page names the download itself (company name + Credit_Read); the server header carries the period.
+    assert.match(download.suggestedFilename(), /^Alpha_Tyres_Credit_Read\.pdf$/);
   }, a);
 
   // ------------------------------------------------------------------------------- charts and tables

@@ -2,7 +2,7 @@
 // file format needs, so the deck, the PDF and the memo carry one look: parchment paper, ink text, one brand colour (Oxford blue), and status colours
 // that always sit beside a status word, never alone.
 //
-// Fonts: the PDF embeds the brand's own typefaces (fonts in public/fonts, SIL Open Font License 1.1). A PowerPoint or Word file cannot carry a font
+// Fonts: the PDF embeds the brand's own typefaces (app/sentinel/lib/pdf/fonts, SIL Open Font License 1.1). A PowerPoint or Word file cannot carry a font
 // safely to every reader, so those use typefaces every copy of Office has (Georgia for display, Calibri for text), in the same colours and scale.
 
 import { T } from "./theme";

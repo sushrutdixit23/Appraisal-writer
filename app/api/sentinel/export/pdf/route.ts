@@ -1,29 +1,17 @@
-// Sentinel — MIS Pack PDF export (Export Engine Phase 1). Computes
-// every figure using the exact same functions the app itself uses
-// (buildPeerTable/computeRatios from engine.ts, computeHealthScore from
-// health.ts, getBenchmark from benchmark.ts) rather than recomputing
-// anything separately, so the PDF can never show a number the app
-// wouldn't also show. Renders server-side via @react-pdf/renderer and
-// streams back as a binary attachment - the client fetches this with
-// its own auth header and triggers the download from the resulting
-// blob (same pattern as the existing CSV export on Financial
-// Statements), since a plain <a href> link can't carry an
-// Authorization header.
+// Sentinel - the credit pack PDF (was the "MIS Pack"). It opens with the verdict from the credit read (creditRead.ts), the same one the memo and the
+// committee deck print, so the three files cannot disagree: findings with their PDF pages and printed words first, then covenant headroom, what
+// was not read, and only then the figures, the trend and the ratio checks. Every figure comes from the functions the app itself uses
+// (buildPeerTable via loadExportContext, getBenchmark, computeHealthScore), so the PDF can never show a number the app would not.
+// Renders server-side with @react-pdf/renderer and the brand's embedded fonts; the client fetches it with its auth header and saves the blob.
 
 import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { isFailure, loadExportContext, safeFilename } from "../../../../sentinel/lib/server";
+import { getAdmin, isFailure, loadExportContext, safeFilename } from "../../../../sentinel/lib/server";
+import { buildCreditRead } from "../../../../sentinel/lib/creditRead";
+import { loadOwnCovenants } from "../../../../sentinel/lib/exportLoad";
 import { getBenchmark } from "../../../../sentinel/lib/benchmark";
-import { computeHealthScore } from "../../../../sentinel/lib/health";
-import { getSectorConfig } from "../../../../sentinel/lib/config";
 import type { DisplayFormat } from "../../../../sentinel/lib/displayUnitCore";
-import {
-  MisPackDocument,
-  type MisPackData,
-  type MisPackKpi,
-  type MisPackStatementRow,
-  type MisPackInvestigation,
-} from "../../../../sentinel/lib/pdf/mis-pack";
+import { CreditPackDocument, type CreditPackData, type PackInvestigation, type PackKpi, type PackStatementRow } from "../../../../sentinel/lib/pdf/credit-pack";
 import type { FinancialStatement } from "../../../../sentinel/lib/types";
 
 export const runtime = "nodejs";
@@ -31,14 +19,11 @@ export const runtime = "nodejs";
 // Same 12 metrics and formatting convention as the KPI Dashboard's
 // page.tsx, deliberately duplicated here rather than imported (those
 // formatters are page-local) - keep both in sync if either changes.
-// The PDF's built-in font has no rupee glyph (it prints as a superscript 1), so units are spelled "Rs" here.
-const plain = (label: string) => label.replace(/\u20b9/g, "Rs");
-
-const pct = (v: number | null) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
+const pct = (v: number | null) => (v == null ? "-" : `${(v * 100).toFixed(1)}%`);
 const num = (v: number | null) =>
-  v == null ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
-const days = (v: number | null) => (v == null ? "—" : `${v.toFixed(0)}d`);
-const ratioX = (v: number | null) => (v == null ? "—" : `${v.toFixed(2)}x`);
+  v == null ? "-" : v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const days = (v: number | null) => (v == null ? "-" : `${v.toFixed(0)} days`);
+const ratioX = (v: number | null) => (v == null ? "-" : `${v.toFixed(2)}x`);
 
 function gapNote(
   b: ReturnType<typeof getBenchmark>,
@@ -139,10 +124,22 @@ const STATEMENT_ROWS: { label: string; key: keyof FinancialStatement; bold?: boo
 export async function POST(req: Request) {
   const ctx = await loadExportContext(req, { investigations: true });
   if (isFailure(ctx)) return ctx.error;
-  const { workspace, ownFY: ownFYStatements, latestStmt, priorStmt, peerRows, selfRow, display: du } = ctx;
+  const { workspace, ownFY: ownFYStatements, latestStmt, peerRows, selfRow, display: du } = ctx;
   const workspace_id = workspace.id;
+  const a = getAdmin();
+  if (isFailure(a)) return a.error;
+  const cov = await loadOwnCovenants(a.admin, ctx.userId, workspace_id);
+  if ("error" in cov) return NextResponse.json({ error: cov.error }, { status: 500 });
 
-  const kpis: MisPackKpi[] = KPI_DEFS.map((d) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const own = ctx.statements.filter((s) => s.workspace_id === workspace_id);
+  const unitLabel = du.ownLabel(workspace.currency_unit);
+  const read = buildCreditRead(workspace, own, cov.covenants, today, {
+    amount: (v) => du.fromCompany(v, workspace.currency_unit),
+    unitLabel,
+  });
+
+  const kpis: PackKpi[] = KPI_DEFS.map((d) => {
     const benchmark = getBenchmark(peerRows, workspace_id, d.metric, d.direction ?? "higher_is_better");
     const rawValue =
       d.metric === "revenue_cr" || d.metric === "pat_cr" || d.metric === "pbt_cr"
@@ -151,20 +148,15 @@ export async function POST(req: Request) {
     // Peer-table amounts are held in crore; the pack shows them in the chosen unit and names it in the label.
     const isAmount = d.unit === "cr";
     return {
-      label: isAmount ? `${d.label}, ${plain(du.crossLabel)}` : d.label,
+      label: isAmount ? `${d.label}, ${du.crossLabel}` : d.label,
       value: d.format(isAmount && rawValue != null ? du.fromCrore(rawValue) : rawValue),
       note: gapNote(benchmark, d.unit, du),
     };
   });
 
-  const health = computeHealthScore(latestStmt, priorStmt, workspace.sector, workspace.currency_unit);
-  const healthForPdf = {
-    overall: health.overall,
-    categories: health.categories.map((c) => ({ label: c.label, status: c.status, detail: c.detail })),
-  };
-
-  const recentStatements = ownFYStatements.slice(-3);
-  const statementRows: MisPackStatementRow[] = STATEMENT_ROWS.map((row) => ({
+  // Up to five years, so the table matches the trend charts above it.
+  const recentStatements = ownFYStatements.filter((s) => s.basis === latestStmt.basis).slice(-5);
+  const statementRows: PackStatementRow[] = STATEMENT_ROWS.map((row) => ({
     label: row.label,
     bold: row.bold,
     values: recentStatements.map((s) => {
@@ -175,68 +167,36 @@ export async function POST(req: Request) {
     }),
   }));
 
-  // Key Investigations — approved/edited first (reviewed, most
-  // defensible to show an executive), then pending, ranked by
-  // confidence within each group; rejected and archived excluded. Top 5.
-  const allInvestigations = ctx.investigations;
-  const statusRank: Record<string, number> = { approved: 0, edited: 0, pending: 1 };
-  const investigations: MisPackInvestigation[] = allInvestigations
-    .filter((i) => i.status === "approved" || i.status === "edited" || i.status === "pending")
-    .sort((a, b) => {
-      const rankDiff = (statusRank[a.status] ?? 2) - (statusRank[b.status] ?? 2);
-      if (rankDiff !== 0) return rankDiff;
-      return (b.confidence_score ?? 0) - (a.confidence_score ?? 0);
-    })
+  // Only investigations the analyst signed off (approved or edited). A draft is not printed in a pack that may leave the bank.
+  const investigations: PackInvestigation[] = ctx.investigations
+    .filter((i) => (i.status === "approved" || i.status === "edited") && i.final_narrative)
+    .sort((x, y) => (y.confidence_score ?? 0) - (x.confidence_score ?? 0))
     .slice(0, 5)
     .map((inv) => {
-      const rawNarrative =
-        (inv.status === "approved" || inv.status === "edited"
-          ? inv.final_narrative
-          : inv.ai_narrative) ?? "No narrative on file.";
-      const { verdict, body } = extractVerdict(rawNarrative);
-      return {
-        periodLabel: inv.period_label,
-        status: inv.status,
-        confidenceScore: inv.confidence_score,
-        namedPeer: inv.named_peer,
-        verdict,
-        narrative: body,
-      };
+      const { verdict, body } = extractVerdict(inv.final_narrative as string);
+      return { periodLabel: inv.period_label, namedPeer: inv.named_peer, verdict, narrative: body };
     });
 
-  const sectorCfg = getSectorConfig(workspace.sector);
-
-  const pdfData: MisPackData = {
-    companyName: workspace.company_name,
-    sectorLabel: sectorCfg.display_name,
-    periodLabel: latestStmt.period_label,
-    basis: latestStmt.basis,
-    generatedAt: new Date().toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }),
+  const data: CreditPackData = {
+    read,
+    generatedAt: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }),
     kpis,
-    health: healthForPdf,
     periodLabels: recentStatements.map((s) => s.period_label),
-    statementUnit: plain(du.ownLabel(workspace.currency_unit)),
+    statementUnit: unitLabel,
     statementRows,
     investigations,
   };
 
   try {
-    const buffer = await renderToBuffer(MisPackDocument({ data: pdfData }));
+    const buffer = await renderToBuffer(CreditPackDocument({ data }));
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${safeFilename(workspace.company_name)}_MIS_Pack_${safeFilename(latestStmt.period_label, "FY")}.pdf"`,
+        "Content-Disposition": `attachment; filename="${safeFilename(workspace.company_name)}_Credit_Read_${safeFilename(latestStmt.period_label, "FY")}.pdf"`,
       },
     });
   } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "PDF generation failed." },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: e instanceof Error ? e.message : "PDF generation failed." }, { status: 502 });
   }
 }

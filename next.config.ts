@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   // bundle unless explicitly included here. Scoped to the PDF export
   // route only, not applied globally.
   outputFileTracingIncludes: {
-    "/api/sentinel/export/pdf": ["./node_modules/pdfkit/js/**/*"],
+    "/api/sentinel/export/pdf": ["./node_modules/pdfkit/js/**/*", "./app/sentinel/lib/pdf/fonts/*.ttf"],
     // Tesseract's worker script, its WebAssembly core and the English model are loaded by path at run time, which the
     // file tracer cannot see either. Scoped to the OCR route only.
     "/api/sentinel/ocr": [

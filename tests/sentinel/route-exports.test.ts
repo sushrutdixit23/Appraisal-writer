@@ -186,12 +186,13 @@ test("pdf: amounts carry their unit, and follow the Display choice", async () =>
     await parser.destroy();
     return text.replace(/\s+/g, " ");
   }
+  // The credit pack embeds the brand fonts, which carry the rupee sign, so the unit prints as the sign and not as "Rs".
   const crore = await textOf();
-  assert.match(crore, /Income Statement \(Rs Crore\)/); // the PDF font has no rupee glyph, so the unit reads Rs
-  assert.match(crore, /Revenue \(latest FY\), Rs crore/i); // KPI labels are set in capitals
+  assert.match(crore, /amounts in \u20b9 Crore/);
+  assert.match(crore, /Revenue \(latest FY\), \u20b9 crore/i); // KPI labels are set in capitals
   const lakh = await textOf("INR_LAKH");
-  assert.match(lakh, /Income Statement \(Rs Lakh\)/);
-  assert.match(lakh, /Revenue \(latest FY\), Rs Lakh/i);
+  assert.match(lakh, /amounts in \u20b9 Lakh/);
+  assert.match(lakh, /Revenue \(latest FY\), \u20b9 Lakh/i);
   assert.ok(!/\u00b9/.test(lakh), "a rupee sign printed as a superscript 1");
   assert.match(lakh, /1,20,000\.0/); // FY26 revenue 1,200 crore as lakh, Indian grouping
 });
