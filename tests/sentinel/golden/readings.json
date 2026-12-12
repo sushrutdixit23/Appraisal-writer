@@ -788,7 +788,7 @@
   ],
   "read": {
    "ageing": 2,
-   "ratios": 14,
+   "ratios": 16,
    "caro": 15,
    "contingent": 3,
    "maturity": 42,
@@ -1046,7 +1046,7 @@
   ],
   "read": {
    "ageing": 2,
-   "ratios": 16,
+   "ratios": 19,
    "caro": 21,
    "contingent": 1,
    "maturity": 0,

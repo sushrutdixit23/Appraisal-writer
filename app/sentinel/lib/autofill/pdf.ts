@@ -410,9 +410,11 @@ export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {
   // Only an annual report has them; a results announcement finds none and the field is null.
   const year = periods.find((p) => p.period_type === "FY");
   const v = (k: NumericField) => year?.fields[k]?.value ?? null;
+  const sure = (k: NumericField) => (year?.fields[k] && year.fields[k]!.confidence !== "low" && !year.fields[k]!.derived ? year.fields[k]!.value : null);
   const annualNotes = readAnnualNotes(pages, {
     net_worth: v("total_equity"), revenue: v("revenue_from_operations"), expenses: v("total_expenses"),
     statement: year ? { basis: year.basis ?? "consolidated", current_assets: v("current_assets"), current_liabilities: v("current_liabilities"), profit_after_tax: v("profit_after_tax") ?? 0, revenue_from_operations: v("revenue_from_operations") ?? 0 } : null,
+    leverage: year ? { finance_costs: sure("finance_costs"), profit_before_tax: sure("profit_before_tax"), total_debt: sure("total_debt"), total_equity: sure("total_equity"), revenue: sure("revenue_from_operations") } : null,
   });
   const anyNotes = Object.values(annualNotes.read).some((n) => n > 0);
   if (anyNotes) notes.push(summariseNotes(annualNotes));
