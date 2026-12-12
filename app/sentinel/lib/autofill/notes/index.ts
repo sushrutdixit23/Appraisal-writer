@@ -14,6 +14,7 @@ import { counterpartyFindings, read186, readPartyRows } from "./counterparty";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
+import { lenderFindings, readLenderFigures } from "./nbfc";
 import { maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
@@ -60,18 +61,21 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
   const keyRatios = readKeyRatios(pages);
   const partyRows = readPartyRows(pages);
   const g186 = read186(pages);
+  const lender = isLenderReport(pages);
+  const lenderRead = lender ? readLenderFigures(pages) : { figures: [], text: [] };
 
   const tag = (note: NoteKind, fs: NoteFinding[]): NoteItem[] => fs.map((f) => ({ ...f, note }));
   const findings: NoteItem[] = [
     ...tag("ageing", ageingFindings(ageing)),
     ...tag("ratios", ratioFindings(ratios)),
-    ...tag("ratios", leverageFindings({ key: keyRatios, table: ratios, statement: statementRatios(ctx.leverage), lender: isLenderReport(pages) })),
+    ...tag("ratios", leverageFindings({ key: keyRatios, table: ratios, statement: statementRatios(ctx.leverage), lender })),
     ...tag("caro", caroFindings(caro)),
     ...tag("contingent", contingentFindings(contingent, ctx.net_worth)),
     ...tag("maturity", maturityFindings(maturity)),
     ...tag("related_parties", relatedPartyFindings(rpt, { net_worth: ctx.net_worth, revenue: ctx.revenue, expenses: ctx.expenses })),
     ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
     ...tag("disclosures", disclosureFindings(disclosed.hits)),
+    ...tag("disclosures", lenderFindings(lenderRead)),
   ];
   // The company's own current ratio and net margin against what Sentinel computed from the statements it read: a disagreement is worth a look either way.
   if (ctx.statement) {
