@@ -10,6 +10,7 @@ import type { PdfPage } from "../../extraction";
 import type { FinancialStatement } from "../../types";
 import { ageingFindings, readReceivablesAgeing, type NoteFinding } from "./ageing";
 import { caroFindings, clauseKey, readCaro, type ClauseStatus } from "./caro";
+import { counterpartyFindings, read186, readPartyRows } from "./counterparty";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
@@ -57,6 +58,8 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
   const rpt = readRelatedParties(pages);
   const disclosed = readDisclosures(pages);
   const keyRatios = readKeyRatios(pages);
+  const partyRows = readPartyRows(pages);
+  const g186 = read186(pages);
 
   const tag = (note: NoteKind, fs: NoteFinding[]): NoteItem[] => fs.map((f) => ({ ...f, note }));
   const findings: NoteItem[] = [
@@ -67,6 +70,7 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     ...tag("contingent", contingentFindings(contingent, ctx.net_worth)),
     ...tag("maturity", maturityFindings(maturity)),
     ...tag("related_parties", relatedPartyFindings(rpt, { net_worth: ctx.net_worth, revenue: ctx.revenue, expenses: ctx.expenses })),
+    ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
     ...tag("disclosures", disclosureFindings(disclosed.hits)),
   ];
   // The company's own current ratio and net margin against what Sentinel computed from the statements it read: a disagreement is worth a look either way.
@@ -80,7 +84,7 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
 
   return {
     findings,
-    read: { ageing: ageing.length, ratios: ratios.length + keyRatios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0), disclosures: disclosed.sentences },
+    read: { ageing: ageing.length, ratios: ratios.length + keyRatios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0) + partyRows.length + g186.length, disclosures: disclosed.sentences },
     ratios: ratios.map((r) => ({ id: r.id, current: r.current, previous: r.previous, page: r.page, basis: r.basis })),
     caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
   };
