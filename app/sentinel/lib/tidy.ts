@@ -15,6 +15,7 @@ import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_LABEL, parseNotes } from "./autofill/notes";
 import { computeRatios, findPriorYear } from "./engine";
 import { FIELD_SECTIONS } from "./fields";
+import { categoryFor, type FindingCategory } from "./memoParts";
 import type { FinancialStatement, Workspace } from "./types";
 
 export type TidyFact = {
@@ -42,7 +43,21 @@ export type TidyFinding = {
   title: string;
   detail: string;
   page: number | null;
+  /** One of the fixed categories the memo and the credit pack group findings by (memoParts.ts). */
+  category: FindingCategory;
+  /** A stable id: the same finding in the same filing gets the same id in every export, so two downloads can be joined or compared. */
+  finding_id: string;
 };
+
+/** FNV-1a, 32 bits, as eight hex digits: short, stable and the same in every engine. Not a security hash. */
+function stableId(parts: (string | number | null)[]): string {
+  let h = 0x811c9dc5;
+  for (const ch of parts.map((p) => (p == null ? "" : String(p))).join("|")) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `F${h.toString(16).padStart(8, "0")}`;
+}
 
 type RatioMeta = { label: string; unit: "fraction" | "x" | "days" | "score"; formula: string };
 
@@ -116,9 +131,9 @@ export function buildTidyFindings(workspace: Workspace, statements: FinancialSta
   for (const s of own) {
     const head = { company: workspace.company_name, basis: s.basis, period_label: s.period_label };
     const notes = parseNotes(s.annual_report_notes);
-    for (const f of notes?.findings ?? []) out.push({ ...head, source: "annual report notes", reader: NOTE_LABEL[f.note], severity: f.severity, title: f.title, detail: f.detail, page: f.page });
+    for (const f of notes?.findings ?? []) out.push({ ...head, source: "annual report notes", reader: NOTE_LABEL[f.note], severity: f.severity, title: f.title, detail: f.detail, page: f.page, category: categoryFor("notes", f.note), finding_id: stableId([workspace.id, s.basis, s.period_label, "notes", f.note, f.title, f.page]) });
     const checks = parseChecks(s.annual_report_checks);
-    for (const f of checks?.findings ?? []) out.push({ ...head, source: "auditor's report", reader: "Auditor's report", severity: f.severity, title: f.title, detail: f.detail, page: f.page });
+    for (const f of checks?.findings ?? []) out.push({ ...head, source: "auditor's report", reader: "Auditor's report", severity: f.severity, title: f.title, detail: f.detail, page: f.page, category: categoryFor("auditor"), finding_id: stableId([workspace.id, s.basis, s.period_label, "auditor", f.title, f.page]) });
   }
   return out;
 }
@@ -135,7 +150,8 @@ const csvCell = (v: string | number | null): string => {
 };
 
 export const FACT_COLUMNS = ["company", "basis", "period_label", "period_end_date", "period_type", "statement", "item_key", "item", "value", "unit", "kind", "note"] as const;
-export const FINDING_COLUMNS = ["company", "basis", "period_label", "source", "reader", "severity", "title", "detail", "page"] as const;
+// New columns go at the end, so a sheet or a script that reads columns by position keeps working.
+export const FINDING_COLUMNS = ["company", "basis", "period_label", "source", "reader", "severity", "title", "detail", "page", "category", "finding_id"] as const;
 
 export function toCsv<T extends Record<string, string | number | null>>(rows: T[], columns: readonly (keyof T & string)[]): string {
   return [columns.join(","), ...rows.map((r) => columns.map((c) => csvCell(r[c])).join(","))].join("\r\n") + "\r\n";
@@ -184,7 +200,9 @@ CREATE TABLE IF NOT EXISTS sentinel_findings (
   severity TEXT NOT NULL,
   title TEXT NOT NULL,
   detail TEXT,
-  page INTEGER
+  page INTEGER,
+  category TEXT NOT NULL,
+  finding_id TEXT NOT NULL
 );
 `;
   const factRows = facts.map((f) => FACT_COLUMNS.map((c) => f[c]));
