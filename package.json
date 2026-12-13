@@ -39,7 +39,7 @@
     "framer-motion": "^15.0.2",
     "jszip": "^3.10.1",
     "mammoth": "^1.13.1",
-    "next": "^16.5.1",
+    "next": "^15.5.29",
     "pdf-parse": "^2.4.5",
     "pdfjs-dist": "6.5.438",
     "pptxgenjs": "^4.0.1",
