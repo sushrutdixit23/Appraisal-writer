@@ -46,8 +46,8 @@ test("real estate: years of stock, falling customer advances, interest capitalis
   // 9,000 / 1,200 = 7.5 years; advances down 50% while inventory rose; 600 / (600 + 200) = 75% capitalised
   assert.deepEqual(ids(realEstateFindings(pages, s.figs, false)), ["re_advances_fall:medium", "re_interest_capitalised:medium", "re_inventory_years:high"]);
   assert.deepEqual(realEstateFindings(pages, s.figs, true), [], "never applied to a lender");
-  const healthy = statements([["Inventories", 3000, 2800], ["Total assets", 10000, 9500], ["Total Equity", 5000, 4600]], [["Revenue from operations", 4000, 3600], ["Finance costs", 100, 120], ["Profit before tax", 600, 500]]);
-  assert.deepEqual(realEstateFindings([pages[0], ...healthy.pages], healthy.figs, false), [], "stock under 40% of assets: not read as a developer");
+  const healthy = statements([["Inventories", 2000, 1800], ["Total assets", 10000, 9500], ["Total Equity", 5000, 4600]], [["Revenue from operations", 4000, 3600], ["Finance costs", 100, 120], ["Profit before tax", 600, 500]]);
+  assert.deepEqual(realEstateFindings([pages[0], ...healthy.pages], healthy.figs, false), [], "stock under 25% of assets: not read as a developer");
 });
 
 test("EPC: contract assets, claims and retention, bank guarantees", () => {
@@ -165,4 +165,24 @@ test("reading fixes, second round: split non-current and current columns, an unp
   // "Stores and spares" with an inventory figure before it is not a store count; a decimal's tail is not a count either.
   assert.equal(readStores([page(5, ["Raw materials 33.09 54.95 Stores and Spares 0.05 4.18", "As at March 31, 2017 Stores and spares 19.90 22.59", "Stores and spare parts consumed 36.76"])]).stores, null);
   assert.equal(readStores([page(5, ["We now run 1,308 stores in 397 cities."])]).stores?.n, 1308);
+});
+
+test("real estate, changed rule: projects in progress count as stock, the bar is 25% of assets, and a balance sheet's unlabelled Total is read as total assets", async () => {
+  const { repairFigures } = await import("../../app/sentinel/lib/autofill/notes/figures");
+  // Unitech-style: inventories alone are 5% of assets; the work sits in other current assets as projects in progress, in two blocks of which only the first is stock.
+  const s = statements([["Inventories", 500, 520], ["Total assets", 10000, 9800], ["Total Equity", 3000, 3100]], [["Revenue from operations", 600, 700], ["Finance costs", 50, 60], ["Profit before tax", -40, 10]]);
+  const pages = [page(3, ["The Company is engaged in real estate development."]), ...s.pages,
+    page(14, ["Other current assets", HEAD, "Projects in progress", "On which revenue is not recognised", `Project in Progress${T}3000.00${T}2900.00`, `Less : Advance received from customers${T}(200.00)${T}(250.00)`, "Amount recoverable from Project in progress (on which revenue is recognised)", `Project in Progress${T}4000.00${T}3900.00`])];
+  // (500 + 3,000) / 10,000 = 35%, over 25%; 3,500 / 600 = 5.8 years, medium. The second block (4,000) is not stock.
+  const f = realEstateFindings(pages, s.figs, false);
+  assert.deepEqual(ids(f), ["re_inventory_years:medium"]);
+  assert.match(f[0].detail, /plus projects in progress 3,000/);
+  // Jaypee-style: total assets printed only as "Total" on each side of the balance sheet.
+  const bsPage = page(10, ["Balance Sheet as at March 31, 2021", HEAD, `Inventories${T}5500.00${T}5800.00`, `Total${T}18000.00${T}18300.00`, "EQUITY AND LIABILITIES", `Total Equity${T}5300.00${T}6000.00`, `Total${T}18000.00${T}18300.00`]);
+  const inv = hit(5500, "p.10 | Inventories | 5500.00  5800.00"), eq = hit(5300, "p.10 | Total Equity | 5300.00  6000.00");
+  const repaired = repairFigures([bsPage], { current: { inventory: inv, total_equity: eq }, prior: { inventory: hit(5800, inv.source), total_equity: hit(6000, eq.source) } });
+  assert.equal(repaired!.current.total_assets!.value, 18000);
+  assert.equal(repaired!.prior!.total_assets!.value, 18300);
+  const unequal = page(10, ["Balance Sheet as at March 31, 2021", HEAD, `Inventories${T}5500.00${T}5800.00`, `Total${T}9000.00${T}9100.00`, `Total${T}18000.00${T}18300.00`]);
+  assert.equal(repairFigures([unequal], { current: { inventory: inv }, prior: { inventory: hit(5800, inv.source) } })!.current.total_assets, undefined, "two Total rows that differ are not read");
 });

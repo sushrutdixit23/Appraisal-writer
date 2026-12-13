@@ -236,6 +236,20 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
       if (figs.prior) prior.total_equity = { value: Math.round((yc.prior + yr.prior) * 100) / 100, source: src, confidence: "medium", derived: d };
     }
   }
+  // Total assets printed with no label but "Total" (Jaypee Infratech FY17): the balance sheet's first two rows labelled just Total, taken only when they agree,
+  // because the first is the assets and the second the equity and liabilities.
+  const ta = current.total_assets;
+  if ((!ta || ta.confidence === "low") && bs) {
+    const order = yearOrderOrHeadings(bs, figs);
+    const totals = order ? rowsOn(bs, /^total$/i).filter((r) => r.cells.length >= 2) : [];
+    const y1 = totals[0] ? yearsOf(totals[0], order!, bs) : null, y2 = totals[1] ? yearsOf(totals[1], order!, bs) : null;
+    if (y1 && y2 && y1.current > 0 && y1.current === y2.current && y1.prior === y2.prior) {
+      const src = `p.${bs.num} | Total | ${totals[0].cells.map((c) => String(c.value)).join("  ")}`;
+      const d = "the balance sheet's two Total rows, which agree";
+      current.total_assets = { value: y1.current, source: src, confidence: "medium", derived: d };
+      if (figs.prior) prior.total_assets = { value: y1.prior, source: src, confidence: "medium", derived: d };
+    }
+  }
   return { current, prior: figs.prior ? prior : null };
 }
 
