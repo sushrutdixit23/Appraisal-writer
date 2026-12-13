@@ -44,8 +44,8 @@ const read = () => autofillFromPdfPages(PAGES, { preferredBasis: "standalone", f
 const v = (p: AutofillPeriod, f: string) => (p.fields as Record<string, { value: number | null } | undefined>)[f]?.value ?? null;
 
 test("a page is a primary statement by its title or its Note column, and a notes page is not, even with a Note column", () => {
-  assert.deepEqual(primaryStatement(BS), { primary: true, basis: "standalone" });
-  assert.deepEqual(primaryStatement(PL), { primary: true, basis: "standalone" });
+  assert.deepEqual(primaryStatement(BS), { primary: true, basis: "standalone", titled: true });
+  assert.deepEqual(primaryStatement(PL), { primary: true, basis: "standalone", titled: true });
   assert.deepEqual(primaryStatement(`Some Report 240\nParticulars ${T}Note ${T}As at March 31,\n2026 ${T}2025\nAssets`), { primary: true, basis: null }); // title set as an image
   assert.equal(primaryStatement(HIGHLIGHTS).primary, false);
   assert.equal(primaryStatement(TAX_NOTE).primary, false);

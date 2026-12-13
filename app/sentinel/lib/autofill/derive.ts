@@ -44,6 +44,18 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     }
   }
 
+  // A printed "Total liabilities" that leaves part of them out (Cigniti prints it under the current liabilities only, so it misses the non-current
+  // ones): when the statement's own "Total equity and liabilities" equals total assets and the printed line does not add up with equity, the
+  // liabilities are that total less equity.
+  {
+    const tl = f.total_liabilities, tel = raw["total_equity_and_liabilities"], eq = raw["total_equity"], ta = raw["total_assets"];
+    if (tl && !tl.derived && tel && eq && ta && near(ta.value, tel.value) && !near(eq.value + tl.value, tel.value)) {
+      const value = Math.round((tel.value - eq.value) * 100) / 100;
+      f.total_liabilities = derivedHit(value, [tel.source, eq.source], "total equity and liabilities - total equity; the printed total liabilities does not add up with equity to the statement's total");
+      notes.push(`The printed total liabilities (${tl.value}) and total equity (${eq.value}) do not add up to the statement's total equity and liabilities (${tel.value}); total liabilities was taken as that total less equity.`);
+    }
+  }
+
   // Total liabilities (excluding equity): printed, or the two printed sub-totals, or assets less equity.
   if (!f.total_liabilities) {
     const ncl = raw["total_non_current_liabilities"], cl = raw["current_liabilities"];

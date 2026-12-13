@@ -91,33 +91,54 @@ export const scorePage = (text: string): number => analysePage(text).score;
 const MIN_STATEMENT_SCORE = 9;
 const MAX_STATEMENT_PAGES = 10;
 
+// A statement's own title on a line by itself, wherever the text extraction put it (some reports come out with the title after the table).
+const TITLE_LINE = /^(standalone|consolidated)\s+(?:balance\s+sheet|statement\s+of\s+profit\s+(?:and|&)\s+loss|statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement)(?:\s+(?:for\s+the\s+year\s+ended|as\s+at)\b.{0,30})?$/im;
+
 function tagBasis(text: string): Basis | null {
   const head = text.slice(0, 900).toLowerCase();
   const c = head.indexOf("consolidated");
   const s = head.indexOf("standalone");
-  if (c === -1 && s === -1) return null;
+  if (c === -1 && s === -1) {
+    const title = TITLE_LINE.exec(text.replace(/[ \t]+/g, " "));
+    if (title) return title[1].toLowerCase() as Basis;
+    // A group's statements headed with its name ("PARABOLIC DRUGS LIMITED & ITS SUBSIDAIRIES", misspelt in the report) are consolidated.
+    if (/(?:&|\band)\s+its\s+subsid[a-z]*\b/.test(head)) return "consolidated";
+    return null;
+  }
   if (c === -1) return "standalone";
   if (s === -1) return "consolidated";
   return c < s ? "consolidated" : "standalone";
 }
 
-const STATEMENT_TITLE = /^(?:(standalone|consolidated)\s+)?(?:balance\s+sheet|statement\s+of\s+profit\s+and\s+loss|statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement)\b/i;
-const NOTE_COLUMN = /(?:^|\s)particulars\s+notes?(?:\s+no\.?)?\s|(?:^|\s)notes?\s+(?:as\s+at|year\s+ended|for\s+the\s+year)/i;
+const STATEMENT_TITLE = /^(?:(standalone|consolidated)\s+)?(?:balance\s+sheet|statement\s+of\s+profit\s+(?:and|&)\s+loss|statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement)\b/i;
+const NOTE_COLUMN = /(?:^|\s)particulars\s+notes?(?:\s+no\.?)?(?:\s|$)|(?:^|\s)notes?\s+(?:as\s+at|year\s+ended|for\s+the\s+year|(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d)/i;
 
 /** Is this one of the audited primary statements themselves (balance sheet, profit and loss, cash flow), as opposed to a page that merely tabulates the same line
  * items: the financial-highlights table in a directors' report, a segment note, a tax reconciliation? Two signatures, either is enough: the statement's own title
  * near the top of the page, or a "Note" reference column, which only the primary statements carry. Returns the basis the title states, when it states one. */
-export function primaryStatement(text: string): { primary: boolean; basis: Basis | null } {
-  const lines = text.split(/\r?\n/).map((l) => l.replace(/\t/g, " ").replace(/\s+/g, " ").trim()).filter((l) => l !== "").slice(0, 8);
+export function primaryStatement(text: string): { primary: boolean; basis: Basis | null; titled?: boolean } {
+  // Single-word lines and bare numbers at the top are the report's side tabs and page numbers ("FINANCIAL" / "STATEMENTS" / "3" / "CORPORATE" ...), not the page's head.
+  const all = text.split(/\r?\n/).map((l) => l.replace(/\t/g, " ").replace(/\s+/g, " ").trim()).filter((l) => l !== "" && !/^(?:\d{1,3}|[a-z]+)$/i.test(l));
+  const lines = all.slice(0, 8);
+  // The Note column's header can sit lower: under the signature block of the page before, when the text extraction puts that at the top.
+  const upper = all.slice(0, 20);
   let titled = false;
   let basis: Basis | null = null;
-  for (const l of lines) {
-    const m = STATEMENT_TITLE.exec(l);
+  for (let i = 0; i < lines.length; i++) {
+    // The title can break over two lines ("STATEMENT OF" / "PROFIT AND LOSS for the year ended 31st March, 2016", Tata Steel).
+    // A title is a short line: "Balance Sheet date, using the Projected Unit Credit Method, which ..." opens a notes page.
+    const m = (lines[i].length <= 100 ? STATEMENT_TITLE.exec(lines[i]) : null) ?? (i + 1 < lines.length && /^(?:(?:standalone|consolidated)\s+)?(?:statement(?:\s+of)?|balance|cash\s+flow)$/i.test(lines[i]) ? STATEMENT_TITLE.exec(`${lines[i]} ${lines[i + 1]}`) : null);
     if (m) { titled = true; if (m[1]) basis = m[1].toLowerCase() as Basis; break; }
   }
   // A notes page can carry a small table with a Note column too; it says what it is at the top.
-  if (lines.some((l) => /^notes? (?:forming part|to the)\b/i.test(l))) return { primary: false, basis: null };
-  return { primary: titled || lines.some((l) => NOTE_COLUMN.test(l)), basis };
+  if (upper.some((l) => /^notes? (?:forming part|to the)\b/i.test(l))) return { primary: false, basis: null };
+  // Some reports come out of the text extraction with the title after the table; a line that is the title and nothing else still counts.
+  if (!titled) {
+    const late = all.find((l) => /^(?:(standalone|consolidated)\s+)?(?:balance\s+sheet|statement\s+of\s+profit\s+(?:and|&)\s+loss|statement\s+of\s+cash\s+flows?|cash\s+flow\s+statement)(?:\s+(?:for\s+the\s+year\s+ended|as\s+at)\b.{0,30})?$/i.test(l));
+    if (late) { titled = true; const m = /^(standalone|consolidated)\b/i.exec(late); if (m) basis = m[1].toLowerCase() as Basis; }
+  }
+  // The Note column's header can be split over lines ("Notes" / "For the year" / "ended").
+  return { primary: titled || upper.some((l) => NOTE_COLUMN.test(l)) || NOTE_COLUMN.test(upper.join(" ")), basis, ...(titled ? { titled } : {}) };
 }
 
 /** How far a primary page may borrow its basis from a titled neighbour: a statement and its continuation pages sit within a few pages of each other. */
@@ -171,9 +192,13 @@ export function selectStatementPages(
     .map((p) => ({ p, ...primaryStatement(p.text) }))
     .filter((x) => x.primary && x.p.numericRows >= 4 && x.p.items >= 2);
   if (primaries.length >= 2) {
+    // An Indian report often titles only its group statements ("Consolidated Statement of Profit and Loss") and prints the company's own as plain
+    // "Statement of Profit and Loss" (L&T). When some statement titles say consolidated and none says standalone, a titled page that says neither is
+    // standalone, whatever its running head says.
+    const plainTitles = primaries.some((x) => x.basis === "consolidated") && !primaries.some((x) => x.basis === "standalone");
+    for (const x of primaries) if (x.basis == null) x.basis = plainTitles && x.titled && x.p.basis !== "consolidated" ? "standalone" : x.p.basis;
     const titled = primaries.filter((x) => x.basis != null);
     for (const x of primaries) {
-      if (x.basis == null) x.basis = x.p.basis;
       if (x.basis == null && titled.length > 0) {
         // An untitled statement page (a continuation, or a title set as an image) takes the basis of the nearest titled statement page.
         const near = titled.reduce((best, t) => (Math.abs(t.p.num - x.p.num) < Math.abs(best.p.num - x.p.num) ? t : best), titled[0]);

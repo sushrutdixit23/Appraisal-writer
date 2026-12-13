@@ -144,7 +144,16 @@ export function detectUnitInText(text: string): UnitDetection | null {
       counts.set(unit, entry);
     }
   }
-  if (counts.size === 0) return null;
+  if (counts.size === 0) {
+    // Plain rupees, stated by the currency sign alone over the figures: "(`)" (the rupee sign in a font the text extraction reads as a backquote, Monnet), the rupee sign itself, "(Rs.)".
+    // The same sign printed over each column on a line of its own ("`" under "31 March, 2017", Jaypee Infratech).
+    const plain = /^[ \t]*\([ \t]*(?:`|\u20b9|rs\.?|inr|amount in (?:`|\u20b9|rs\.?))[ \t]*\)[ \t]*$/im.exec(text) ?? /^[ \t]*(?:`|\u20b9)(?:[ \t]+(?:`|\u20b9))*[ \t]*$/m.exec(text);
+    if (plain) return { unit: "INR", evidence: plain[0].trim(), ambiguous: false };
+    // A unit word over each column and nothing else ("Note  crore  crore", L&T).
+    const heads = /^[ \t]*(?:notes?[ \t]+)?(crores?|lakhs?|lacs?|millions?)(?:[ \t]+\1)+[ \t]*$/im.exec(text);
+    const unit = heads ? normaliseUnit(heads[1].toLowerCase()) : null;
+    return unit ? { unit, evidence: heads![0].trim(), ambiguous: false } : null;
+  }
   const ranked = [...counts.entries()].sort((a, b) => b[1].n - a[1].n);
   const [unit, top] = ranked[0];
   const second = ranked[1]?.[1].n ?? 0;
