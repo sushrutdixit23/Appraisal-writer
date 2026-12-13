@@ -15,4 +15,7 @@ export const PERF_THRESHOLDS = {
   stockSalesVsGst: { medium: 0.1, high: 0.25 },
   routing: { medium: 0.7, high: 0.5, months: 3 },
   cashWithdrawal: { medium: 0.1, high: 0.25 },
+  gstr1Vs3b: { medium: 0.02, high: 0.1 },
+  buyerTop10: { medium: 0.5, high: 0.75 },
+  creditNotes: { medium: 0.05, high: 0.1 },
 } as const;

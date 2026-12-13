@@ -15,6 +15,9 @@ by a pull request that says why.
 | Inventory growing faster than sales | inventory days up 20% year on year | up 40% | RBI early warning item 25 |
 | Sales routing (bank credits / GST sales incl. tax) | below 70% for 3 months running | below 50% for 3 months running | RBI early warning item 41 |
 | Cash withdrawals | above 10% of debits in a month | above 25% | RBI early warning item 44 |
+| GSTR-1 against GSTR-3B taxable supplies, same GSTIN and month | more than 2% apart | more than 10% apart | The two returns report the same sales; small gaps come from amendments and timing, a large one from tax declared in GSTR-1 but not paid in GSTR-3B (added in P8) |
+| Ten largest B2B buyers' share of taxable value, in a year | above 50% | above 75% | A few buyers leaving would take most of the sales with them (added in P8) |
+| Credit notes as % of gross taxable value, in a year | above 5% | above 10% | Heavy returns or discounts after the sale, or sales booked and reversed (added in P8) |
 | Fixed-charge cover | below 1.5x | below 1.1x | Common sanction covenant floor for retail |
 | Rent as % of sales | above 12% | above 18% | Indian organised retail usually runs 6 to 10% |
 | Quarters do not add to the year | more than 1 crore apart | - | A reading check: Q4 is printed as the year minus nine months |
