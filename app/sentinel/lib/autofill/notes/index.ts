@@ -15,11 +15,11 @@ import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
 import { lenderFindings, readLenderFigures } from "./nbfc";
-import { repairFigures, type YearFigures } from "./figures";
+import { repairFigures, sure, type YearFigures } from "./figures";
 import { leaseFindings, readLeases } from "./leases";
 import { liquidityFindings, readLiquidity } from "./liquidity";
 import { msmeFindings, readMsme } from "./msme";
-import { readStores, storeFindings } from "./stores";
+import { areaInSqft, readStores, storeFindings } from "./stores";
 import { readWorkingCapital, workingCapitalFindings } from "./workingCapital";
 import { realEstateFindings } from "./realEstate";
 import { epcFindings } from "./epc";
@@ -49,6 +49,20 @@ export type AnnualNotes = {
   /** Every CARO clause the reader recognised, clean or not (id: the 2020 numeral, or "16:" and the numeral for a CARO 2016 annexure): what lets a checklist say "read and clear" rather than only "nothing raised". Absent on notes stored
    * before it was kept, which a checklist must treat as unknown, not clear. */
   caro_clauses?: { id: string; status: ClauseStatus; page: number; scope: "standalone" | "consolidated" | "unknown" }[];
+  /** Retail figures kept as numbers for the Performance page (lease payments and liabilities in the report's own unit, stores, area in sq ft, printed
+   * same-store growth). Absent on notes stored before it was kept, and on a report that prints none of them. */
+  retail?: RetailFigures;
+};
+
+export type RetailFigures = {
+  /** Revenue from operations as read from the same pages, in the same printed unit as the lease figures. Lease figures are used as a share of it, so a report
+   * printed in lakh and a company kept in crore still agree. */
+  revenue_ref?: { current: number | null; prior: number | null };
+  lease_payments?: { current: number; prior: number | null; page: number };
+  lease_liabilities?: { current: number; prior: number | null; page: number };
+  stores?: { n: number; page: number; text: string };
+  area_sqft?: { value: number; page: number; text: string };
+  sssg?: { pct: number; page: number; text: string };
 };
 
 /** The company's own figures from the same filing, in the unit the notes are printed in. Everything is optional: a missing figure means a finding is not ranked, not that it is dropped. */
@@ -125,6 +139,18 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     read: { ageing: ageing.length, ratios: ratios.length + keyRatios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0) + partyRows.length + g186.length, disclosures: disclosed.sentences },
     ratios: ratios.map((r) => ({ id: r.id, current: r.current, previous: r.previous, page: r.page, basis: r.basis })),
     caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
+    ...(() => {
+      const retail: RetailFigures = {};
+      const rev = { current: sure(figures?.current, "revenue_from_operations"), prior: sure(figures?.prior, "revenue_from_operations") };
+      if (!lender && (leases.payments || leases.liabilities) && (rev.current !== null || rev.prior !== null)) retail.revenue_ref = rev;
+      if (!lender && leases.payments) retail.lease_payments = { current: leases.payments.current, prior: leases.payments.prior, page: leases.payments.page };
+      if (!lender && leases.liabilities) retail.lease_liabilities = { current: leases.liabilities.current, prior: leases.liabilities.prior, page: leases.liabilities.page };
+      if (stores.stores) retail.stores = stores.stores;
+      const sqft = stores.area ? areaInSqft(stores.area.text) : null;
+      if (stores.area && sqft !== null) retail.area_sqft = { value: sqft, page: stores.area.page, text: stores.area.text };
+      if (stores.sssg) retail.sssg = stores.sssg;
+      return Object.keys(retail).length ? { retail } : {};
+    })(),
   };
 }
 
@@ -149,6 +175,7 @@ export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
       r: n.read,
       f: n.findings.slice(0, limit).map((f) => ({ n: f.note, i: f.id, s: f.severity === "high" ? "h" : f.severity === "medium" ? "m" : "i", t: clip(f.title, 200), d: clip(f.detail, MAX_DETAIL), p: f.page })),
       q: n.ratios.slice(0, 30).map((r) => ({ i: r.id, c: r.current, v: r.previous, p: r.page, b: r.basis })),
+      ...(n.retail ? { x: n.retail } : {}),
       ...(n.caro_clauses ? { c: n.caro_clauses.slice(0, 60).map((c) => ({ i: c.id, s: c.status === "clear" ? "c" : c.status === "adverse" ? "a" : "r", p: c.page, k: c.scope === "standalone" ? "s" : c.scope === "consolidated" ? "c" : "u" })) } : {}),
     });
   let limit = MAX_FINDINGS;
@@ -160,13 +187,14 @@ export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
 export function parseNotes(raw: string | null | undefined): AnnualNotes | null {
   if (!raw) return null;
   try {
-    const j = JSON.parse(raw) as { v?: number; r?: Record<string, number>; f?: { n: NoteKind; i: string; s: string; t: string; d: string; p: number }[]; q?: { i: RatioId; c: number; v: number; p: number; b: string | null }[]; c?: { i: string; s: string; p: number; k: string }[] };
+    const j = JSON.parse(raw) as { v?: number; r?: Record<string, number>; f?: { n: NoteKind; i: string; s: string; t: string; d: string; p: number }[]; q?: { i: RatioId; c: number; v: number; p: number; b: string | null }[]; c?: { i: string; s: string; p: number; k: string }[]; x?: RetailFigures };
     if (j.v !== 1 || !Array.isArray(j.f)) return null;
     const read = Object.fromEntries(NOTE_KINDS.map((k) => [k, Number(j.r?.[k] ?? 0)])) as Record<NoteKind, number>;
     return {
       read,
       findings: j.f.filter((f) => NOTE_KINDS.includes(f.n)).map((f) => ({ note: f.n, id: String(f.i), severity: f.s === "h" ? "high" : f.s === "m" ? "medium" : "info", title: String(f.t), detail: String(f.d), page: Number(f.p) })),
       ratios: (j.q ?? []).map((r) => ({ id: r.i, current: r.c, previous: r.v, page: r.p, basis: r.b })),
+      ...(j.x && typeof j.x === "object" ? { retail: j.x } : {}),
       ...(Array.isArray(j.c) ? { caro_clauses: j.c.map((c) => ({ id: String(c.i), status: (c.s === "c" ? "clear" : c.s === "a" ? "adverse" : "read_it") as ClauseStatus, page: Number(c.p), scope: (c.k === "s" ? "standalone" : c.k === "c" ? "consolidated" : "unknown") as "standalone" | "consolidated" | "unknown" })) } : {}),
     };
   } catch {

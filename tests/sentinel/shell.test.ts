@@ -55,13 +55,13 @@ const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map(
 
 test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, Export and share, Settings", () => {
   const nav = projectNav("p1", true);
-  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
 });
 
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
-  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", "Export and share", null]);
 });
 
