@@ -17,8 +17,10 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: eslint
         update-types: [version-update:semver-major]
+      # pdf-parse pins @napi-rs/canvas to exactly 0.1.80. Any other version here
+      # loads a second copy of the native library beside it. With 0.1.100 the OCR
+      # tests read no text from the scanned test pages on CI. Keep the two equal.
       - dependency-name: "@napi-rs/canvas"
-        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
