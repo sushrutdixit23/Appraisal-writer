@@ -37,3 +37,25 @@ Several of these companies were already in public distress before 13 June 2017 (
 | control-tatasteel-fy16 | Tata Steel (hard) | FY2015-16 |
 | control-lt-fy16 | Larsen & Toubro | FY2015-16 |
 | control-bharatforge-fy16 | Bharat Forge | FY2015-16 |
+
+## Applied (recorded after the reports were identified)
+
+| Received | Decision | Reason |
+|---|---|---|
+| Monnet Ispat & Energy Annual Report 2015-16 (AGM 17 Sep 2016) | Run as `case-monnetispat-fy16` | As named |
+| Bhushan Steel Annual Report 2015-16 | Run as `case-bhushansteel-fy16` | As named |
+| Lanco Infratech Annual Report 2015-16 | Run as `case-lancoinfratech-fy16` | As named |
+| Alok Industries 29th Annual Report 2015-16 | Run as `case-alok-fy16` | As named |
+| Jyoti Structures Annual Report 2015-16 (AGM 28 Sep 2016) | Run as `case-jyotistructures-fy16` | As named |
+| JSW Steel Annual Report 2015-16 | Run as `control-jswsteel-fy16` (hard) | As named |
+| Tata Steel Integrated Report 2015-16 | Run as `control-tatasteel-fy16` (hard) | As named |
+| Larsen & Toubro 71st Annual Report 2015-16 | Run as `control-lt-fy16` | As named |
+| Jaypee Infratech Annual Report 2018-19 (sent to exchanges Sep 2019) | Excluded | Published after the 13 Jun 2017 event |
+| Electrosteel Castings Annual Report 2015-16 | Excluded | The group company, not Electrosteel Steels, the named company |
+| Essar Steel shelf information memorandum (about 2005) | Excluded | Not an annual report |
+| AMETEK Inc. 2016 annual report | Excluded | A US company, not Amtek Auto |
+| Bharat Forge subsidiary companies' annual reports 2014-15 | Excluded | The subsidiaries' reports, not Bharat Forge Ltd's own |
+
+Not received: Bhushan Power & Steel, Era Infra Engineering, ABG Shipyard, Amtek Auto, Essar Steel, Electrosteel Steels, Jaypee Infratech (FY2015-16), Bharat Forge (FY2015-16).
+
+A first run was made before the Larsen & Toubro report arrived; it was run again with that report added. No check changed between the two, and only the second run is committed.
