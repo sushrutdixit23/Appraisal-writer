@@ -478,8 +478,8 @@ export default function Dashboard() {
             clientPayload: JSON.stringify({ access_token: session?.access_token }),
           });
           setAttachments(prev => [...prev, { url: blob.url, name: file.name, type: file.type, previewUrl: URL.createObjectURL(file) }]);
-        } catch (err: any) {
-          showToast(err?.message || `Could not upload ${file.name}.`);
+        } catch (err: unknown) {
+          showToast((err as Error)?.message || `Could not upload ${file.name}.`);
         }
       }
     } finally {

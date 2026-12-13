@@ -50,8 +50,8 @@ export default function LinkedInSetupPage() {
         return;
       }
       window.location.href = result.url;
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       setLoading(false);
     }
   };
@@ -99,7 +99,7 @@ export default function LinkedInSetupPage() {
             </div>
             <h1 className="font-display font-bold text-[26px] text-ink mb-3">Connect your LinkedIn</h1>
             <p className="text-slate text-[15px] mb-2 leading-relaxed">
-              You'll be taken to a secure page to log in to LinkedIn. Engage will never post, message, or take any action without your approval.
+              You&apos;ll be taken to a secure page to log in to LinkedIn. Engage will never post, message, or take any action without your approval.
             </p>
             <p className="text-[13px] text-slate-light mb-8">
               Your credentials are handled by Unipile and never stored by Zyntask.

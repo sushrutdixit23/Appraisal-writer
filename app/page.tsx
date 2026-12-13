@@ -1,4 +1,5 @@
-﻿import ZyntaskMark from "./components/ZyntaskMark";
+﻿import Link from "next/link";
+import ZyntaskMark from "./components/ZyntaskMark";
 import SiteNav from "./components/SiteNav";
 import Reveal from "./components/Reveal";
 import EngageHeroDemo from "./components/EngageHeroDemo";
@@ -314,10 +315,10 @@ export default function Home() {
           <div className="max-w-6xl mx-auto px-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-10 pb-11 border-b border-line">
               <div className="col-span-2">
-                <a href="/" className="flex items-center gap-2.5 font-display font-bold text-xl text-ink mb-4">
+                <Link href="/" className="flex items-center gap-2.5 font-display font-bold text-xl text-ink mb-4">
                   <ZyntaskMark size={40} />
                   Zyntask
-                </a>
+                </Link>
                 <p className="text-slate text-sm max-w-[30ch]">
                   Zyntask — your professional copilot.
                 </p>

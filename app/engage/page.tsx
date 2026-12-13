@@ -216,7 +216,7 @@ export default function EngagePage() {
           <section className="py-24">
             <div className="max-w-4xl mx-auto px-6 text-center">
               <span className="block font-mono text-slate-light text-xs tracking-[0.12em] uppercase mb-3.5">Beyond content generated</span>
-              <h2 className="font-serif font-semibold tracking-tight text-[clamp(28px,3.6vw,42px)] mb-5 text-white">What matters isn't what got posted. It's what it led to.</h2>
+              <h2 className="font-serif font-semibold tracking-tight text-[clamp(28px,3.6vw,42px)] mb-5 text-white">What matters isn&apos;t what got posted. It&apos;s what it led to.</h2>
               <p className="text-slate-light text-[16px] leading-relaxed max-w-[58ch] mx-auto mb-10">Mark any conversation as a win - a client, a meeting, a referral - and Engage keeps a running record. Not impressions. Outcomes.</p>
               <div className="inline-flex items-center gap-3 bg-white/[0.06] border border-white/10 rounded-[18px] px-7 py-5">
                 <span className="font-serif font-semibold text-[30px] text-white">3</span>

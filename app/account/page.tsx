@@ -88,9 +88,28 @@ function ResponseTimeWidget({ avgSeconds }: { avgSeconds: number | null }) {
   );
 }
 
+// The columns of the profiles and clients rows this page reads (select "*" returns more).
+type Profile = {
+  full_name?: string | null;
+  role?: string | null;
+  linkedin_url?: string | null;
+  voice_tone?: string | null;
+  voice_signoff?: string | null;
+  voice_rules?: string | null;
+  sample_replies?: string[] | null;
+  [column: string]: unknown;
+};
+type Client = {
+  status?: string | null;
+  trial_ends_at?: string | null;
+  trial_replies_used?: number | null;
+  unipile_account_id?: string | null;
+  [column: string]: unknown;
+};
+
 function InlineEditor({ profile, onSave, onCancel }: {
-  profile: any;
-  onSave: (updated: any) => void;
+  profile: Profile | null;
+  onSave: (updated: Profile) => void;
   onCancel: () => void;
 }) {
   const [form, setForm] = useState({
@@ -209,8 +228,8 @@ function InlineEditor({ profile, onSave, onCancel }: {
 export default function AccountPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<any>(null);
-  const [client, setClient] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [client, setClient] = useState<Client | null>(null);
   const [avgResponseSeconds, setAvgResponseSeconds] = useState<number | null>(null);
   const [startingTrial, setStartingTrial] = useState(false);
   const [trialError, setTrialError] = useState("");
@@ -236,7 +255,7 @@ export default function AccountPage() {
           .eq("auth_user_id", session.user.id)
           .order("created_at", { ascending: false }).limit(20);
         if (rt && rt.length > 0) {
-          const avg = rt.reduce((sum: number, r: any) => sum + r.seconds_elapsed, 0) / rt.length;
+          const avg = rt.reduce((sum: number, r: { seconds_elapsed: number }) => sum + r.seconds_elapsed, 0) / rt.length;
           setAvgResponseSeconds(Math.round(avg));
         }
       }
@@ -259,14 +278,14 @@ export default function AccountPage() {
       if (!res.ok) { setTrialError(result.error || "Failed to start trial."); return; }
       const { data: cl } = await supabase.from("clients").select("*").eq("auth_user_id", session.user.id).single();
       setClient(cl);
-    } catch (e: any) {
-      setTrialError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setTrialError((e as Error).message || "Something went wrong.");
     } finally {
       setStartingTrial(false);
     }
   };
 
-  const handleProfileSaved = (updated: any) => {
+  const handleProfileSaved = (updated: Profile) => {
     setProfile(updated);
     setEditOpen(false);
     setSaveToast(true);

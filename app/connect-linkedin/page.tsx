@@ -48,8 +48,8 @@ export default function ConnectLinkedInPage() {
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not start connection.");
       window.location.href = result.url;
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       setConnecting(false);
     }
   };

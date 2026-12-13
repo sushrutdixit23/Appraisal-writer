@@ -103,8 +103,8 @@ export default function AtsChecker() {
 
       setResult(data);
       setPhase("results");
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       setPhase("form");
     }
   };

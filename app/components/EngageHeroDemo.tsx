@@ -11,7 +11,7 @@ export default function EngageHeroDemo() {
   useEffect(() => {
     let cancelled = false;
     let charIndex = 0;
-    let timers: ReturnType<typeof setTimeout>[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
     const run = () => {
       setTyped("");

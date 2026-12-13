@@ -20,7 +20,7 @@ export async function POST() {
       return NextResponse.json({ error: "Could not start payment. Please try again." }, { status: 500 });
     }
     return NextResponse.json({ orderId: data.id, keyId, amount: 10000 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }

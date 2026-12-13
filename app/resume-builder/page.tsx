@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from "react";
 import SiteNav from "../components/SiteNav";
+import { razorpay, type RazorpayPayment } from "../lib/razorpay";
 
 const ACCENT = "linear-gradient(115deg,#5B4BFF,#8a6ff0)";
 
+// What /api/ats-check returns, as far as this page reads it.
+type AtsScore = { score: number; verdict: string; formatting: { issue: string }[] };
 type Phase = "form" | "generating" | "output";
 
 type HandoffIssue = { issue: string; fix: string };
@@ -110,7 +113,7 @@ export default function ResumeBuilder() {
   const [downloading, setDownloading] = useState(false);
   const [payToken, setPayToken] = useState<string | null>(null);
   const [retrievalCode, setRetrievalCode] = useState<string | null>(null);
-  const [inlineScore, setInlineScore] = useState<any | null>(null);
+  const [inlineScore, setInlineScore] = useState<AtsScore | null>(null);
   const [scoring, setScoring] = useState(false);
 
   useEffect(() => {
@@ -231,8 +234,8 @@ export default function ResumeBuilder() {
       setResume(data.resume);
       setPhase("output");
       if (data.resume) scoreInline(data.resume);
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       if (!isRebuild) setPhase("form");
     } finally {
       setRebuilding(false);
@@ -269,7 +272,7 @@ export default function ResumeBuilder() {
     if (payToken) return payToken;
     try {
       await new Promise<void>((resolve, reject) => {
-        if ((window as any).Razorpay) { resolve(); return; }
+        if (razorpay()) { resolve(); return; }
         const s = document.createElement("script");
         s.src = "https://checkout.razorpay.com/v1/checkout.js";
         s.onload = () => resolve();
@@ -283,14 +286,16 @@ export default function ResumeBuilder() {
         return null;
       }
       const token = await new Promise<string | null>((resolve) => {
-        const rzp = new (window as any).Razorpay({
+        const Checkout = razorpay();
+        if (!Checkout) throw new Error("Could not load the payment window.");
+        const rzp = new Checkout({
           key: orderData.keyId,
           amount: orderData.amount,
           currency: "INR",
           name: "Zyntask",
           description: "ATS-optimized resume PDF",
           order_id: orderData.orderId,
-          handler: async (resp: any) => {
+          handler: async (resp: RazorpayPayment) => {
             try {
               const vRes = await fetch("/api/pdf-verify", {
                 method: "POST",
@@ -317,8 +322,8 @@ export default function ResumeBuilder() {
         try { localStorage.setItem("zyntask_pdf_token", `${token}|${Date.now() + 2 * 60 * 60 * 1000}`); } catch {}
       }
       return token;
-    } catch (e: any) {
-      setError(e.message || "Payment failed to start.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Payment failed to start.");
       return null;
     }
   };
@@ -352,8 +357,8 @@ export default function ResumeBuilder() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch (e: any) {
-      setError(e.message || "Download failed.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Download failed.");
     } finally {
       setDownloading(false);
     }
@@ -409,7 +414,7 @@ export default function ResumeBuilder() {
               <div>
                 <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-indigo mb-1">Rewrite ready</p>
                 <h1 className="font-display font-bold text-[28px] tracking-tight text-ink">Your ATS-optimized resume</h1>
-                <p className="text-slate text-[14px] mt-1">Preview below - use "Add or fix" to rebuild. Plain-text copy is free; the formatted PDF is {"\u20B9"}100.</p>
+                <p className="text-slate text-[14px] mt-1">Preview below - use &quot;Add or fix&quot; to rebuild. Plain-text copy is free; the formatted PDF is {"\u20B9"}100.</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -455,7 +460,7 @@ export default function ResumeBuilder() {
                 {inlineScore.formatting?.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-line">
                     <p className="text-[11px] text-slate-light uppercase tracking-wide mb-1.5">Still worth fixing</p>
-                    {inlineScore.formatting.slice(0, 3).map((f: any, i: number) => (
+                    {inlineScore.formatting.slice(0, 3).map((f, i: number) => (
                       <p key={i} className="text-[13px] text-ink leading-relaxed mb-1">- {f.issue}</p>
                     ))}
                   </div>

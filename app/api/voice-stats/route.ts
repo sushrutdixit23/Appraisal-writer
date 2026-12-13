@@ -24,7 +24,10 @@ Rules:
 
 type VoiceInsights = { summary: string; tone_patterns: string[]; themes: string[] };
 
-async function generateVoiceInsights(edited: any[], unedited: any[]): Promise<VoiceInsights | null> {
+// The interaction columns the prompt uses.
+type SentReply = { type?: string | null; original_draft?: string | null; reply?: string | null };
+
+async function generateVoiceInsights(edited: SentReply[], unedited: SentReply[]): Promise<VoiceInsights | null> {
   const editedBlock = edited
     .slice(0, 20)
     .map((i, idx) => `${idx + 1}. TYPE: ${i.type}\n   DRAFTED: ${(i.original_draft || "").slice(0, 500)}\n   SENT: ${(i.reply || "").slice(0, 500)}`)
@@ -45,7 +48,7 @@ async function generateVoiceInsights(edited: any[], unedited: any[]): Promise<Vo
       system: INSIGHTS_SYSTEM_PROMPT,
       messages: [{ role: "user", content: userMessage }],
     });
-    const textBlock = message.content.find((block: any) => block.type === "text") as any;
+    const textBlock = message.content.find((block): block is Anthropic.TextBlock => block.type === "text");
     const raw = textBlock?.text ?? "";
     if (!raw) {
       console.error("Voice insights: no text block in Claude response.");
@@ -60,8 +63,8 @@ async function generateVoiceInsights(edited: any[], unedited: any[]): Promise<Vo
       if (braceMatch) cleaned = braceMatch[0];
     }
     return JSON.parse(cleaned);
-  } catch (err: any) {
-    console.error("Voice insights: generation failed:", err?.message || err);
+  } catch (err: unknown) {
+    console.error("Voice insights: generation failed:", (err as Error)?.message || err);
     return null;
   }
 }

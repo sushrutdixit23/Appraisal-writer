@@ -52,18 +52,18 @@ ${rawInput}`;
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: userMessage }],
       });
-      const textBlock2 = message.content.find((block: any) => block.type === "text") as any;
+      const textBlock2 = message.content.find((block): block is Anthropic.TextBlock => block.type === "text");
       output = textBlock2?.text ?? "";
       if (!output) {
         console.error("Appraisal generate: no text block in Claude response. Content:", JSON.stringify(message.content));
       }
-    } catch (claudeError: any) {
-      console.error("Appraisal generate: Claude API call failed:", claudeError?.message || claudeError, claudeError?.status ? `(status ${claudeError.status})` : "");
+    } catch (claudeError: unknown) {
+      console.error("Appraisal generate: Claude API call failed:", (claudeError as Error)?.message || claudeError, (claudeError as { status?: number })?.status ? `(status ${(claudeError as { status?: number }).status})` : "");
       return NextResponse.json({ error: "Generation failed. Please try again." }, { status: 500 });
     }
 
     return NextResponse.json({ output });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
