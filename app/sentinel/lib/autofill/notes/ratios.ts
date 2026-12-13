@@ -126,14 +126,25 @@ function align(f: number[], glued: number | null): Aligned | null {
   return null;
 }
 
+// A page titled as one set of statements ("Standalone Statement of Profit and Loss", "Consolidated Financial Statements"), capitalised as a
+// title is. The notes that follow belong to that set until the next such title, so a notes page that names no basis of its own takes it from
+// here; its own prose ("published along with the consolidated financial statements") is not a title and does not decide it.
+const SECTION_TITLE = /\b(Standalone|Consolidated|STANDALONE|CONSOLIDATED) (?:Statements?|Financial Statements|Balance Sheet|STATEMENTS?|FINANCIAL STATEMENTS|BALANCE SHEET)\b/;
+export const sectionOf = (text: string): ReportedRatio["basis"] => {
+  const m = text.slice(0, 300).match(SECTION_TITLE);
+  return m ? (m[1].toLowerCase() as "standalone" | "consolidated") : null;
+};
+
 export function readReportedRatios(pages: PdfPage[]): ReportedRatio[] {
   const out: ReportedRatio[] = [];
-  for (const page of pages) {
+  let section: ReportedRatio["basis"] = null;
+  for (const page of [...pages].sort((a, b) => a.num - b.num)) {
+    section = sectionOf(page.text) ?? section;
     const lines = page.text.split("\n");
     const starts: { i: number; n: { id: RatioId; label: string } }[] = [];
     for (let i = 0; i < lines.length; i++) { const n = nameAt(lines, i); if (n) starts.push({ i, n }); }
     if (new Set(starts.map((x) => x.n.id)).size < MIN_RATIOS_ON_PAGE) continue;
-    const basis = basisOf(`${page.text.slice(0, 500)} ${page.text.slice(-500)}`);
+    const basis = sectionOf(page.text) ?? section ?? basisOf(`${page.text.slice(0, 500)} ${page.text.slice(-500)}`);
     const seen = new Set<RatioId>();
     starts.forEach(({ i, n }, k) => {
       if (seen.has(n.id)) return;

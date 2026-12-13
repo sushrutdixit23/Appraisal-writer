@@ -22,7 +22,8 @@
    "caro": 20,
    "contingent": 2,
    "maturity": 0,
-   "related_parties": 30
+   "related_parties": 30,
+   "disclosures": 123
   },
   "findings": [
    {
@@ -287,7 +288,8 @@
    "caro": 18,
    "contingent": 1,
    "maturity": 4,
-   "related_parties": 0
+   "related_parties": 0,
+   "disclosures": 113
   },
   "findings": [],
   "ratios": [
@@ -487,7 +489,8 @@
    "caro": 19,
    "contingent": 5,
    "maturity": 10,
-   "related_parties": 34
+   "related_parties": 34,
+   "disclosures": 94
   },
   "findings": [
    {
@@ -785,11 +788,12 @@
   ],
   "read": {
    "ageing": 2,
-   "ratios": 14,
+   "ratios": 16,
    "caro": 15,
    "contingent": 3,
    "maturity": 42,
-   "related_parties": 0
+   "related_parties": 0,
+   "disclosures": 84
   },
   "findings": [
    {
@@ -1042,11 +1046,12 @@
   ],
   "read": {
    "ageing": 2,
-   "ratios": 16,
+   "ratios": 19,
    "caro": 21,
    "contingent": 1,
    "maturity": 0,
-   "related_parties": 0
+   "related_parties": 0,
+   "disclosures": 127
   },
   "findings": [
    {

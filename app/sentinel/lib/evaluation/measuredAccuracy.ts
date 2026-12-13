@@ -25,6 +25,7 @@ export const OUTSIDE_PRECISION: Record<NoteKind, OutsidePrecision | null> = {
   contingent: null,
   maturity: null,
   related_parties: null,
+  disclosures: null,
 };
 
 export function precisionLine(kind: NoteKind, table: Record<NoteKind, OutsidePrecision | null> = OUTSIDE_PRECISION): string {

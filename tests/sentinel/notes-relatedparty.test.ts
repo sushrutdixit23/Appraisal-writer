@@ -72,3 +72,52 @@ test("a company figure that makes the share absurd is a misread, not a finding: 
   assert.ok(f.every((x) => x.severity === "info"), JSON.stringify(f.map((x) => [x.id, x.severity])));
   assert.ok(f.every((x) => !/% of/.test(x.title)), "no percentage is printed from an implausible base");
 });
+
+// The list-per-party layout: a heading per type of transaction, then one line per party with this year's and last year's figure. Built in the layout of Coffee Day
+// Enterprises' FY2017-18 note (page 219), which the matrix reader read as nothing; the party names and figures here are made up.
+const BY_PARTY = {
+  num: 219,
+  text: [
+    "42 Related party transactions",
+    "(Rs. in crore)",
+    "Transactions during the year ended March 31, 2018 \t2018 \t2017",
+    "Loan / advance given",
+    "Alpha Estates Limited \t2,226.8 \t410.0",
+    "Beta Holdings Private Limited \t120.5 \t95.0",
+    "Purchase of goods",
+    "Alpha Estates Limited \t35.2 \t30.1",
+    "Gamma Traders Limited \t12.0 \t9.4",
+    "Guarantees given",
+    "Beta Holdings Private Limited \t300.0 \t0.0",
+    "Remuneration to key managerial personnel",
+    "Mr A Kumar \t4.1 \t3.9",
+    "Total \t2,698.6 \t548.4",
+  ].join("\n"),
+};
+
+test("a list-per-party note is read: each line under a heading is a party, with this year's figure, and the heading gives its kind", () => {
+  const [t] = readRelatedParties([BY_PARTY]);
+  assert.equal(t.layout, "by_party");
+  assert.deepEqual([t.page, t.year_hint, t.unit], [219, 2018, "crore"]);
+  assert.deepEqual(t.rows.filter((r) => r.kind === "loan_given").map((r) => [r.label, r.total]), [["Alpha Estates Limited", 2226.8], ["Beta Holdings Private Limited", 120.5]]);
+  assert.deepEqual(t.rows.filter((r) => r.kind === "guarantee_given").map((r) => r.label), ["Beta Holdings Private Limited"]);
+  assert.ok(!t.rows.some((r) => /^Total/.test(r.label)), "the total line is not a party");
+});
+
+test("the largest loan or guarantee to one party is named and ranked against net worth: 2,226.8 of 18,000 is 12.4%, medium; without net worth it is information", () => {
+  const tables = readRelatedParties([BY_PARTY]);
+  const ranked = relatedPartyFindings(tables, { net_worth: 18000 }).find((f) => f.id === "rpt_exposure_party")!;
+  assert.equal(ranked.severity, "medium");
+  assert.match(ranked.title, /Alpha Estates Limited, 2,226\.8 crore \(12\.4% of net worth\)/);
+  // Beta's loan and guarantee are added: 420.5 crore
+  assert.match(ranked.detail, /Beta Holdings Private Limited: 420\.5 crore/);
+  assert.equal(relatedPartyFindings(tables, { net_worth: 10000 }).find((f) => f.id === "rpt_exposure_party")!.severity, "high");
+  assert.equal(relatedPartyFindings(tables).find((f) => f.id === "rpt_exposure_party")!.severity, "info");
+  // the matrix findings do not run on this layout
+  assert.ok(!relatedPartyFindings(tables, { net_worth: 18000 }).some((f) => f.id === "rpt_exposure"));
+});
+
+test("two-column rows on a page that only mentions related parties (a CSR or tax table) are not taken for a list per party", () => {
+  const page = { num: 489, text: ["Disclosures relating to related parties are given in Note 40.", "Corporate social responsibility", ...Array.from({ length: 4 }, (_, i) => `Project ${i} \t10 \t20`), "Income tax", ...Array.from({ length: 4 }, (_, i) => `Item ${i} \t10 \t20`), "Deferred tax", "Opening balance \t5 \t6"].join("\n") };
+  assert.deepEqual(readRelatedParties([page]), []);
+});

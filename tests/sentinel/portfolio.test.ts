@@ -9,7 +9,7 @@ import { near, st, ws } from "./helpers";
 const TODAY = "2026-10-30";
 const priced = (id: string, price: number | null, over = {}) => ws(id, { owner_id: "me", is_public_reference: false, market_price: price, market_price_as_of: "2026-10-28", ...over });
 const notes = (...f: [string, "high" | "medium" | "info"][]): string =>
-  serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0 }, ratios: [], findings: f.map(([title, severity]) => ({ note: "ageing" as const, id: "x", severity, title, detail: "as printed", page: 12 })) } as AnnualNotes);
+  serialiseNotes({ read: { ageing: 1, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0 }, ratios: [], findings: f.map(([title, severity]) => ({ note: "ageing" as const, id: "x", severity, title, detail: "as printed", page: 12 })) } as AnnualNotes);
 const fy = (id: string, n: string | null, over = {}) => st(id, { period_label: "FY26", period_end_date: "2026-03-31", annual_report_notes: n, ...over });
 
 test("weights by market value: 100 x 50, 200 x 10 and 100 x 30 are 5000, 2000, 3000 of 10000", () => {

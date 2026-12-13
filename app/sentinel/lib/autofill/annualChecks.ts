@@ -14,7 +14,16 @@ export type AnnualCheck = { id: string; severity: CheckSeverity; title: string; 
 export type Opinion = "unmodified" | "qualified" | "adverse" | "disclaimer" | "unknown";
 export type AnnualReportChecks = { opinion: Opinion; findings: AnnualCheck[]; report_pages: number[]; contingent: { sentence: string; page: number }[] };
 
-const REPORT_START = /Report on the Audit of the\s+(?:(Standalone|Consolidated)\s+)?Financial Statements/i;
+// The heading that opens an auditor's report. The words often break across lines ("Financial" / "Statements") or are set apart with tabs, so every gap is
+// whitespace of any kind. Reports for years before FY2018-19 (the old SA 700) say "Report on the Standalone Financial Statements" without "the Audit of";
+// that shorter wording also turns up in a directors' report's prose, so it counts only when it stands on a line of its own (an optional "1." before it)
+// and the same page says "We have audited".
+const REPORT_START = /Report\s+on\s+the\s+Audit\s+of\s+the\s+(?:(Standalone|Consolidated)\s+)?Financial\s+Statements/i;
+const OLD_REPORT_START = /^[ \t]*(?:\d+\.\s*)?Report\s+on\s+the\s+(Standalone|Consolidated)\s+Financial\s+Statements[ \t]*$/im;
+const AUDITED = /We\s+have\s+audited/i;
+function reportStart(text: string): RegExpExecArray | null {
+  return REPORT_START.exec(text) ?? (AUDITED.test(text) ? OLD_REPORT_START.exec(text) : null);
+}
 const MAX_REPORT_PAGES = 14;
 const MAX_DETAIL = 1500;
 
@@ -41,7 +50,7 @@ function reportPages(pages: PdfPage[]): { page: PdfPage; scope: string | null }[
   let open = 0;
   let scope: string | null = null;
   for (const p of sorted) {
-    const start = REPORT_START.exec(p.text);
+    const start = reportStart(p.text);
     if (start) { open = MAX_REPORT_PAGES; scope = start[1]?.toLowerCase() ?? null; }
     if (open <= 0) continue;
     if (!start && /^\s*Annexure\s+[AB]\b/im.test(p.text.slice(0, 600))) { open = 0; continue; }
@@ -57,7 +66,9 @@ function sectionsOf(group: { page: PdfPage }[]): Section[] {
   for (const { page } of group) {
     for (const rawLine of page.text.split(/\r?\n/)) {
       const line = rawLine.trim();
-      const heading = HEADING_SET.get(line.replace(/[.:]+$/, "").toLowerCase());
+      // Older reports number their headings ("4. Basis for Qualified Opinion"); some fonts set gaps as tabs.
+      const bare = line.replace(/^\(?\d{1,2}[.)]\s*/, "").replace(/\s+/g, " ").replace(/[.:]+$/, "").toLowerCase();
+      const heading = HEADING_SET.get(bare);
       if (heading && line.length < 80) { current = { heading, body: "", page: page.num }; sections.push(current); continue; }
       if (current && SECTION_END.test(line)) { current = null; continue; }
       if (current && line) current.body += `${line} `;

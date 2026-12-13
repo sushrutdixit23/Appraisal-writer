@@ -22,8 +22,14 @@ const MAX_PAGES = 14;
 const MAX_EXCERPT = 600;
 
 export type ClauseStatus = "clear" | "adverse" | "read_it";
-export type CaroClause = { id: string; title: string; status: ClauseStatus; page: number; excerpt: string };
+/** Which Order the annexure answers. CARO 2016 applied to financial years 2016-17 to 2020-21 and numbers its sixteen clauses differently: its (viii) is default on
+ * borrowings, (ix) the use of loans and offer money, (x) fraud. So a clause numeral means nothing without the Order it belongs to. */
+export type CaroOrder = 2016 | 2020;
+export type CaroClause = { id: string; title: string; status: ClauseStatus; page: number; excerpt: string; order: CaroOrder };
+/** The key a clause is stored and compared under: the 2020 numeral as it always was, and "16:" before a 2016 numeral, so clause (viii) of one Order is never compared with (viii) of the other. */
+export const clauseKey = (c: { id: string; order: CaroOrder }) => (c.order === 2016 ? `16:${c.id}` : c.id);
 export type CaroResult = {
+  order: CaroOrder;
   /** Scope of the annexure the clauses were read from. */
   scope: "standalone" | "consolidated" | "unknown";
   pages: number[];
@@ -49,7 +55,9 @@ function annexureStart(p: PdfPage): boolean {
     const m = MARKER.exec(lines[i]);
     if (m?.[1] !== "i") continue;
     const window = lines.slice(i, i + 12).join(" ");
-    if (/property,?\s+plant\s+and\s+equipment/i.test(window) && /full particulars|proper records|quantitative details/i.test(window)) return true;
+    // CARO 2020 says "property, plant and equipment"; CARO 2016 says "fixed assets" (and some 2016 reports under Ind AS already say PPE).
+    // "fi xed": many PDFs drop the "fi" ligature as its own glyph, so the text reads "fi xed assets" (Srei Infrastructure Finance, FY2020-21).
+    if (/property,?\s+plant\s+and\s+equipment|fi\s?xed\s+assets/i.test(window) && /full particulars|proper records|quantitative details/i.test(window)) return true;
   }
   return false;
 }
@@ -149,13 +157,15 @@ const RULES: Rule[] = [
   },
   {
     id: "vii", title: "Statutory dues", severity: "high",
-    clear: [/generally been regular in depositing|has been regular in depositing|regularly deposited/i],
+    clear: [/generally been regular in depositing|(?:has|have) been (?:generally )?regular in depositing|regularly deposited/i],
     adverse: [{ re: /not\s+(?:been\s+)?(?:generally\s+)?regular in depositing/i, direct: true }, { re: /(?:were|was) in arrears|arrears of[^.]{0,80}(?:Rs|\u20b9|`)/i }, { re: /delays? in (?:deposit|payment)[^.]{0,60}statutory/i }],
   },
   {
     id: "ix", title: "Default on borrowings", severity: "high",
     clear: [/not defaulted|no default|did not default|not taken any (?:loans?|borrowings?)|did not have any loans|not obtained any|not applicable/i],
-    adverse: [{ re: /\bdefault(?:ed|s)?\b[^.]{0,80}(?:repayment|loans?|borrowings?|interest)/i }, { re: /delay(?:s|ed)? in (?:the )?(?:repayment|payment)[^.]{0,80}(?:loans?|borrowings?|interest|principal)/i }, { re: /(?:has|have) been declared (?:a )?wilful defaulter/i, direct: true }],
+    // "has not defaulted ... except ..." is the standard way an auditor reports a default: the clean sentence with the exceptions carved out of it (ICAI's illustrative
+    // reports: "except as detailed below"). So an "except" after "not defaulted" in the same sentence is the adverse answer, not the clean one.
+    adverse: [{ re: /not defaulted[^.]{0,260}\bexcept\b/i, direct: true }, { re: /\bdefault(?:ed|s)?\b[^.]{0,80}(?:repayment|loans?|borrowings?|interest)/i }, { re: /delay(?:s|ed)? in (?:the )?(?:repayment|payment)[^.]{0,80}(?:loans?|borrowings?|interest|principal)/i }, { re: /(?:has|have) been declared (?:a )?wilful defaulter/i, direct: true }],
   },
   {
     // Clause 3(ix)(c): were term loans applied for the purpose they were taken for. ICAI Guidance Note on CARO 2020, para 62.
@@ -227,6 +237,92 @@ const RULES: Rule[] = [
   },
 ];
 
+// ---- CARO 2016 ------------------------------------------------------------------------------------------------------------------
+// The Companies (Auditor's Report) Order, 2016 (financial years 2016-17 to 2020-21): sixteen clauses. The wordings follow the Order's own text and ICAI's Guidance
+// Note on CARO 2016 (2016 edition) and its illustrative reports. Where a 2016 clause asks the same question as a 2020 one in the same words (statutory dues, fraud,
+// related parties, title deeds), the 2020 rule is reused under the 2016 numeral.
+
+const R20 = (id: string) => {
+  const r = RULES.find((x) => x.id === id);
+  if (!r) throw new Error(`no CARO 2020 rule ${id}`);
+  return r;
+};
+
+const RULES_2016: Rule[] = [
+  { ...R20("i"), id: "i" },
+  {
+    // 2016 (iii)(a): terms of loans to parties in the section 189 register prejudicial to the company. Same words as 2020 (iii)(b).
+    ...R20("iii.b"), id: "iii.a", clause: "iii",
+  },
+  {
+    // 2016 (iii)(b): repayment schedule stipulated and repayments regular. Same words as 2020 (iii)(c).
+    ...R20("iii.c"), id: "iii.b", clause: "iii",
+  },
+  {
+    // 2016 (iii)(c): "If overdue, state the total amount overdue for more than ninety days, and whether reasonable steps have been taken". Same as 2020 (iii)(d).
+    ...R20("iii.d"), id: "iii.c", clause: "iii",
+  },
+  {
+    // 2016 (iv): loans, investments, guarantees and security - have sections 185 and 186 been complied with.
+    id: "iv", title: "Loans, investments and guarantees under sections 185 and 186", severity: "medium",
+    clear: [/(?:has|have) complied with the provisions of sections? 185 and 186|in compliance with (?:the provisions of )?sections? 185 and 186|not (?:granted|given|made) any loans?,? (?:or )?(?:made any )?investments?,? (?:or )?(?:given any )?guarantees?|not applicable/i],
+    adverse: [{ re: /not (?:been )?(?:complied|in compliance) with[^.]{0,80}sections? 18[56]/i, direct: true }, { re: /(?:contravention|violation|non-compliance) of[^.]{0,40}sections? 18[56]/i }],
+  },
+  { ...R20("vii"), id: "vii" },
+  {
+    // 2016 (viii): "Whether the company has defaulted in repayment of loans or borrowing to a financial institution, bank, Government or dues to debenture holders? If yes, the period and the amount of default". The clean form: "has not defaulted in repayment of loans or borrowings to a financial institution, bank, Government or dues to debenture holders".
+    id: "viii", title: "Default on borrowings", severity: "high",
+    clear: [/not defaulted|no default|did not default|not taken any (?:loans?|borrowings?)|did not have any (?:loans?|borrowings?)|no (?:loans?|borrowings?|dues) (?:from|to) (?:any )?(?:financial institutions?|banks?|government|debenture holders)|not applicable/i],
+    adverse: [...R20("ix").adverse, { re: /period of default/i }],
+  },
+  {
+    // 2016 (ix): "whether moneys raised by way of initial public offer or further public offer (including debt instruments) and term loans were applied for the purposes for which those are raised. If not, the details together with delays or default and subsequent rectification".
+    id: "ix", title: "Offer money and term loans applied for another purpose", severity: "high",
+    clear: [/(?:were|was|have been|has been) (?:applied|utili[sz]ed|used) for the (?:purpose|purposes) for which (?:those|they|it|these|the same) (?:are|were|was|have been|has been) (?:raised|obtained)/i, /not raised (?:any )?moneys? by way of (?:an )?initial public offer[^.]{0,200}(?:term loans?)/i, /(?:not|never) (?:raised|obtained|taken|availed) any (?:term loans?|moneys?)/i, /not applicable/i],
+    adverse: [{ re: /(?:were|was|have|has|have been|has been) not (?:been )?(?:applied|utili[sz]ed|used) for the (?:purpose|purposes) for which/i, direct: true }, ...R20("ix.c").adverse.slice(1)],
+  },
+  { ...R20("xi"), id: "x" },
+  {
+    // 2016 (xi): managerial remuneration paid or provided in accordance with section 197 read with Schedule V; if not, the amount and the steps to secure a refund.
+    id: "xi", title: "Managerial remuneration under section 197", severity: "medium",
+    clear: [/(?:paid|provided)[^.]{0,120}in accordance with[^.]{0,80}section 197|not paid (?:or provided )?(?:any )?managerial remuneration|not applicable/i],
+    adverse: [{ re: /in excess of the limits?[^.]{0,120}section 197|not in accordance with[^.]{0,80}section 197|(?:refund|recover)[^.]{0,80}excess (?:managerial )?remuneration/i, direct: true }, { re: /(?:subject to|pending) (?:the )?approval[^.]{0,80}(?:shareholders|Central Government)[^.]{0,120}remuneration|remuneration[^.]{0,160}(?:subject to|pending) (?:the )?approval/i, direct: true }],
+  },
+  { ...R20("xiii"), id: "xiii" },
+  {
+    // 2016 (xiv): preferential allotment or private placement during the year - section 42 complied with, and the money used for the purposes it was raised for.
+    id: "xiv", title: "Preferential allotment or private placement", severity: "medium",
+    clear: [/not made any preferential allotment or private placement|no preferential allotment or private placement|(?:complied|compliance) with[^.]{0,80}section 42[^.]{0,200}(?:used|utili[sz]ed|applied) for the (?:purpose|purposes)|not applicable/i],
+    adverse: [{ re: /not (?:been )?(?:complied|in compliance) with[^.]{0,60}section 42/i, direct: true }, { re: /(?:were|was|have|has|have been|has been) not (?:been )?(?:applied|utili[sz]ed|used) for the (?:purpose|purposes) for which/i, direct: true }],
+  },
+  {
+    // 2016 (xv): non-cash transactions with directors or persons connected with them, and compliance with section 192.
+    id: "xv", title: "Non-cash transactions with directors", severity: "medium",
+    clear: [/not entered into (?:any )?non-cash transactions?|no non-cash transactions?|not applicable/i],
+    adverse: [{ re: /(?:has|have) entered into (?:a |any )?non-cash transactions?/i, direct: true }],
+  },
+  {
+    // 2016 (xvi): required to be registered under section 45-IA of the RBI Act, and whether registration was obtained.
+    id: "xvi", title: "Registration with the RBI under section 45-IA", severity: "medium",
+    clear: [/not required to be registered under section 45-?IA|registration (?:has been|was) obtained|(?:has|have) obtained (?:the )?registration|(?:is|has been) registered (?:with the Reserve Bank|under section 45-?IA)/i],
+    adverse: [{ re: /required to be registered under section 45-?IA[^.]{0,120}(?:has|have) not (?:obtained|been registered)|not (?:obtained|got) (?:the )?registration[^.]{0,80}45-?IA/i, direct: true }],
+  },
+];
+
+/** Which Order an annexure answers: by name where it says, else by what its clauses ask. A 2020 annexure runs past sixteen clauses and asks about fraud in (xi); a
+ * 2016 one asks about fraud in (x) and about default on borrowings in (viii), where 2020's (viii) is about unrecorded income. Anything else is read as 2020, which is
+ * what the reader always did. */
+function orderOf(run: PdfPage[], blocks: Block[]): CaroOrder {
+  const text = run.map((p) => p.text).join("\n");
+  if (/Order,?\s*2020|CARO,?\s*2020/i.test(text)) return 2020;
+  if (/Order,?\s*2016|CARO,?\s*2016/i.test(text)) return 2016;
+  if (blocks.some((b) => ROMAN.indexOf(b.id) >= 16)) return 2020;
+  const said = (id: string, re: RegExp) => { const b = blocks.find((x) => x.id === id); return !!b && re.test(b.text); };
+  if (said("x", /\bfraud\b/i) && !said("xi", /\bfraud\b/i)) return 2016;
+  if (said("viii", /\b(?:default|borrowings?|debenture holders)\b/i) && !said("viii", /surrendered|disclosed as income/i)) return 2016;
+  return 2020;
+}
+
 const NEGATION = /\b(?:no|not|nor|never|none|nothing|without|neither|nil)\b/i;
 
 /** The first match of `re` in `text` that is not cancelled by a negation earlier in its own sentence ("no undisputed amounts ... were in arrears" is the clean
@@ -252,17 +348,17 @@ const around = (text: string, at: number) => {
   return cut(clean(text.slice(start, end)));
 };
 
-function assess(rule: Rule, b: Block): CaroClause {
+function assess(rule: Rule, b: Block, order: CaroOrder): CaroClause {
   const flat = protect(clean(b.text));
   for (const p of rule.adverse) {
     const at = affirmedMatch(flat, p);
     if (at < 0) continue;
     const sentence = around(flat, at);
     if (rule.unless && rule.unless.test(sentence)) continue;
-    return { id: rule.id, title: rule.title, status: "adverse", page: b.page, excerpt: restore(sentence) };
+    return { id: rule.id, title: rule.title, status: "adverse", page: b.page, excerpt: restore(sentence), order };
   }
-  if (rule.clear.some((re) => re.test(flat))) return { id: rule.id, title: rule.title, status: "clear", page: b.page, excerpt: restore(cut(flat, 240)) };
-  return { id: rule.id, title: rule.title, status: "read_it", page: b.page, excerpt: restore(cut(flat)) };
+  if (rule.clear.some((re) => re.test(flat))) return { id: rule.id, title: rule.title, status: "clear", page: b.page, excerpt: restore(cut(flat, 240)), order };
+  return { id: rule.id, title: rule.title, status: "read_it", page: b.page, excerpt: restore(cut(flat)), order };
 }
 
 /** Subsidiary auditors' CARO answers, reported in clause (xxi) of a consolidated annexure: the holding company's auditor lists any group company whose own CARO
@@ -270,15 +366,15 @@ function assess(rule: Rule, b: Block): CaroClause {
 function consolidatedClause(b: Block): CaroClause {
   const flat = clean(b.text);
   const clean_ = /did not include any (?:unfavou?rable|qualifications?|adverse)|no (?:unfavou?rable|qualifications?|adverse)|not include any unfavou?rable/i.test(flat);
-  if (clean_) return { id: "xxi", title: "Group companies' CARO answers", status: "clear", page: b.page, excerpt: cut(flat, 260) };
+  if (clean_) return { id: "xxi", title: "Group companies' CARO answers", status: "clear", page: b.page, excerpt: cut(flat, 260), order: 2020 };
   if (/(?:have|has) unfavou?rable|qualification or adverse remarks|unfavou?rable or qualified/i.test(flat)) {
     // The entities named before "The above does not include": each with its CIN, its relationship, and the clause number the auditor called unfavourable.
     const afterHeading = flat.split(/Clause number of the CARO report which is unfavou?rable or qualified or adverse/i);
     const listed = (afterHeading[afterHeading.length - 1]).split(/The above does not include/i)[0];
     const rows = [...listed.matchAll(/([A-Z][\w&.,'() -]{3,80}?)\s+[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}\s+((?:Holding Company|Subsidiary|Joint Venture|Associate)(?:\s*\/\s*[A-Za-z]+)*)\s+((?:Clause|clause)\s*\([a-z]+\)(?:\([a-z]\))?(?:\s*(?:and|,)\s*(?:Clause|clause)\s*\([a-z]+\)(?:\([a-z]\))?)*)/g)].map((m) => `${clean(m[1])} (${clean(m[2])}): ${clean(m[3])}`);
-    return { id: "xxi", title: "Group companies' CARO answers", status: "adverse", page: b.page, excerpt: rows.length > 0 ? cut(rows.join("; ")) : cut(listed) };
+    return { id: "xxi", title: "Group companies' CARO answers", status: "adverse", page: b.page, excerpt: rows.length > 0 ? cut(rows.join("; ")) : cut(listed), order: 2020 };
   }
-  return { id: "xxi", title: "Group companies' CARO answers", status: "read_it", page: b.page, excerpt: cut(flat) };
+  return { id: "xxi", title: "Group companies' CARO answers", status: "read_it", page: b.page, excerpt: cut(flat), order: 2020 };
 }
 
 export function readCaro(pages: PdfPage[]): CaroResult[] {
@@ -288,17 +384,18 @@ export function readCaro(pages: PdfPage[]): CaroResult[] {
     if (blocks.length < 8) continue; // a handful of numerals is not an annexure
     const head = run[0].text.slice(0, 900);
     const scope = /consolidated/i.test(head) && !/standalone/i.test(head) ? "consolidated" : /standalone/i.test(head) ? "standalone" : "unknown";
+    const order = orderOf(run, blocks);
     const clauses: CaroClause[] = [];
-    for (const rule of RULES) {
+    for (const rule of order === 2016 ? RULES_2016 : RULES) {
       const b = blocks.find((x) => x.id === (rule.clause ?? rule.id));
       if (!b) continue;
-      const c = assess(rule, b);
+      const c = assess(rule, b, order);
       if (rule.soft && c.status === "read_it") continue;
       clauses.push(c);
     }
-    const x21 = blocks.find((x) => x.id === "xxi");
+    const x21 = order === 2020 ? blocks.find((x) => x.id === "xxi") : undefined;
     if (x21) clauses.push(consolidatedClause(x21));
-    out.push({ scope, pages: run.map((p) => p.num), clauses_found: blocks.map((b) => b.id), clauses });
+    out.push({ order, scope, pages: run.map((p) => p.num), clauses_found: blocks.map((b) => b.id), clauses });
   }
   // A consolidated annexure holds only clause (xxi): the page that opens with it, referring to the Holding Company and subsidiaries.
   for (const p of pages) {
@@ -307,28 +404,33 @@ export function readCaro(pages: PdfPage[]): CaroResult[] {
     const i = lines.findIndex((l) => /^\s*\(?xxi[.)]\s/.test(l));
     if (i < 0 || !/holding company|subsidiar/i.test(p.text)) continue;
     if (!/annexure|auditor.s report order|CARO/i.test(p.text.slice(0, 900))) continue;
-    out.push({ scope: "consolidated", pages: [p.num], clauses_found: ["xxi"], clauses: [consolidatedClause({ id: "xxi", page: p.num, text: lines.slice(i).join("\n") })] });
+    out.push({ order: 2020, scope: "consolidated", pages: [p.num], clauses_found: ["xxi"], clauses: [consolidatedClause({ id: "xxi", page: p.num, text: lines.slice(i).join("\n") })] });
   }
   return out;
 }
+
+/** A finding's id: "caro_ix" for a 2020 clause as it always was, "caro16_viii" for a 2016 one. */
+export const caroFindingId = (c: { id: string; order: CaroOrder }) => `${c.order === 2016 ? "caro16" : "caro"}_${c.id.replace(".", "_")}`;
 
 export function caroFindings(results: CaroResult[]): NoteFinding[] {
   const out: NoteFinding[] = [];
   for (const r of results) {
     for (const c of r.clauses) {
       if (c.status === "clear") continue;
-      const rule = RULES.find((x) => x.id === c.id);
+      const rule = (c.order === 2016 ? RULES_2016 : RULES).find((x) => x.id === c.id);
       const where = r.scope === "unknown" ? "" : ` (${r.scope})`;
+      const fid = caroFindingId(c);
+      const name = c.order === 2016 ? `CARO 2016 clause (${c.id.replace(".", ")(")})` : `Clause (${c.id.replace(".", ")(")})`;
       if (c.status === "adverse") {
         out.push({
-          id: `caro_${c.id.replace(".", "_")}`, severity: rule?.severity ?? "high", page: c.page,
-          title: `The auditor's CARO answer on ${c.title.toLowerCase()} is not the clean one${where}`,
-          detail: `Clause (${c.id.replace(".", ")(")}): "${c.excerpt}"`,
+          id: fid, severity: rule?.severity ?? "high", page: c.page,
+          title: `The auditor's ${c.order === 2016 ? "CARO 2016" : "CARO"} answer on ${c.title.toLowerCase()} is not the clean one${where}`,
+          detail: `${name}: "${c.excerpt}"`,
         });
       } else if (rule?.severity === "high") {
         out.push({
-          id: `caro_${c.id.replace(".", "_")}_read`, severity: "info", page: c.page,
-          title: `CARO clause (${c.id}) on ${c.title.toLowerCase()}: wording not recognised${where}`,
+          id: `${fid}_read`, severity: "info", page: c.page,
+          title: `${c.order === 2016 ? "CARO 2016" : "CARO"} clause (${c.id}) on ${c.title.toLowerCase()}: wording not recognised${where}`,
           detail: `Sentinel could not match this answer to the standard clean or adverse form, so it is not marked clear. Read it: "${cut(c.excerpt, 360)}"`,
         });
       }

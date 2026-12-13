@@ -15,7 +15,7 @@ let mine = "", theirs = "", bare = "";
 before(async () => { await backend.start(); useBackend(backend); backend.addUser("tok-a", A); backend.addUser("tok-b", B); });
 after(() => backend.stop());
 
-const notes = serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 1, maturity: 0, related_parties: 0 }, ratios: [], caro_clauses: [], findings: [{ note: "contingent", id: "contingent", severity: "medium", title: "Contingent liability - claims: 1,944 crore", page: 262, detail: "Claims against the Company, not acknowledged as debts" }] } as AnnualNotes);
+const notes = serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 1, maturity: 0, related_parties: 0, disclosures: 0 }, ratios: [], caro_clauses: [], findings: [{ note: "contingent", id: "contingent", severity: "medium", title: "Contingent liability - claims: 1,944 crore", page: 262, detail: "Claims against the Company, not acknowledged as debts" }] } as AnnualNotes);
 
 beforeEach(() => {
   resetRateLimits();

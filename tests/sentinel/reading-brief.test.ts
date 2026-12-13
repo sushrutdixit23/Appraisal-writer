@@ -9,7 +9,7 @@ import { st, ws } from "./helpers";
 const W = ws("a", { owner_id: "me", is_public_reference: false, comparison_basis: "consolidated" });
 type F = { note: AnnualNotes["findings"][number]["note"]; id: string; severity: "high" | "medium" | "info"; title: string; page: number };
 const notes = (read: Partial<AnnualNotes["read"]>, findings: F[], caro_clauses: AnnualNotes["caro_clauses"] = []) =>
-  serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, ...read }, ratios: [], caro_clauses, findings: findings.map((f) => ({ ...f, detail: "as printed" })) });
+  serialiseNotes({ read: { ageing: 0, ratios: 0, caro: 0, contingent: 0, maturity: 0, related_parties: 0, disclosures: 0, ...read }, ratios: [], caro_clauses, findings: findings.map((f) => ({ ...f, detail: "as printed" })) });
 const fy = (label: string, end: string, n: string | null, over = {}) => st("a", { period_label: label, period_end_date: end, basis: "consolidated", annual_report_notes: n, ...over });
 const AGE = (pct: string) => `${pct}% of trade receivables has been outstanding over a year past its due date`;
 const FRAUD = "The auditor's CARO answer on fraud is not the clean one (standalone)";

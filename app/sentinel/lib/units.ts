@@ -120,7 +120,8 @@ export type UnitDetection = {
   ambiguous: boolean;
 };
 
-const CURRENCY = String.raw`(?:₹|rs\.?|inr|indian\s+rupees?|rupees?)`;
+// The backtick is the rupee sign as some reports' rupee fonts extract it: Infosys prints "(In ` crore" for "(In ₹ crore".
+const CURRENCY = String.raw`(?:₹|\x60|rs\.?|inr|indian\s+rupees?|rupees?)`;
 const UNIT_WORD = String.raw`(crores?|cr\b\.?|lakhs?|lacs?|millions?|mn\b|thousands?|billions?|bn\b)`;
 const UNIT_PATTERNS = [
   new RegExp(String.raw`${CURRENCY}\s*(?:\(?\s*in\s+)?${UNIT_WORD}`, "gi"),

@@ -15,7 +15,9 @@ import { parseRow } from "./numeric";
 
 export type RptKind = "loan_given" | "guarantee_given" | "revenue" | "purchase" | "dividend_paid" | "investment" | "other";
 export type RptRow = { label: string; kind: RptKind; /** Amount per party column, in print order. */ columns: number[]; total: number; text: string };
-export type RptTable = { page: number; year_hint: number | null; unit: string | null; rows: RptRow[] };
+/** `matrix`: a row per type of transaction, a column per type of party, a total. `by_party`: a heading per type of transaction, then a line per party with this
+ * year's and last year's figure (Coffee Day Enterprises, FY2017-18). In a by_party table a row's label is the party's name, `columns` is [this year], and `total` is this year. */
+export type RptTable = { page: number; year_hint: number | null; unit: string | null; rows: RptRow[]; layout?: "matrix" | "by_party"; heading_of?: string[] };
 
 const KIND: [RptKind, RegExp][] = [
   ["loan_given", /(?:loans?|advances?)(?: and (?:loans?|advances?))?\s+(?:given|granted|made|to related)|inter-?corporate deposits?\s+(?:placed|given|made)|loans? to\b|deposits? placed/i],
@@ -58,8 +60,47 @@ function tablesOnPage(page: PdfPage): RptTable[] {
   return sections.filter((x) => x.rows.length >= 6).map((x) => ({ page: page.num, year_hint: x.year, unit, rows: x.rows }));
 }
 
+// ---- the list-per-party layout ------------------------------------------------------------------------------------------------
+// "Loan / advance given" on a line of its own, then one line per party: name, this year, last year. A heading ends at the next line with no figures. Read only
+// when the page introduces related-party transactions and the list has at least six party lines under at least three headings (two of them a known kind), so a two-column table of some
+// other note is not taken for one.
+
+const YEAR_ON_PAGE = /(?:year ended|as at|as on)\s+(?:march\s+31(?:st)?,?|31(?:st)?\s+march,?)\s*(20\d\d)/i;
+const NOT_A_PARTY = /^(?:total|sub-?total|particulars|grand total|notes?\b)/i;
+
+function byPartyOnPage(page: PdfPage): RptTable[] {
+  if (!INTRODUCES.test(page.text)) return [];
+  const rows: RptRow[] = [];
+  const headings: string[] = [];
+  let heading: string | null = null;
+  for (const raw of page.text.split("\n")) {
+    const t = raw.replace(/\s+/g, " ").trim();
+    if (t === "") continue;
+    const row = parseRow(raw);
+    if (!row) {
+      // A transaction-type heading is short and is not a sentence; anything else (a party list, a footnote) ends the current group.
+      heading = t.length <= 70 && !/[.;]$/.test(t) && /[a-z]/i.test(t) ? t.replace(/[:*#]+$/, "").trim() : null;
+      continue;
+    }
+    if (!heading || row.cells.length !== 2 || row.label === "" || NOT_A_PARTY.test(row.label) || !/^[A-Z]/.test(row.label) || !/[A-Za-z]{3}/.test(row.label)) continue;
+    const kind = kindOf(heading);
+    if (!headings.includes(heading)) headings.push(heading);
+    rows.push({ label: row.label.slice(0, 110), kind, columns: [row.cells[0].value], total: row.cells[0].value, text: `${heading}: ${row.text}` });
+  }
+  // At least two headings must name a kind of transaction this reader knows (loans given, purchases, revenue ...): a CSR or tax table on a page that also
+  // mentions related parties has two-column rows too, but none of these headings.
+  const known = new Set(rows.filter((r) => r.kind !== "other").map((r) => headings.find((h) => r.text.startsWith(`${h}:`))));
+  if (rows.length < 6 || headings.length < 3 || known.size < 2) return [];
+  const unit = UNIT.exec(page.text.slice(0, 1500))?.[1]?.toLowerCase().replace(/s$/, "") ?? null;
+  const year = YEAR_ON_PAGE.exec(page.text)?.[1];
+  return [{ page: page.num, year_hint: year ? Number(year) : null, unit, rows, layout: "by_party", heading_of: headings }];
+}
+
 export function readRelatedParties(pages: PdfPage[]): RptTable[] {
-  return pages.flatMap(tablesOnPage);
+  return pages.flatMap((p) => {
+    const matrix = tablesOnPage(p).map((t) => ({ ...t, layout: "matrix" as const }));
+    return matrix.length > 0 ? matrix : byPartyOnPage(p);
+  });
 }
 
 // ---- what they say ----------------------------------------------------------------------------------------------------------
@@ -78,7 +119,7 @@ export const IMPLAUSIBLE_SHARE = 1.5;
 export function relatedPartyFindings(tables: RptTable[], context: { net_worth?: number | null; revenue?: number | null; expenses?: number | null } = {}): NoteFinding[] {
   const out: NoteFinding[] = [];
   const latest = Math.max(0, ...tables.map((t) => t.year_hint ?? 0));
-  const flow = tables.filter((t) => t.year_hint === latest && t.rows.some((r) => r.kind === "revenue" || r.kind === "purchase" || r.kind === "loan_given"));
+  const flow = tables.filter((t) => t.layout !== "by_party" && t.year_hint === latest && t.rows.some((r) => r.kind === "revenue" || r.kind === "purchase" || r.kind === "loan_given"));
   for (const t of flow) {
     const exposure = t.rows.filter((r) => r.kind === "loan_given" || r.kind === "guarantee_given");
     const given = sum(exposure);
@@ -107,6 +148,30 @@ export function relatedPartyFindings(tables: RptTable[], context: { net_worth?: 
         detail: `${rows[0].text.slice(0, 200)}. Columns are the types of related party as printed on the page. Thresholds of ${RPT_THRESHOLDS.concentration_medium * 100}% and ${RPT_THRESHOLDS.concentration_high * 100}% are starting assumptions.`,
       });
     }
+  }
+  out.push(...byPartyFindings(tables.filter((t) => t.layout === "by_party"), context.net_worth));
+  return out;
+}
+
+/** In the list-per-party layout the party is named, so the finding can say who: the year's loans and guarantees to each party, largest first. The figure is
+ * ranked against net worth like the matrix total; without net worth it is information. */
+function byPartyFindings(tables: RptTable[], netWorth: number | null | undefined): NoteFinding[] {
+  const latest = Math.max(0, ...tables.map((t) => t.year_hint ?? 0));
+  const out: NoteFinding[] = [];
+  for (const t of tables.filter((x) => (x.year_hint ?? 0) === latest)) {
+    const byParty = new Map<string, number>();
+    for (const r of t.rows.filter((x) => x.kind === "loan_given" || x.kind === "guarantee_given")) byParty.set(r.label, (byParty.get(r.label) ?? 0) + r.total);
+    const ranked = [...byParty.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    if (ranked.length === 0) continue;
+    const [name, top] = ranked[0];
+    const raw = netWorth && netWorth > 0 ? top / netWorth : null;
+    const share = raw != null && raw <= IMPLAUSIBLE_SHARE ? raw : null;
+    out.push({
+      id: "rpt_exposure_party", page: t.page,
+      severity: share == null ? "info" : share >= RPT_THRESHOLDS.exposure_high ? "high" : share >= RPT_THRESHOLDS.exposure_medium ? "medium" : "info",
+      title: `Largest loan or guarantee to one related party in the year: ${name}, ${fmt(top, t.unit)}${share != null ? ` (${(share * 100).toFixed(1)}% of net worth)` : ""}`,
+      detail: `${ranked.slice(0, 5).map(([n, v]) => `${n}: ${fmt(v, t.unit)}`).join("; ")}. These are the year's transactions as listed under the headings ${t.heading_of?.filter((h) => kindOf(h) === "loan_given" || kindOf(h) === "guarantee_given").map((h) => `"${h}"`).join(", ")}; amounts recovered are listed separately on the page. Thresholds of ${RPT_THRESHOLDS.exposure_medium * 100}% and ${RPT_THRESHOLDS.exposure_high * 100}% of net worth are starting assumptions.`,
+    });
   }
   return out;
 }

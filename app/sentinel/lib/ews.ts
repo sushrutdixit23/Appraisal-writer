@@ -100,35 +100,41 @@ const RBI_LIST: Draft[] = [
 ];
 
 const ALSO_READ: Draft[] = [
-  { id: "caro_fraud", group: "also_read", wording: "CARO clause (xi): the auditor's answer on fraud", how: "The auditor's CARO clause (xi), including a section 143(12) report filed in Form ADT-4.", limit: "Reads what the auditor wrote; the materiality judgement behind it is the auditor's." },
-  { id: "caro_default", group: "also_read", wording: "CARO clause (ix): default in repayment of borrowings", how: "The auditor's CARO clause (ix).", limit: "As above." },
-  { id: "caro_cash_losses", group: "also_read", wording: "CARO clause (xvii): cash losses", how: "The auditor's CARO clause (xvii).", limit: "As above." },
-  { id: "caro_liabilities", group: "also_read", wording: "CARO clause (xix): ability to meet liabilities within a year", how: "The auditor's CARO clause (xix).", limit: "As above." },
+  { id: "caro_fraud", group: "also_read", wording: "CARO clause (xi): the auditor's answer on fraud", how: "The auditor's CARO clause (xi), including a section 143(12) report filed in Form ADT-4; clause (x) in a CARO 2016 report.", limit: "Reads what the auditor wrote; the materiality judgement behind it is the auditor's." },
+  { id: "caro_default", group: "also_read", wording: "CARO clause (ix): default in repayment of borrowings", how: "The auditor's CARO clause (ix); clause (viii) in a CARO 2016 report.", limit: "As above." },
+  { id: "caro_cash_losses", group: "also_read", wording: "CARO clause (xvii): cash losses", how: "The auditor's CARO clause (xvii). CARO 2016 has no such clause, so a 2016 report leaves it not read.", limit: "As above." },
+  { id: "caro_liabilities", group: "also_read", wording: "CARO clause (xix): ability to meet liabilities within a year", how: "The auditor's CARO clause (xix). CARO 2016 has no such clause, so a 2016 report leaves it not read.", limit: "As above." },
   { id: "opinion", group: "also_read", wording: "The auditor's opinion is qualified, adverse or disclaimed", how: "The auditor's report: a Basis for Qualified, Adverse or Disclaimer paragraph.", limit: "Reads the paragraph headings the standards require; an unusual layout may be missed and is then not read." },
   { id: "going_concern", group: "also_read", wording: "The auditor reports a material uncertainty about going concern", how: "The auditor's report: a Material Uncertainty Related to Going Concern paragraph.", limit: "As above." },
 ];
 
 // ---- tests ------------------------------------------------------------------------------------------------------------------
 
-const CARO_BY_ITEM: Record<string, string> = { statutory_dues: "vii", caro_fraud: "xi", caro_default: "ix", caro_cash_losses: "xvii", caro_liabilities: "xix" };
+/** Each item's clause in CARO 2020 and, where the 2016 Order asks the same question, its stored key there ("16:" and the 2016 numeral). */
+const CARO_BY_ITEM: Record<string, string[]> = { statutory_dues: ["vii", "16:vii"], caro_fraud: ["xi", "16:x"], caro_default: ["ix", "16:viii"], caro_cash_losses: ["xvii"], caro_liabilities: ["xix"] };
+/** The finding id a stored clause key raises: "caro_ix", or "caro16_viii" for "16:viii". */
+const findingIdOf = (key: string) => (key.startsWith("16:") ? `caro16_${key.slice(3).replace(".", "_")}` : `caro_${key.replace(".", "_")}`);
+/** The clause as a reader would cite it: "(ix)", or "(viii) of CARO 2016". */
+const citeOf = (key: string) => (key.startsWith("16:") ? `(${key.slice(3)}) of CARO 2016` : `(${key})`);
 
 function caroTest(item: Draft, notes: AnnualNotes | null): Pick<EwsItem, "status" | "evidence" | "reason"> {
-  const clause = CARO_BY_ITEM[item.id];
+  const keys = CARO_BY_ITEM[item.id];
   if (!notes) return { status: "not_read", evidence: [], reason: "No annual-report notes are on file for this company." };
+  const ids = keys.map(findingIdOf);
   if (!notes.caro_clauses) {
-    const adverse = notes.findings.filter((f) => f.id === `caro_${clause}`);
+    const adverse = notes.findings.filter((f) => ids.includes(f.id));
     if (adverse.length) return { status: "hit", evidence: adverse.map((f) => ({ page: f.page, text: f.detail })), reason: "The auditor's answer on this clause is not the clean one." };
     return { status: "not_read", evidence: [], reason: "These notes were stored before clause-by-clause results were kept, so 'nothing raised' cannot be told from 'not read'. Import the annual report again to test it." };
   }
-  const hits = notes.caro_clauses.filter((c) => c.id === clause);
-  if (hits.length === 0) return { status: "not_read", evidence: [], reason: `CARO clause (${clause}) was not found in the report, so it is not marked clear.` };
+  const hits = notes.caro_clauses.filter((c) => keys.includes(c.id));
+  if (hits.length === 0) return { status: "not_read", evidence: [], reason: `CARO clause (${keys[0]}) was not found in the report, so it is not marked clear.` };
   const adverse = hits.filter((c) => c.status === "adverse");
   if (adverse.length) {
-    const finding = notes.findings.filter((f) => f.id === `caro_${clause}`);
-    return { status: "hit", evidence: (finding.length ? finding.map((f) => ({ page: f.page, text: f.detail })) : adverse.map((c) => ({ page: c.page, text: `Clause (${clause}) is not the standard clean answer.` }))), reason: "The auditor's answer on this clause is not the clean one." };
+    const finding = notes.findings.filter((f) => ids.includes(f.id));
+    return { status: "hit", evidence: (finding.length ? finding.map((f) => ({ page: f.page, text: f.detail })) : adverse.map((c) => ({ page: c.page, text: `Clause ${citeOf(c.id)} is not the standard clean answer.` }))), reason: "The auditor's answer on this clause is not the clean one." };
   }
-  if (hits.some((c) => c.status === "read_it")) return { status: "not_read", evidence: hits.map((c) => ({ page: c.page, text: `Clause (${clause}) is present but its wording was not recognised as clean or adverse. Read it.` })), reason: "The clause is there, but its wording was not recognised, so it is not marked clear." };
-  return { status: "clear", evidence: hits.map((c) => ({ page: c.page, text: `Clause (${clause}) carries the standard clean answer.` })), reason: "The clause was read and carries the standard clean answer." };
+  if (hits.some((c) => c.status === "read_it")) return { status: "not_read", evidence: hits.map((c) => ({ page: c.page, text: `Clause ${citeOf(c.id)} is present but its wording was not recognised as clean or adverse. Read it.` })), reason: "The clause is there, but its wording was not recognised, so it is not marked clear." };
+  return { status: "clear", evidence: hits.map((c) => ({ page: c.page, text: `Clause ${citeOf(c.id)} carries the standard clean answer.` })), reason: "The clause was read and carries the standard clean answer." };
 }
 
 function opinionTest(item: Draft, checks: ReturnType<typeof parseChecks>): Pick<EwsItem, "status" | "evidence" | "reason"> {

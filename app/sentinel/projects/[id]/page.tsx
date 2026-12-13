@@ -547,7 +547,7 @@ export default function ProjectOverviewPage() {
                 <div style={{ marginTop: "0.9rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="notes-change-clauses">
                   <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>CARO clauses that changed</div>
                   <ul style={{ margin: "0.3rem 0 0 0", paddingLeft: "1.1rem", fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55 }}>
-                    {c.clauses.map((x, k) => <li key={k}>Clause ({x.clause}){x.scope !== "unknown" ? ` (${x.scope})` : ""}: {x.kind === "newly_read" ? `newly read this year, ${x.to}` : x.kind === "no_longer_read" ? `${x.from} in ${c.prior_label}, not found in ${c.current_label}` : `${x.from} to ${x.to}`}{x.page != null ? ` (p.${x.page})` : ""}</li>)}
+                    {c.clauses.map((x, k) => <li key={k}>Clause {x.clause.startsWith("16:") ? `(${x.clause.slice(3)}) of CARO 2016` : `(${x.clause})`}{x.scope !== "unknown" ? ` (${x.scope})` : ""}: {x.kind === "newly_read" ? `newly read this year, ${x.to}` : x.kind === "no_longer_read" ? `${x.from} in ${c.prior_label}, not found in ${c.current_label}` : `${x.from} to ${x.to}`}{x.page != null ? ` (p.${x.page})` : ""}</li>)}
                   </ul>
                 </div>
               )}

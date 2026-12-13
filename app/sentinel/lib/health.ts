@@ -11,8 +11,9 @@
 // same null-safe convention the anomaly detectors use.
 //
 // Every threshold-based category is banded as a severity multiple of the
-// SAME line anomaly.ts already flags at: <=0.7x = healthy, <=1.0x =
-// watch (approaching the line), <=1.4x = concern (past the line, same
+// SAME line anomaly.ts already flags at: <=0.8x = healthy, <=1.0x =
+// watch (within a fifth of the line; 0.7x put strong figures such as a
+// 2.03x current ratio against a 1.5x floor on watch), <=1.4x = concern (past the line, same
 // territory anomaly.ts would flag), >1.4x = critical. This mirrors the
 // "how far past the threshold" severity logic computeConfidence already
 // uses, just banded into four labels instead of a continuous score.
@@ -34,6 +35,7 @@
 // status here (informational only wherever it's shown elsewhere) rather
 // than graded against a number nobody has reviewed.
 
+import { WORKING_CAPITAL_MATERIALITY } from "./anomaly";
 import { computeRatios } from "./engine";
 import { getSectorConfig } from "./config";
 import { formatMoney } from "./units";
@@ -70,7 +72,7 @@ function bandFromSeverity(raw: number): Exclude<HealthStatus, "no_data"> {
   // margin fall computes as 2.0000000000000004 in binary floating point,
   // which would otherwise tip it into the next band.
   const severity = Math.round(raw * 1e6) / 1e6;
-  if (severity <= 0.7) return "healthy";
+  if (severity <= 0.8) return "healthy";
   if (severity <= 1.0) return "watch";
   if (severity <= 1.4) return "concern";
   return "critical";
@@ -155,7 +157,8 @@ export function computeHealthScore(
         metric_label: null, value: null, detail: null,
       });
     } else {
-      const severity = invDays / t.inventory_days_max;
+      // The same line the working-capital check flags at: the ceiling plus its materiality margin, so a figure the check calls rounding is not a concern here.
+      const severity = invDays / (t.inventory_days_max * (1 + WORKING_CAPITAL_MATERIALITY));
       categories.push({
         key: "efficiency", label: "Efficiency", status: bandFromSeverity(severity),
         metric_label: "Inventory days", value: invDays,
@@ -267,7 +270,7 @@ export function computeHealthScore(
         metric_label: null, value: null, detail: null,
       });
     } else {
-      const severity = recDays / t.receivable_days_max;
+      const severity = recDays / (t.receivable_days_max * (1 + WORKING_CAPITAL_MATERIALITY));
       categories.push({
         key: "working_capital", label: "Working Capital", status: bandFromSeverity(severity),
         metric_label: "Receivable days", value: recDays,

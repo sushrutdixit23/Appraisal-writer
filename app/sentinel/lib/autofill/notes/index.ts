@@ -9,16 +9,20 @@
 import type { PdfPage } from "../../extraction";
 import type { FinancialStatement } from "../../types";
 import { ageingFindings, readReceivablesAgeing, type NoteFinding } from "./ageing";
-import { caroFindings, readCaro, type ClauseStatus } from "./caro";
+import { caroFindings, clauseKey, readCaro, type ClauseStatus } from "./caro";
+import { counterpartyFindings, read186, readPartyRows } from "./counterparty";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
+import { disclosureFindings, readDisclosures } from "./disclosures";
+import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
+import { lenderFindings, readLenderFigures } from "./nbfc";
 import { maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
 
-export type NoteKind = "ageing" | "ratios" | "caro" | "contingent" | "maturity" | "related_parties";
+export type NoteKind = "ageing" | "ratios" | "caro" | "contingent" | "maturity" | "related_parties" | "disclosures";
 export const NOTE_LABEL: Record<NoteKind, string> = {
   ageing: "Receivables ageing", ratios: "Ratios the company discloses", caro: "Auditor's CARO answers", contingent: "Contingent liabilities",
-  maturity: "When borrowings fall due", related_parties: "Related-party transactions",
+  maturity: "When borrowings fall due", related_parties: "Related-party transactions", disclosures: "Events the company discloses",
 };
 export const NOTE_KINDS = Object.keys(NOTE_LABEL) as NoteKind[];
 
@@ -29,7 +33,7 @@ export type AnnualNotes = {
   read: Record<NoteKind, number>;
   /** The company's own ratio figures, as disclosed, kept for the cross-check and the reader. */
   ratios: { id: RatioId; current: number; previous: number; page: number; basis: string | null }[];
-  /** Every CARO clause the reader recognised, clean or not: what lets a checklist say "read and clear" rather than only "nothing raised". Absent on notes stored
+  /** Every CARO clause the reader recognised, clean or not (id: the 2020 numeral, or "16:" and the numeral for a CARO 2016 annexure): what lets a checklist say "read and clear" rather than only "nothing raised". Absent on notes stored
    * before it was kept, which a checklist must treat as unknown, not clear. */
   caro_clauses?: { id: string; status: ClauseStatus; page: number; scope: "standalone" | "consolidated" | "unknown" }[];
 };
@@ -40,6 +44,8 @@ export type NotesContext = {
   revenue?: number | null;
   expenses?: number | null;
   statement?: Pick<FinancialStatement, "current_assets" | "current_liabilities" | "profit_after_tax" | "revenue_from_operations" | "basis"> | null;
+  /** Borrowing and interest figures read from the statements with more than low confidence, for the debt checks when the company prints no ratio of its own. */
+  leverage?: LeverageStatement | null;
 };
 
 const RANK = { high: 0, medium: 1, info: 2 } as const;
@@ -51,15 +57,25 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
   const contingent = readContingentLiabilities(pages);
   const maturity = readMaturities(pages);
   const rpt = readRelatedParties(pages);
+  const disclosed = readDisclosures(pages);
+  const keyRatios = readKeyRatios(pages);
+  const partyRows = readPartyRows(pages);
+  const g186 = read186(pages);
+  const lender = isLenderReport(pages);
+  const lenderRead = lender ? readLenderFigures(pages) : { figures: [], text: [] };
 
   const tag = (note: NoteKind, fs: NoteFinding[]): NoteItem[] => fs.map((f) => ({ ...f, note }));
   const findings: NoteItem[] = [
     ...tag("ageing", ageingFindings(ageing)),
     ...tag("ratios", ratioFindings(ratios)),
+    ...tag("ratios", leverageFindings({ key: keyRatios, table: ratios, statement: statementRatios(ctx.leverage), lender })),
     ...tag("caro", caroFindings(caro)),
     ...tag("contingent", contingentFindings(contingent, ctx.net_worth)),
     ...tag("maturity", maturityFindings(maturity)),
     ...tag("related_parties", relatedPartyFindings(rpt, { net_worth: ctx.net_worth, revenue: ctx.revenue, expenses: ctx.expenses })),
+    ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
+    ...tag("disclosures", disclosureFindings(disclosed.hits)),
+    ...tag("disclosures", lenderFindings(lenderRead)),
   ];
   // The company's own current ratio and net margin against what Sentinel computed from the statements it read: a disagreement is worth a look either way.
   if (ctx.statement) {
@@ -72,9 +88,9 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
 
   return {
     findings,
-    read: { ageing: ageing.length, ratios: ratios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0) },
+    read: { ageing: ageing.length, ratios: ratios.length + keyRatios.length, caro: caro.reduce((n, r) => n + r.clauses.length, 0), contingent: contingent.length, maturity: maturity.reduce((n, t) => n + t.rows.length, 0), related_parties: rpt.reduce((n, t) => n + t.rows.length, 0) + partyRows.length + g186.length, disclosures: disclosed.sentences },
     ratios: ratios.map((r) => ({ id: r.id, current: r.current, previous: r.previous, page: r.page, basis: r.basis })),
-    caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: c.id, status: c.status, page: c.page, scope: r.scope }))),
+    caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
   };
 }
 
