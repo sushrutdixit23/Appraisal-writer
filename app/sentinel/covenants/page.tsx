@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { workspaceOptionLabel } from "../lib/access";
-import { COVENANT_METRICS, METRIC_INFO, TIGHT_HEADROOM, evaluateAll, rankResults, type CovenantMetric, type CovenantRow, type CovenantStatus } from "../lib/covenants";
+import { COVENANT_METRICS, METRIC_INFO, covenantFigure, TIGHT_HEADROOM, evaluateAll, rankResults, type CovenantMetric, type CovenantRow, type CovenantStatus } from "../lib/covenants";
 import { useShell } from "../lib/shell/ShellData";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { SERIF, T } from "../lib/theme";
@@ -81,7 +81,7 @@ export default function CovenantsPage() {
     if (!wsId) return;
     setMessage(null);
     const limit = Number(form.limit.replace(/,/g, "").trim());
-    if (!form.limit.trim() || !Number.isFinite(limit)) { setMessage({ ok: false, text: "The limit must be a number, such as 3 for 3.0x." }); return; }
+    if (!form.limit.trim() || !Number.isFinite(limit)) { setMessage({ ok: false, text: form.metric === "min_net_worth" ? "The limit must be an amount in the company's currency unit." : "The limit must be a number, such as 3 for 3.0x." }); return; }
     setBusy(true);
     try {
       const t = await token();
@@ -150,10 +150,10 @@ export default function CovenantsPage() {
                     <tr key={c.id} data-testid="covenant-row">
                       <td style={{ ...td, textAlign: "left" }}>
                         <div style={{ fontWeight: 500 }}>{c.name}</div>
-                        <div style={{ fontSize: "0.78rem", color: T.inkSoft }}>{METRIC_INFO[c.metric].label} {c.comparator === "max" ? "at most" : "at least"} {c.limit_value}x{c.notes ? ` - ${c.notes}` : ""}</div>
+                        <div style={{ fontSize: "0.78rem", color: T.inkSoft }}>{METRIC_INFO[c.metric].label} {c.comparator === "max" ? "at most" : "at least"} {covenantFigure(c.metric, c.limit_value)}{c.notes ? ` - ${c.notes}` : ""}</div>
                       </td>
-                      <td style={td}>{c.limit_value.toFixed(2)}x</td>
-                      <td style={td}>{r.value == null ? "-" : `${r.value.toFixed(2)}x`}{r.period_label ? <div style={{ fontSize: "0.72rem", color: T.inkSoft }}>{r.period_label}</div> : null}</td>
+                      <td style={td}>{covenantFigure(c.metric, c.limit_value)}</td>
+                      <td style={td}>{r.value == null ? "-" : covenantFigure(c.metric, r.value)}{r.period_label ? <div style={{ fontSize: "0.72rem", color: T.inkSoft }}>{r.period_label}</div> : null}</td>
                       <td style={td}>{r.headroom == null ? "-" : `${r.headroom < 0 ? "-" : ""}${Math.abs(r.headroom * 100).toFixed(0)}%`}{r.ebitda_cushion != null && r.status !== "breach" ? <div style={{ fontSize: "0.72rem", color: T.inkSoft }}>EBITDA can fall {(r.ebitda_cushion * 100).toFixed(0)}%</div> : null}</td>
                       <td style={td}>{c.next_test_date ?? "-"}{r.days_to_test != null ? <div style={{ fontSize: "0.72rem", color: T.inkSoft }}>{r.days_to_test < 0 ? `${-r.days_to_test} days ago` : `in ${r.days_to_test} days`}</div> : null}</td>
                       <td style={{ ...td, textAlign: "left" }}>

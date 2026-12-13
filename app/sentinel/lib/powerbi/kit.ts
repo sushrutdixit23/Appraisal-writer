@@ -71,6 +71,15 @@ export const MEASURES: Measure[] = [
     "VAR lastMonth = MAXX ( t, FactStockMonthly[MonthStart] )",
     "RETURN IF ( NOT ISBLANK ( lastMonth ), SUMX ( FILTER ( t, FactStockMonthly[MonthStart] = lastMonth ), FactStockMonthly[DrawingPower] - FactStockMonthly[Outstanding] ) )",
   ].join("\n") },
+  { table: "FactStockMonthly", name: "DP Used (Worked) %", format: "0.0%", description: "Outstanding / drawing power to use (Sentinel's working from the facility terms, capped at the limit), over the months that have both. Above 100% the account is drawn beyond it.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPowerToUse] ) && NOT ISBLANK ( FactStockMonthly[Outstanding] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[Outstanding] ), SUMX ( t, FactStockMonthly[DrawingPowerToUse] ) )",
+  ].join("\n") },
+  { table: "FactStockMonthly", name: "Borrower DP over Working %", format: "0.0%", description: "The borrower's drawing power / Sentinel's working - 1, over the months that have both. Above zero the borrower claims more than the terms give.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPower] ) && FactStockMonthly[DrawingPowerWorked] > 0 )",
+    "VAR w = SUMX ( t, FactStockMonthly[DrawingPowerWorked] )",
+    "RETURN IF ( w > 0, DIVIDE ( SUMX ( t, FactStockMonthly[DrawingPower] ), w ) - 1 )",
+  ].join("\n") },
   { table: "FactStockMonthly", name: "Debtors over 90 Days %", format: "0.0%", description: "Receivables over 90 days / receivables, over the months that have both.", expression: [
     "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[Receivables] ) && NOT ISBLANK ( FactStockMonthly[ReceivablesOver90] ) )",
     "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[ReceivablesOver90] ), SUMX ( t, FactStockMonthly[Receivables] ) )",
@@ -83,6 +92,8 @@ export const MEASURES: Measure[] = [
   { table: "FactGstr1Monthly", name: "B2C Share %", format: "0.0%", description: "B2C / (B2B + B2C), from GSTR-1.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[B2C] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) )" },
   { table: "FactGstr1Monthly", name: "Credit Notes %", format: "0.0%", description: "Credit notes / (B2B + B2C + exports + debit notes), from GSTR-1.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[CreditNotes] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) + SUM ( FactGstr1Monthly[Exports] ) + SUM ( FactGstr1Monthly[DebitNotes] ) )" },
   { table: "FactGstr1Ranked", name: "Top-10 Buyer Share %", format: "0.0%", description: "The ten largest buyers' share of the year's GSTR-1 sales. Blank unless one financial year is in the filter.", expression: "IF ( HASONEVALUE ( FactGstr1Ranked[Period] ), CALCULATE ( SUM ( FactGstr1Ranked[Share] ), FactGstr1Ranked[Kind] = \"Buyer\", FactGstr1Ranked[Rank] <= 10 ) )" },
+  { table: "FactCovenantTest", name: "Covenants Breached", format: "0", description: "Covenant tests in the filter whose status is Breach. With one year in the filter, the covenants breached that year.", expression: "CALCULATE ( COUNTROWS ( FactCovenantTest ), FactCovenantTest[Status] = \"Breach\" )" },
+  { table: "FactCovenantTest", name: "Tightest Headroom %", format: "0.0%", description: "The least room left on any covenant test in the filter; negative once a covenant is breached.", expression: "MINX ( FILTER ( FactCovenantTest, NOT ISBLANK ( FactCovenantTest[Headroom] ) ), FactCovenantTest[Headroom] )" },
   { table: "FactStoreYear", name: "Same-store Growth %", format: "0.0%", description: "Like-for-like sales / the same stores a year before - 1, from the store MIS.", expression: [
     "VAR t = FILTER ( FactStoreYear, NOT ISBLANK ( FactStoreYear[LikeForLikeSales] ) && FactStoreYear[LikeForLikePrior] > 0 )",
     "RETURN IF ( COUNTROWS ( t ) > 0, DIVIDE ( SUMX ( t, FactStoreYear[LikeForLikeSales] ), SUMX ( t, FactStoreYear[LikeForLikePrior] ) ) - 1 )",

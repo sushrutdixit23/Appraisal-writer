@@ -10,6 +10,7 @@ import { toCrore } from "../units";
 import type { StoredFact } from "./monthly";
 import type { Monthly } from "./series";
 import { PERF_THRESHOLDS as T, STARTING_ASSUMPTION } from "./thresholds";
+import { DP_GAP, workDrawingPower, type FacilityRow } from "../facilities";
 
 export type StockRow = {
   month: string;
@@ -31,6 +32,18 @@ export type StockRow = {
   dp_used: number | null; // outstanding / drawing power
   stock_days_of_sales: number | null; // stock / the month's sales x days in the month
   gst_turnover: number | null;
+  // Drawing power worked out from the facility terms the analyst entered (lib/facilities.ts); all null when none are entered.
+  receivables_upto_90: number | null;
+  margin_stock: number | null;
+  margin_receivables: number | null;
+  deduct_creditors: boolean | null;
+  paid_stock: number | null;
+  dp_worked: number | null;
+  sanctioned_limit: number | null; // working capital limits in force, summed
+  dp_to_use: number | null; // the lower of dp_worked and sanctioned_limit
+  dp_gap: number | null; // borrower's drawing power / dp_worked - 1
+  over_dp_to_use: number | null; // outstanding - dp_to_use; positive means drawn beyond it
+  dp_note: string | null; // why there is no working, when terms are entered but a figure is missing
 };
 
 export type StockYear = { fy: number; label: string; month: string; statement_stock: number | null; audited_inventory: number | null; gap_pct: number | null; basis: string | null };
@@ -47,6 +60,7 @@ export function buildStockMonthly(
   ws: Pick<Workspace, "id" | "currency_unit" | "fiscal_year_start_month">,
   statements: FinancialStatement[],
   gst: Monthly | null,
+  facilities: FacilityRow[] = [],
 ): StockMonthly {
   const fyStart = ws.fiscal_year_start_month ?? 4;
   // The later save wins when two statements give the same month (a revised statement replaces the first).
@@ -64,12 +78,17 @@ export function buildStockMonthly(
     const m = byMonth.get(month)!;
     const g = (k: string) => m.get(k)?.value ?? null;
     const stock = g("stock_total"), sales = g("ss_sales"), dp = g("dp_drawing_power"), out = g("dp_outstanding"), rec = g("receivables_total"), over = g("receivables_over_90");
+    const w = workDrawingPower({ stock_total: stock, creditors: g("creditors_total"), receivables: rec, receivables_over_90: over, receivables_upto_90: g("receivables_upto_90") }, month, facilities);
     return {
       month, label: monthLabel(month), stock_total: stock, raw_material: g("stock_raw_material"), wip: g("stock_wip"), finished_goods: g("stock_finished_goods"), stock_in_trade: g("stock_in_trade"),
       receivables: rec, receivables_over_90: over, over_90_share: rec && over != null && rec > 0 ? over / rec : null, creditors: g("creditors_total"),
       sales, purchases: g("ss_purchases"), drawing_power: dp, limit: g("dp_limit"), outstanding: out, dp_used: dp && out != null && dp > 0 ? out / dp : null,
       stock_days_of_sales: stock != null && sales && sales > 0 ? Math.round((stock / sales) * daysIn(month) * 10) / 10 : null,
       gst_turnover: gst?.get(month) ?? null,
+      receivables_upto_90: w.receivables_upto_90 ?? g("receivables_upto_90"), margin_stock: w.margin_stock, margin_receivables: w.margin_receivables, deduct_creditors: w.deduct_creditors,
+      paid_stock: w.paid_stock, dp_worked: w.dp_worked, sanctioned_limit: w.sanctioned_limit, dp_to_use: w.dp_to_use,
+      dp_gap: dp != null && w.dp_worked != null && w.dp_worked > 0 ? dp / w.dp_worked - 1 : null,
+      over_dp_to_use: out != null && w.dp_to_use != null ? out - w.dp_to_use : null, dp_note: w.note,
     };
   });
   const findings: DocFinding[] = [];
@@ -81,6 +100,30 @@ export function buildStockMonthly(
     findings.push(over.length
       ? { id: "stock.dp_over", state: "finding", severity: "high", title: `Outstanding above drawing power in ${over.length} month${over.length === 1 ? "" : "s"}`, detail: over.map((r) => `${r.label}: ${rs(r.outstanding!)} against ${rs(r.drawing_power!)}`).join("; ") + ". As the borrower's statements give them.", source_ref: "stock statements" }
       : { id: "stock.dp_over", state: "clean", severity: "info", title: "Outstanding within drawing power in every month on file", detail: `${both.length} months with both figures.`, source_ref: "stock statements" });
+  }
+
+  // Sentinel's own working against the borrower's figure, and the outstanding against the drawing power to use (only with terms entered).
+  const worked = rows.filter((r) => r.dp_worked != null);
+  if (facilities.length) {
+    const gapNote = `${STARTING_ASSUMPTION}: borrower's figure above Sentinel's working by more than ${pct(DP_GAP.medium)} medium, ${pct(DP_GAP.high)} high`;
+    const terms = (r: StockRow) => `stock margin ${pct(r.margin_stock!)}${r.margin_receivables != null ? `, debtors up to 90 days at ${pct(r.margin_receivables)} margin` : ", debtors not counted"}${r.deduct_creditors ? ", creditors deducted" : ""}`;
+    if (!worked.length) {
+      const why = rows.find((r) => r.dp_note)?.dp_note;
+      findings.push({ id: "stock.dp_worked", state: "not_read", severity: "info", title: "Drawing power not worked out from the facility terms", detail: why ?? "No working capital facility with terms is in force for the months on file.", source_ref: "facility terms; stock statements" });
+    } else {
+      const high = worked.filter((r) => r.dp_gap != null && r.dp_gap > DP_GAP.medium);
+      const top = high.reduce((a, r) => Math.max(a, r.dp_gap!), 0);
+      findings.push(high.length
+        ? { id: "stock.dp_worked", state: "finding", severity: top > DP_GAP.high ? "high" : "medium", title: `The borrower's drawing power is above Sentinel's working in ${high.length} month${high.length === 1 ? "" : "s"}`, detail: high.map((r) => `${r.label}: borrower ${rs(r.drawing_power!)}, worked ${rs(r.dp_worked!)} (${pct(r.dp_gap!)} above; ${terms(r)})`).join("; ") + ". The working uses the terms entered on the facility; check them against the sanction letter before reading this as an overstatement.", source_ref: "facility terms; stock statements", threshold_note: gapNote }
+        : { id: "stock.dp_worked", state: "clean", severity: "info", title: "The borrower's drawing power agrees with Sentinel's working", detail: `${worked.length} month${worked.length === 1 ? "" : "s"} worked out; none more than ${pct(DP_GAP.medium)} above.`, source_ref: "facility terms; stock statements", threshold_note: gapNote });
+      const drawn = worked.filter((r) => r.over_dp_to_use != null);
+      const beyond = drawn.filter((r) => r.over_dp_to_use! > 0);
+      if (drawn.length) {
+        findings.push(beyond.length
+          ? { id: "stock.over_dp_worked", state: "finding", severity: "high", title: `Outstanding above the drawing power to use in ${beyond.length} month${beyond.length === 1 ? "" : "s"}`, detail: beyond.map((r) => `${r.label}: ${rs(r.outstanding!)} against ${rs(r.dp_to_use!)} (the lower of worked drawing power and the ${rs(r.sanctioned_limit!)} limit)`).join("; ") + ". Drawing power to use is Sentinel's working from the facility terms, not the borrower's figure.", source_ref: "facility terms; stock statements" }
+          : { id: "stock.over_dp_worked", state: "clean", severity: "info", title: "Outstanding within the drawing power to use in every month worked out", detail: `${drawn.length} month${drawn.length === 1 ? "" : "s"} with the outstanding and a worked drawing power.`, source_ref: "facility terms; stock statements" });
+      }
+    }
   }
 
   // Year-end statement against audited inventory.

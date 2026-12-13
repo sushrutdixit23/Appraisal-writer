@@ -21,6 +21,8 @@
 // cmaFigures() does the same arithmetic in TypeScript so tests can check the cached results against it.
 
 import ExcelJS from "exceljs";
+import { evaluateOn, isAmountMetric, METRIC_INFO, TIGHT_HEADROOM, type CovenantRow } from "../covenants";
+import type { FinancialStatement } from "../types";
 
 export type CmaPeriod = {
   label: string;
@@ -33,6 +35,9 @@ export type CmaExportData = {
   /** The unit of every amount, as a label ("Rs crore"). */
   currencyUnit: string;
   periods: CmaPeriod[];
+  /** The caller's own covenants for the company. An amount limit (minimum net worth) must already be in `currencyUnit`. With any, a
+   * Covenants sheet tests each one on every year, with live formulas over the forms. */
+  covenants?: CovenantRow[];
 };
 
 type V = Record<string, number | null>;
@@ -102,7 +107,7 @@ type Line =
   | { kind: "input"; label: string; id: string }
   | { kind: "note"; label: string };
 
-/** One form as a sheet: a title, the unit, a column per period, then each line. Returns nothing; rows are numbered as written. */
+/** One form as a sheet: a title, the unit, a column per period, then each line. Returns the sheet and the row of each raw key and line id. */
 function addForm(wb: ExcelJS.Workbook, name: string, title: string, data: CmaExportData, lines: Line[], inputs: Record<string, number[]>) {
   const ws = wb.addWorksheet(name, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
   // Wide enough for the longest line label and the period headings ("FY26 (consolidated)"), so nothing is cut off on screen or in print.
@@ -165,8 +170,98 @@ function addForm(wb: ExcelJS.Workbook, name: string, title: string, data: CmaExp
       c.alignment = { horizontal: "right" };
     });
   });
+  return { ws, row };
+}
+
+type FormRefs = { sheet: string; row: (id: string) => number; keys: string[] };
+
+/** The covenant figure as an Excel formula over the forms, in one period's column. The guards give "n/a" exactly where Sentinel's own test
+ * (covenants.ts) gives no figure, so the cell and the tracker agree. */
+function covenantFormula(metric: CovenantRow["metric"], r: (key: string) => string): string {
+  switch (metric) {
+    case "net_debt_ebitda": return `IF(${r("ebitda")}>0,(${r("total_debt")}-${r("cash_and_equivalents")})/${r("ebitda")},"n/a")`;
+    case "debt_equity": return `IF(${r("total_equity")}>0,${r("total_debt")}/${r("total_equity")},"n/a")`;
+    case "interest_cover": return `IF(${r("finance_costs")}>0,(${r("profit_before_tax")}+${r("finance_costs")})/${r("finance_costs")},"n/a")`;
+    case "current_ratio": return `IF(${r("current_liabilities")}>0,${r("current_assets")}/${r("current_liabilities")},"n/a")`;
+    case "tol_tnw": return `IF(${r("total_equity")}>0,${r("total_liabilities")}/${r("total_equity")},"n/a")`;
+    case "min_net_worth": return r("total_equity");
+  }
+}
+
+const STATUS_TEXT = { ok: "Within limit", tight: "Tight", breach: "Breach", unknown: "n/a" } as const;
+
+/** Each covenant on three rows (the figure, the room left, the status), one column per year, with the limit as a yellow input. */
+function addCovenantSheet(wb: ExcelJS.Workbook, data: CmaExportData, covenants: CovenantRow[], forms: FormRefs[]) {
+  const ws = wb.addWorksheet("Covenants", { views: [{ state: "frozen", xSplit: 2, ySplit: 4 }] });
+  ws.getColumn(1).width = 52;
+  ws.getColumn(2).width = 14;
+  data.periods.forEach((p, i) => { ws.getColumn(i + 3).width = Math.max(16, `${p.label} (${p.basis})`.length + 4); });
+  ws.getCell("A1").value = `${data.companyName}: covenants tested on each year`;
+  ws.getCell("A1").font = { bold: true, size: 13, color: { argb: OXFORD } };
+  ws.getCell("A2").value = `The yellow limit is the one entered in Sentinel; change it and each year's status moves. Figures are worked from the forms on the other sheets, which hold the filed figures, so an agreement that defines its terms differently will read differently. Less than ${Math.round(TIGHT_HEADROOM * 100)}% of room reads as tight (a starting assumption). Net worth is total equity; intangibles are not deducted.`;
+  ws.getCell("A2").font = { italic: true, size: 9, color: { argb: INK_SOFT } };
+  ws.getCell("A2").alignment = { wrapText: true, vertical: "top" };
+  ws.getRow(2).height = 48;
+  ws.mergeCells(2, 1, 2, Math.max(4, data.periods.length + 2));
+  const head = ws.getRow(4);
+  head.getCell(1).value = "Covenant";
+  head.getCell(2).value = "Limit";
+  data.periods.forEach((p, i) => { head.getCell(i + 3).value = `${p.label} (${p.basis})`; });
+  head.font = { bold: true, color: { argb: PAPER } };
+  head.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: OXFORD } }; });
+
+  const refFor = (key: string, letter: string) => {
+    const f = forms.find((x) => x.keys.includes(key));
+    if (!f) throw new Error(`No CMA form carries "${key}".`);
+    return `'${f.sheet}'!${letter}${f.row(key)}`;
+  };
+  const shade = (c: ExcelJS.Cell) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PAPER } }; };
+  let r = 5;
+  for (const cov of covenants) {
+    const info = METRIC_INFO[cov.metric];
+    const fmt = isAmountMetric(cov.metric) ? NUM : X;
+    const vRow = r, hRow = r + 1, sRow = r + 2;
+    ws.getCell(`A${vRow}`).value = `${cov.name}: ${info.label} (${cov.comparator === "max" ? "at most" : "at least"})`;
+    ws.getCell(`A${vRow}`).font = { bold: true };
+    ws.getCell(`A${hRow}`).value = cov.comparator === "max" ? "   Room left, as a share of the limit" : "   Room left, as a share of the figure";
+    ws.getCell(`A${sRow}`).value = "   Status";
+    const lim = ws.getCell(`B${vRow}`);
+    lim.value = cov.limit_value;
+    lim.numFmt = fmt;
+    lim.fill = { type: "pattern", pattern: "solid", fgColor: { argb: INPUT_FILL } };
+    lim.note = `${info.label} = ${info.formula}.`;
+    const L = `$B$${vRow}`;
+    data.periods.forEach((p, pi) => {
+      const letter = col(pi + 3);
+      const stmt = { ...p.values, period_label: p.label, basis: p.basis, period_type: "FY" } as unknown as FinancialStatement;
+      const res = evaluateOn(cov, stmt, "2000-01-01");
+      const v = ws.getCell(`${letter}${vRow}`), h = ws.getCell(`${letter}${hRow}`), st = ws.getCell(`${letter}${sRow}`);
+      for (const c of [v, h, st]) c.alignment = { horizontal: "right" };
+      if (res.value == null) {
+        v.value = "n/a";
+        h.value = "n/a";
+        st.value = res.status === "breach" ? "Breach" : "n/a";
+        st.note = res.reason;
+        for (const c of [v, h]) c.font = { color: { argb: INK_SOFT } };
+        return;
+      }
+      const cell = `${letter}${vRow}`;
+      v.value = { formula: covenantFormula(cov.metric, (k) => refFor(k, col(pi + 2))), result: res.value };
+      v.numFmt = fmt;
+      shade(v);
+      const room = cov.comparator === "max" ? `IF(${L}>0,(${L}-${cell})/${L},"n/a")` : `IF(${cell}>0,(${cell}-${L})/${cell},-1)`;
+      h.value = { formula: `IF(ISNUMBER(${cell}),${room},"n/a")`, result: res.headroom ?? 0 };
+      h.numFmt = PCT;
+      shade(h);
+      const breach = cov.comparator === "max" ? `${cell}>${L}` : `${cell}<${L}`;
+      st.value = { formula: `IF(ISNUMBER(${cell}),IF(${breach},"Breach",IF(${letter}${hRow}<${TIGHT_HEADROOM},"Tight","Within limit")),"n/a")`, result: STATUS_TEXT[res.status] };
+      shade(st);
+    });
+    r += 4;
+  }
   return ws;
 }
+
 
 export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: number[] = []): Promise<Buffer> {
   if (data.periods.length === 0) throw new Error("There are no annual periods to put in a CMA workbook.");
@@ -191,6 +286,7 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     "",
     "Not in the filed data, so not in this workbook: projections, the split of reserves and surplus, term-loan instalments due within a year,",
     "and short-term bank borrowings as a separate line. Form V has a yellow input row for the bank borrowings: it starts at 0, and MPBF recalculates when you type the figure.",
+    ...(data.covenants?.length ? ["", "Covenants: each covenant entered in Sentinel, tested on every year with live formulas over the forms; the yellow limit can be changed. Interest cover there is EBIT / finance costs, as Sentinel's covenant tracker tests it, not Form II's EBITDA / finance costs."] : []),
     "",
     `Amounts in ${data.currencyUnit}. Periods: ${data.periods.map((p) => `${p.label} (${p.basis})`).join(", ")}.`,
   ].forEach((t, i) => {
@@ -200,7 +296,13 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     if (i === 0) c.font = { bold: true, size: 13, color: { argb: OXFORD } };
   });
 
-  addForm(wb, "Form II Operating", "Form II, operating statement", data, [
+  const forms: FormRefs[] = [];
+  const form = (sheet: string, title: string, lines: Line[], inputs: Record<string, number[]>) => {
+    const made = addForm(wb, sheet, title, data, lines, inputs);
+    forms.push({ sheet, row: made.row, keys: lines.flatMap((l) => (l.kind === "raw" ? [l.key] : [])) });
+  };
+
+  form("Form II Operating", "Form II, operating statement", [
     { kind: "raw", label: "Revenue from operations", key: "revenue_from_operations", bold: true },
     { kind: "raw", label: "Other income", key: "other_income" },
     { kind: "raw", label: "Total income", key: "total_income" },
@@ -218,7 +320,7 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     { kind: "calc", label: "Interest cover (EBITDA / finance costs)", id: "interest_cover", fmt: X, needs: ["ebitda", "finance_costs"], formula: (c, r) => `IF(${c}${r("finance_costs")}=0,"n/a",${c}${r("ebitda")}/${c}${r("finance_costs")})`, result: (p, i) => F(p, i).interestCover },
   ], {});
 
-  addForm(wb, "Form III Balance sheet", "Form III, analysis of the balance sheet", data, [
+  form("Form III Balance sheet", "Form III, analysis of the balance sheet", [
     { kind: "note", label: "Liabilities" },
     { kind: "raw", label: "Net worth (total equity)", key: "total_equity", bold: true },
     { kind: "raw", label: "Total borrowings (short and long term)", key: "total_debt" },
@@ -236,7 +338,7 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     { kind: "calc", label: "Total outside liabilities to net worth (TOL/TNW)", id: "toltnw", fmt: X, needs: ["total_liabilities", "total_equity"], formula: (c, r) => `IF(${c}${r("total_equity")}=0,"n/a",${c}${r("total_liabilities")}/${c}${r("total_equity")})`, result: (p, i) => F(p, i).tolTnw },
   ], {});
 
-  addForm(wb, "Form IV Current items", "Form IV, current assets and current liabilities", data, [
+  form("Form IV Current items", "Form IV, current assets and current liabilities", [
     { kind: "note", label: "Current assets" },
     { kind: "raw", label: "Inventory", key: "inventory" },
     { kind: "raw", label: "Trade receivables", key: "trade_receivables" },
@@ -255,7 +357,7 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     { kind: "calc", label: "Creditors payment", id: "pay_days", fmt: DAYS, needs: ["trade_payables", "revenue_from_operations"], formula: (c, r) => `${c}${r("trade_payables")}/IF(ISNUMBER(${c}${r("cost_of_goods_sold")}),${c}${r("cost_of_goods_sold")},${c}${r("revenue_from_operations")})*365`, result: (p, i) => F(p, i).payableDays },
   ], {});
 
-  addForm(wb, "Form V MPBF", "Form V, working capital gap and maximum permissible bank finance", data, [
+  form("Form V MPBF", "Form V, working capital gap and maximum permissible bank finance", [
     { kind: "raw", label: "1. Total current assets", key: "current_assets", bold: true },
     { kind: "raw", label: "2. Total current liabilities, as filed", key: "current_liabilities" },
     { kind: "input", label: "3. Less: short-term bank borrowings (type the figure)", id: "bank" },
@@ -269,13 +371,15 @@ export async function buildCmaWorkbook(data: CmaExportData, bankBorrowings: numb
     { kind: "note", label: "A negative MPBF means the company's own long-term funds cover the gap: on these figures it needs no working-capital limit." },
   ], { bank: bb });
 
-  addForm(wb, "Form VI Funds flow", "Form VI, funds flow from the cash flow statement", data, [
+  form("Form VI Funds flow", "Form VI, funds flow from the cash flow statement", [
     { kind: "raw", label: "Net cash from operating activities", key: "cash_from_operations", bold: true },
     { kind: "raw", label: "Net cash from investing activities", key: "cash_from_investing" },
     { kind: "raw", label: "of which: capital expenditure", key: "capex" },
     { kind: "raw", label: "Net cash from financing activities", key: "cash_from_financing" },
     { kind: "calc", label: "Net change in cash", id: "net", bold: true, needs: ["cash_from_operations", "cash_from_investing", "cash_from_financing"], formula: (c, r) => `${c}${r("cash_from_operations")}+${c}${r("cash_from_investing")}+${c}${r("cash_from_financing")}`, result: (p, i) => F(p, i).netCashFlow },
   ], {});
+
+  if (data.covenants?.length) addCovenantSheet(wb, data, data.covenants, forms);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

@@ -539,6 +539,53 @@ assert.equal((await db.query(`select count(*)::int as n from sentinel_workspaces
 console.log("ok  fresh database: bundle builds it, runs twice, and two accounts cannot read or change each other's rows");
 }
 
+async function facilitiesMigration() {
+// Facility terms: the checks hold, terms can be versioned by effective date, the table is closed to the browser, the covenant metric list
+// widens on a database that already has covenants, and the file runs twice.
+const db = new PGlite();
+const U1 = "11111111-1111-1111-1111-111111111111";
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant usage on schema auth to authenticated;
+`);
+await db.exec(fs.readFileSync(root + "20261111000000_sentinel_covenants.sql", "utf8"));
+const sql = fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`);
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${U1}') returning id`)).rows[0].id;
+const ins = (cols = "", vals = "") =>
+  `insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit, effective_from${cols}) values ('${ws}','${U1}','Cash credit','working_capital',50000000,'2025-04-01'${vals})`;
+await db.query(ins(", margin_stock, margin_receivables", ", 0.25, 0.4"));
+await db.query(ins(", margin_stock", ", 0.3").replace("2025-04-01", "2026-04-01")); // renewal with new terms: a second version
+await db.query(ins()); // a term loan style row with no margins
+await assert.rejects(db.query(ins(", margin_stock", ", 1")), /check constraint/);
+await assert.rejects(db.query(ins(", margin_receivables", ", -0.1")), /check constraint/);
+await assert.rejects(db.query(ins().replace("50000000", "0")), /check constraint/);
+await assert.rejects(db.query(ins().replace("'working_capital'", "'overdraft'")), /check constraint/);
+await assert.rejects(db.query(`insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit) values ('${ws}','${U1}','CC','working_capital',1)`), /null value|not-null/);
+const cov = (metric) => db.query(`insert into sentinel_covenants (workspace_id, owner_id, name, metric, comparator, limit_value) values ('${ws}','${U1}','TL','${metric}','max',3)`);
+await cov("tol_tnw");
+await cov("min_net_worth");
+await assert.rejects(cov("pe_ratio"), /check constraint/);
+await db.exec(`set role authenticated`);
+await db.exec(`set test.uid = '${U1}'`);
+assert.equal((await db.query(`select * from sentinel_facilities`)).rows.length, 0, "closed to browser reads");
+await assert.rejects(db.query(ins()), /row-level security/);
+await db.exec(`reset role`);
+await db.query(`delete from sentinel_workspaces where id = '${ws}'`);
+assert.equal((await db.query(`select count(*)::int as n from sentinel_facilities`)).rows[0].n, 0, "deleting the company takes its facilities");
+
+// On a database without the covenants table the file still runs.
+const bare = new PGlite();
+await bare.exec(`create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);`);
+await bare.exec(sql);
+console.log("ok  facilities migration");
+}
+
 async function statementChecksMigration() {
 // The data checks on a saved period: a true negative net worth saves, the other refusals still hold, and the file runs twice.
 const db = new PGlite();
@@ -570,5 +617,6 @@ await rateLimitMigration();
 await decisionsMigration();
 await alertsMigration();
 await statementChecksMigration();
+await facilitiesMigration();
 await bundleMigration();
 await schemaCheckFile();
