@@ -112,7 +112,7 @@ Status is one of **Met** (the code does it; the evidence column says where), **P
 
 | Req | Requirement | Status | Evidence / next step |
 |---|---|---|---|
-| 14.4.3 | Content-Security-Policy | Met, with inline styles allowed | `middleware.ts` sends a policy with a fresh nonce on every Sentinel page and the two public link pages (`app/sentinel/lib/csp.ts`): scripts run only with that nonce (`'strict-dynamic'`), no plugins, no framing, connections to this origin and the Supabase project only. `style-src` keeps `'unsafe-inline'` because about 1,600 elements set inline styles, which a nonce cannot cover. Tested in `tests/sentinel/csp.test.ts`; a production build was checked to put the nonce on every script tag. |
+| 14.4.3 | Content-Security-Policy | Met, with inline styles allowed | `middleware.ts` sends a policy with a fresh nonce on every Sentinel page and the two public link pages (`app/sentinel/lib/csp.ts`): scripts run only with that nonce (`'strict-dynamic'`), no plugins, no framing, connections to this origin and the Supabase project only. `style-src` keeps `'unsafe-inline'` because about 1,600 elements set inline styles, which a nonce cannot cover. Styles and fonts may also come from Google Fonts, because the app-wide stylesheet imports them. Tested in `tests/sentinel/csp.test.ts`; a production build was checked to put the nonce on every script tag. |
 | 14.4.4 | `X-Content-Type-Options: nosniff` | Met | `next.config.ts`, Sentinel pages and API. |
 | 14.4.5 | Referrer policy | Met | `Referrer-Policy: no-referrer`, because share links carry a token in the address. |
 | 14.4.7 | Framing denied | Met | `X-Frame-Options: DENY`. |

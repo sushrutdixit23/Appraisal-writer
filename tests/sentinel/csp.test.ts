@@ -13,7 +13,8 @@ test("the policy allows scripts only with the nonce, keeps inline styles, and bl
   const csp = buildCsp("abc123", { supabaseUrl: "https://xyz.supabase.co" });
   assert.equal(directive(csp, "script-src"), "script-src 'self' 'nonce-abc123' 'strict-dynamic'");
   assert.ok(!csp.includes("unsafe-eval"), "no eval in production");
-  assert.equal(directive(csp, "style-src"), "style-src 'self' 'unsafe-inline'");
+  assert.equal(directive(csp, "style-src"), "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
+  assert.equal(directive(csp, "font-src"), "font-src 'self' data: https://fonts.gstatic.com");
   assert.equal(directive(csp, "connect-src"), "connect-src 'self' https://xyz.supabase.co wss://xyz.supabase.co");
   assert.equal(directive(csp, "object-src"), "object-src 'none'");
   assert.equal(directive(csp, "frame-ancestors"), "frame-ancestors 'none'");

@@ -5,6 +5,9 @@
 // Scripts: only ones carrying this request's nonce, and what they load ('strict-dynamic'). An injected <script> or inline handler does not run.
 // Styles: 'unsafe-inline' stays. The pages set style={...} on about 1,600 elements, and a nonce cannot cover style attributes. The cost is small:
 // CSS can restyle a page but cannot run code or read the session.
+// Google Fonts: app/globals.css (shared with the rest of the app) @imports a stylesheet from fonts.googleapis.com, which loads its
+// files from fonts.gstatic.com, on every page. Sentinel's own typefaces are self-hosted (fonts.ts) and do not need it, but blocking
+// it fills the console and the public link pages use those fonts, so both hosts are allowed for styles and fonts only.
 // Connections: this origin and the Supabase project only. Nothing else is fetched from the browser; the model is called by the server.
 //
 // Edge-safe: no Node imports, because middleware runs on the edge runtime.
@@ -34,9 +37,9 @@ export function buildCsp(nonce: string, opts: { dev?: boolean; supabaseUrl?: str
   const directives: [string, string[]][] = [
     ["default-src", ["'self'"]],
     ["script-src", script],
-    ["style-src", ["'self'", "'unsafe-inline'"]],
+    ["style-src", ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]],
     ["img-src", ["'self'", "data:", "blob:"]],
-    ["font-src", ["'self'", "data:"]],
+    ["font-src", ["'self'", "data:", "https://fonts.gstatic.com"]],
     ["connect-src", ["'self'", ...supabaseOrigins(opts.supabaseUrl), ...(opts.dev ? ["ws:"] : [])]],
     // The PDF viewer's worker is /pdf.worker.min.mjs; pdf.js may also start one from a blob.
     ["worker-src", ["'self'", "blob:"]],
