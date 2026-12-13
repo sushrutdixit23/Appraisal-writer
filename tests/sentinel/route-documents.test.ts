@@ -157,3 +157,17 @@ test("a GSTR-3B JSON reads, saves with one fact per GSTIN and month, and a 3B wi
   assert.equal(r.status, 422);
   assert.match((await r.json()).error, /GSTIN, year or month/);
 });
+
+test("a stock statement in Excel reads to a preview in rupees and saves", async () => {
+  const { oneMonthRows, toXlsx } = await import("./fixtures/stock/make");
+  const form = new FormData();
+  form.set("workspace_id", mine);
+  form.set("file", new File([new Uint8Array(await toXlsx(oneMonthRows()))], "stock.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const res = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: form }));
+  assert.equal(res.status, 200);
+  const p = await res.json();
+  assert.equal(p.doc_type, "stock_statement");
+  assert.equal(p.facts.find((f: { metric: string }) => f.metric === "stock_total").value, 35_050_000);
+  assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
+  assert.ok(backend.tables.sentinel_period_facts.some((f) => f.metric === "dp_outstanding" && Number(f.value) === 25_000_000));
+});
