@@ -8,6 +8,7 @@ import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_LABEL, parseNotes } from "./autofill/notes";
 import { attentionLine, evaluateAll, rankResults, type CovenantRow } from "./covenants";
 import { buildPeerTable } from "./engine";
+import { isRiskKind, KIND_LABEL } from "./filings";
 import { buildPortfolio, exposureLines, type HoldingRow } from "./portfolio";
 import { buildResultsCalendar, describeRow } from "./resultsCalendar";
 import { isOverdue, type RequestLike } from "./requestDates";
@@ -21,7 +22,7 @@ export type DigestItem = {
   href: string;
 };
 
-export type DigestSection = { id: "exposures" | "filings" | "results" | "audit" | "notes" | "covenants" | "decide" | "discussion" | "investigate" | "recommendations" | "requests" | "data"; title: string; empty: string; items: DigestItem[] };
+export type DigestSection = { id: "exposures" | "alerts" | "filings" | "results" | "audit" | "notes" | "covenants" | "decide" | "discussion" | "investigate" | "recommendations" | "requests" | "data"; title: string; empty: string; items: DigestItem[] };
 
 export type Digest = { sections: DigestSection[]; total: number };
 
@@ -32,7 +33,9 @@ export type DigestInput = {
   recommendations: Recommendation[];
   requests?: (RequestLike & { workspace_id: string })[];
   /** New (not yet dismissed) results / annual-report filings found by the filing watcher. */
-  filings?: { id: string; workspace_id: string; kind: "results" | "annual_report"; headline: string; filed_at: string; url: string | null }[];
+  filings?: { id: string; workspace_id: string; kind: string; headline: string; filed_at: string; url: string | null }[];
+  /** Alerts on the alert desk (see alerts.ts) on companies the caller owns or checks: the morning queue. Each carries its company name, because a checker's companies are not theirs. */
+  alerts?: DigestAlert[];
   /** The owner's covenant limits (see covenants.ts); tested here against the latest annual statement on file. */
   covenants?: CovenantRow[];
   /** The caller's holdings (see portfolio.ts). With them the digest opens with the findings that sit under the biggest positions. */
@@ -43,6 +46,19 @@ export type DigestInput = {
   /** YYYY-MM-DD. */
   today: string;
 };
+
+export type DigestAlert = { id: string; workspace_id: string; company_name?: string; title: string; status: string; due_at: string; severity: "high" | "medium"; indicator_code: string | null; role?: "maker" | "checker"; next?: string[] };
+
+/** The alert queue, in the order to work it: past the due date first, then the companies that carry the most of the book (holding weight), then the nearest
+ * due date. An alert is listed when it waits on this person, or is past or within a week of its due date whoever it waits on. */
+export function alertQueue(alerts: DigestAlert[], weightOf: (workspaceId: string) => number, today: string): (DigestAlert & { overdue: boolean; days_left: number; weight: number })[] {
+  const now = Date.parse(`${today}T00:00:00Z`);
+  return alerts
+    .filter((a) => a.status === "open" || a.status === "proposed")
+    .map((a) => ({ ...a, overdue: Date.parse(a.due_at) < now, days_left: Math.floor((Date.parse(a.due_at) - now) / 86_400_000), weight: weightOf(a.workspace_id) }))
+    .filter((a) => (a.next?.length ?? 0) > 0 || a.overdue || a.days_left <= 7)
+    .sort((a, b) => Number(b.overdue) - Number(a.overdue) || b.weight - a.weight || a.due_at.localeCompare(b.due_at) || (a.severity === b.severity ? 0 : a.severity === "high" ? -1 : 1));
+}
 
 /** A price older than this makes market cap, P/E and the EV multiples a statement about last month. */
 export const PRICE_STALE_DAYS = 7;
@@ -64,9 +80,9 @@ export function buildDigest(input: DigestInput): Digest {
     .map<DigestItem>((f) => ({
       workspace_id: f.workspace_id,
       company_name: name(f.workspace_id),
-      title: `${name(f.workspace_id)} - ${f.kind === "annual_report" ? "annual report" : "results"} filed ${f.filed_at.slice(0, 10)}`,
-      detail: `${f.headline}${f.url ? ` Open on BSE: ${f.url}` : ""} Import the figures once you have the file.`,
-      href: `/sentinel/projects/${f.workspace_id}/import`,
+      title: `${name(f.workspace_id)} - ${(KIND_LABEL[f.kind as keyof typeof KIND_LABEL] ?? f.kind).toLowerCase()} filed ${f.filed_at.slice(0, 10)}`,
+      detail: `${f.headline}${f.url ? ` Open on BSE: ${f.url}` : ""}${isRiskKind(f.kind) ? " On the alert desk with its clock." : " Import the figures once you have the file."}`,
+      href: isRiskKind(f.kind) ? "/sentinel/alerts" : `/sentinel/projects/${f.workspace_id}/import`,
     }));
 
   // 0b. Results due this week, or past the statutory deadline with nothing imported (see resultsCalendar.ts).
@@ -212,9 +228,20 @@ export function buildDigest(input: DigestInput): Digest {
     ? exposureLines(buildPortfolio(input.holdings, workspaces, statements, input.covenants ?? [], today)).map((l) => ({ ...l, href: "/sentinel/portfolio" }))
     : [];
 
+  // The alert desk's queue, ranked by how late and how much of the book sits under each.
+  const weights = new Map<string, number>();
+  if (input.holdings && input.holdings.length) for (const p of buildPortfolio(input.holdings, workspaces, statements, input.covenants ?? [], today).positions) weights.set(p.workspace.id, p.weight);
+  const alertItems = alertQueue(input.alerts ?? [], (id) => weights.get(id) ?? 0, today).map<DigestItem>((a) => {
+    const company = a.company_name ?? name(a.workspace_id);
+    const clock = a.overdue ? `${Math.max(1, -a.days_left)} day${-a.days_left === 1 ? "" : "s"} past the due date` : a.days_left <= 0 ? "due today" : `${a.days_left} day${a.days_left === 1 ? "" : "s"} left`;
+    const waits = (a.next?.length ?? 0) > 0 ? (a.role === "checker" ? "Waiting for your check." : "Waiting for your proposal.") : a.status === "proposed" ? "Waiting for the checker." : "Waiting for the owner's proposal.";
+    return { workspace_id: a.workspace_id, company_name: company, title: `${company} - ${a.title}`, detail: `${clock}${a.indicator_code ? `, ${a.indicator_code}` : ""}${a.weight > 0 ? `, ${Math.round(a.weight * 100)}% of the book` : ""}. ${waits}`, href: "/sentinel/alerts" };
+  });
+
   const sections: DigestSection[] = [
     ...(input.holdings && input.holdings.length ? [{ id: "exposures" as const, title: "Your book under a finding", empty: "No holding has a high or medium finding in the notes, the auditor's report or a covenant.", items: exposures }] : []),
-    { id: "filings", title: "New filings", empty: "No new results or annual reports.", items: filings },
+    ...(input.alerts ? [{ id: "alerts" as const, title: "Alerts on the clock", empty: "No alert waits on you or is near its due date.", items: alertItems }] : []),
+    { id: "filings", title: "New filings", empty: "No new results, annual reports or risk events.", items: filings },
     { id: "results", title: "Results due", empty: "No results due this week.", items: results },
     { id: "audit", title: "Auditor's report", empty: "No qualification, emphasis of matter or going-concern paragraph on file.", items: audit },
     { id: "notes", title: "From the notes to the accounts", empty: "Nothing high or medium in the notes read.", items: noteItems },

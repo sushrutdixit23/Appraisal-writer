@@ -32,7 +32,7 @@
   "page": "/sentinel/projects",
   "kind": "control",
   "locator": {
-   "button": "Open command palette"
+   "button": "Search or run a command"
   }
  },
  {

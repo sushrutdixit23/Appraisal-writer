@@ -713,8 +713,8 @@ async function ready(page, url, waitFor) {
   // ------------------------------------------------------------------------------- the project shell
   await check("Projects: A's projects first (with a New project card), then the reference companies, never B's", async () => {
     await ready(a, "/sentinel/projects", '[data-testid="project-card"]');
-    const names = await a.locator('[data-testid="project-card"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-    assert.deepEqual(names, ["Open Alpha Tyres", "Open Lakh Industries", "Open Apex Reference Tyres", "Open Meridian Reference Tyres", "Open Zenith Reference Tyres"]);
+    const names = await a.locator('[data-testid="project-card"]').evaluateAll((els) => els.map((e) => e.querySelector("p").textContent));
+    assert.deepEqual(names, ["Alpha Tyres", "Lakh Industries", "Apex Reference Tyres", "Meridian Reference Tyres", "Zenith Reference Tyres"]);
     assert.equal(await a.getByRole("link", { name: /New project/ }).count() >= 1, true);
     assert.ok(!(await a.content()).includes("Bravo"));
     // Alpha's card shows its latest year's revenue (1,300 cr) and its pending finding.
@@ -727,8 +727,8 @@ async function ready(page, url, waitFor) {
     await a.getByLabel("Search projects").fill("meridian");
     await a.waitForFunction(() => document.querySelectorAll('[data-testid="project-card"]').length === 1);
     await ready(b, "/sentinel/projects", '[data-testid="project-card"]');
-    const names = await b.locator('[data-testid="project-card"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-    assert.deepEqual(names, ["Open Bravo Secret Tyres", "Open Apex Reference Tyres", "Open Meridian Reference Tyres", "Open Zenith Reference Tyres"]);
+    const names = await b.locator('[data-testid="project-card"]').evaluateAll((els) => els.map((e) => e.querySelector("p").textContent));
+    assert.deepEqual(names, ["Bravo Secret Tyres", "Apex Reference Tyres", "Meridian Reference Tyres", "Zenith Reference Tyres"]);
   }, a);
 
   await check("Overview: Alpha shows its own figures, its periods and what is still missing", async () => {
@@ -753,17 +753,17 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
     const links = await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   }, a);
 
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
     await ready(a, "/sentinel/projects", "h1");
-    await a.getByRole("link", { name: /Open Alpha Tyres/ }).first().click();
+    await a.getByRole("link", { name: /Alpha Tyres/ }).first().click();
     await a.waitForSelector("h1");
     await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Export", exact: true }).click();
     await a.waitForSelector('[data-testid="export-page"]');

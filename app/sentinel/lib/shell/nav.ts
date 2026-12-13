@@ -29,6 +29,7 @@ export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
       items: [
         { href: `/sentinel/statements${w}`, label: "Statements", hint: "Income statement, balance sheet and cash flow by period" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
+        { href: `/sentinel/performance${w}`, label: "Retail performance", hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" },
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
       ],
     },
@@ -52,6 +53,7 @@ export function bookNav(): NavGroup {
     label: "Across your book",
     items: [
       { href: "/sentinel/digest", label: "Coverage digest", hint: "What needs attention across every company", keywords: "today attention todo morning" },
+      { href: "/sentinel/alerts", label: "Alert desk", hint: "Early-warning alerts on a 30-day clock, with maker and checker sign-off", keywords: "ews early warning red flag rfa fraud maker checker sign off tat turnaround audit" },
       { href: "/sentinel/portfolio", label: "Portfolio", hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
       { href: "/sentinel/calendar", label: "Results calendar", hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
     ],
