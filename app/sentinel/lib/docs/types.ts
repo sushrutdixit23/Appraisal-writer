@@ -91,3 +91,7 @@ export type DocType = {
    * statements). The documents route then points the person there instead of saving a second copy. */
   importVia?: string;
 };
+
+/** A reader throws this when the file is its kind but the parts it needs (a period, an identifier) cannot be read. The documents
+ * route answers 422 with the message, so the person learns what was missing instead of seeing a server error. */
+export class DocReadError extends Error {}

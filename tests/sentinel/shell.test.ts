@@ -55,13 +55,13 @@ const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map(
 
 test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, Export and share, Settings", () => {
   const nav = projectNav("p1", true);
-  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
 });
 
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
-  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", "Export and share", null]);
 });
 
@@ -118,11 +118,11 @@ test("export: every download on the Export page points at a route that exists, w
   const sections = exportSections("w1", "Alpha Tyres Ltd", "INR_LAKH");
   const entries = sections.flatMap((s) => s.entries);
   assert.equal(new Set(entries.map((e) => e.testid)).size, entries.length);
-  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-cma", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]);
+  assert.deepEqual(entries.map((e) => e.testid), ["export-data-xlsx", "export-data-csv", "export-data-csv-findings", "export-data-sql", "export-data-json", "export-statements", "export-performance-xlsx", "export-powerbi-zip", "export-cma", "export-kpi-pdf", "export-kpi-pptx", "export-note", "export-memo"]);
   for (const e of entries) {
     const route = e.job.path.split("?")[0].replace("/api/", "");
     assert.ok(existsSync(join(process.cwd(), "app", "api", route, "route.ts")), `${e.job.path} has no route`);
-    assert.match(e.job.filename, /^Alpha_Tyres_Ltd_.+\.(xlsx|csv|sql|json|pdf|pptx|docx)$/);
+    assert.match(e.job.filename, /^Alpha_Tyres_Ltd_.+\.(xlsx|csv|sql|json|pdf|pptx|docx|zip)$/);
     assert.equal(e.job.body.workspace_id, "w1");
   }
   assert.ok(entries.find((e) => e.testid === "export-data-json")!.job.path.includes("format=json"));

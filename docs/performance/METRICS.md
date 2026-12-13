@@ -38,7 +38,7 @@ April 2025 to March 2026. A year that is not complete is labelled YTD with its m
 | `ebitda_margin_pct` | EBITDA margin as reported | EBITDA / sales | Statements |
 | `ebitda_after_rent` | EBITDA after rent | EBITDA - lease payments (principal + interest on lease liabilities, from the cash flow or the lease note) | Statements, leases note reader |
 | `rent_pct_sales` | Rent as % of sales | lease payments / sales | Leases note reader |
-| `fixed_charge_cover` | Fixed-charge cover | EBITDA / (finance costs + principal portion of lease payments) | Statements, leases note reader |
+| `fixed_charge_cover` | Fixed-charge cover | EBITDA / (finance costs + total lease payments from the cash flow). Lease interest sits in both, so this reads slightly low: conservative on purpose, because the cash-flow split between principal and interest is not printed the same way in every report | Statements, leases note reader |
 
 ## Working capital
 

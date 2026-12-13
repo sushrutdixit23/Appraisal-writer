@@ -37,6 +37,7 @@
     "docx": "^9.16.2",
     "exceljs": "^4.4.0",
     "framer-motion": "^15.0.2",
+    "jszip": "^3.10.1",
     "mammoth": "^1.13.1",
     "next": "^15.5.29",
     "pdf-parse": "^2.4.5",
