@@ -1,0 +1,20 @@
+# Thresholds: starting assumptions
+
+These are fixed before any real borrower file is read, so a result cannot shape its own rule (the same discipline
+as the back-test). Every finding that uses one says "starting assumption" next to the number. They change only
+by a pull request that says why.
+
+| Check | Medium | High | Why this level |
+| --- | --- | --- | --- |
+| GST gap after bridge items | above 10% | above 25% | Bridge items rarely explain more than a few percent once named; a gap above a quarter of revenue means one of the two figures is wrong |
+| Missing GSTR-3B month in a year asked for | 1 month | 3 months or more | A missing month breaks every trailing measure |
+| Interest or late fee paid in GSTR-3B (table 5.1) | any month | 3 months or more in a year | RBI early warning item 13, delay in payment of dues |
+| GSTIN whose PAN is not the borrower's | any | - | The turnover may belong to another entity |
+| March stock statement against audited inventory | above 10% | above 25% | A stock statement above the audited figure suggests drawing power was inflated |
+| Stock statement sales against GST sales, same months | above 10% | above 25% | Same reasoning as the GST gap |
+| Inventory growing faster than sales | inventory days up 20% year on year | up 40% | RBI early warning item 25 |
+| Sales routing (bank credits / GST sales incl. tax) | below 70% for 3 months running | below 50% for 3 months running | RBI early warning item 41 |
+| Cash withdrawals | above 10% of debits in a month | above 25% | RBI early warning item 44 |
+| Fixed-charge cover | below 1.5x | below 1.1x | Common sanction covenant floor for retail |
+| Rent as % of sales | above 12% | above 18% | Indian organised retail usually runs 6 to 10% |
+| Quarters do not add to the year | more than 1 crore apart | - | A reading check: Q4 is printed as the year minus nine months |
