@@ -539,6 +539,24 @@ assert.equal((await db.query(`select count(*)::int as n from sentinel_workspaces
 console.log("ok  fresh database: bundle builds it, runs twice, and two accounts cannot read or change each other's rows");
 }
 
+async function statementChecksMigration() {
+// The data checks on a saved period: a true negative net worth saves, the other refusals still hold, and the file runs twice.
+const db = new PGlite();
+await db.exec(`create table sentinel_statements (id uuid primary key default gen_random_uuid(), total_assets numeric, total_liabilities numeric, total_equity numeric, current_assets numeric, current_liabilities numeric, inventory numeric, trade_receivables numeric, trade_payables numeric, total_debt numeric, fixed_assets numeric, cash_and_equivalents numeric, revenue_from_operations numeric);`);
+const sql = fs.readFileSync(root + "20261213000000_sentinel_statement_checks.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const add = (cols, vals) => db.query(`insert into sentinel_statements (${cols}) values (${vals})`);
+await add("total_assets, total_liabilities, total_equity", "1000, 3276.49, -2276.49"); // Gammon India FY18: negative net worth is a true figure
+await assert.rejects(add("total_debt", "-1"), /Total debt cannot be negative/);
+await assert.rejects(add("total_assets, total_liabilities, total_equity", "1000, 500, 100"), /does not balance/);
+await assert.rejects(add("current_assets, total_assets", "200, 100"), /cannot exceed total assets/);
+await add("total_assets, total_liabilities, total_equity", "1000, 995, 10"); // within the 1% rounding allowance
+await assert.rejects(db.query(`update sentinel_statements set revenue_from_operations = -5`), /Revenue from operations cannot be negative/);
+assert.equal((await db.query(`select count(*)::int n from sentinel_statements`)).rows[0].n, 2);
+console.log("ok  statement checks migration: negative equity saves, the other checks still refuse");
+}
+
 await auditMigration();
 await otherMigrations();
 await filingsAndDiscussionMigration();
@@ -551,5 +569,6 @@ await holdingsMigration();
 await rateLimitMigration();
 await decisionsMigration();
 await alertsMigration();
+await statementChecksMigration();
 await bundleMigration();
 await schemaCheckFile();
