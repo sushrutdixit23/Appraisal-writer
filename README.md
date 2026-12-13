@@ -4,6 +4,12 @@
 
 Sentinel reads an annual report the way a forensic analyst would: the auditor's statutory answers, the receivables ageing, related-party transactions, contingent liabilities and when borrowings fall due. Each finding comes back with **the page it came from and the words as printed**, and every number is checked in code. A number that cannot be checked is dropped, never repaired. "Not read" is reported separately from "clean".
 
+![Sentinel's notes findings for a project: a high finding on the auditor's fraud answer, quoted with its page, and a list of the notes it could not read](docs/screenshots/findings.jpg)
+
+*The demo company on screen is fictional. The finding below is from a real filing.*
+
+**One real finding.** In Tech Mahindra's FY2025-26 annual report, the auditor's CARO clause (xi)(a) says "no fraud by the Company or on the Company has been noticed or reported during the year". Clause (xi)(b), right under it, says: "A report under sub-section (12) of section 143 of the Companies Act has been filed by us in Form ADT-4 ... However, this has not been considered for our reporting in clause (a) above on the basis of materiality." A reader who stops at (a) sees a clean answer. Sentinel raises it as high, with the page (PDF page 437) and those words. The test that holds it is `tests/sentinel/notes-caro.test.ts`, run against the report's own pages. In the other four FY26 reports it was tested on (TCS, Infosys, Wipro and HCLTech), every CARO answer was the clean one, and Sentinel raised nothing.
+
 > This repository also holds other Zyntask pages. This README covers Sentinel: `app/sentinel/` (screens and logic), `app/api/sentinel/` (server routes), `supabase/migrations/` (database), `tests/sentinel/` (tests), `docs/` (design, evidence, protocols).
 
 > **A personal project.** Sentinel is something I built and am showing as a portfolio piece. It is not a commercial product, and it has not had an outside review of its findings (that is the first item under [What is next](#what-is-next)). Everything below says what was tested and what was not.
