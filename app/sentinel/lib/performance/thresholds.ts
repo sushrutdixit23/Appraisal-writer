@@ -18,4 +18,6 @@ export const PERF_THRESHOLDS = {
   gstr1Vs3b: { medium: 0.02, high: 0.1 },
   buyerTop10: { medium: 0.5, high: 0.75 },
   creditNotes: { medium: 0.05, high: 0.1 },
+  sssg: { medium: 0, high: -0.05 },
+  misVsAudited: { medium: 0.05, high: 0.15 },
 } as const;

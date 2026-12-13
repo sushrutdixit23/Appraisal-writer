@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // The Monthly tab reads GSTR-3B returns (MonthlyGst.tsx): monthly sales, same month last year, TTM, YTD and books against GST.
 // The Stock and drawing power tab reads stock statements (StockStatements.tsx).
 // The Cash and routing tab reads bank statement exports (BankStatements.tsx).
-// The Mix and buyers tab reads GSTR-1 returns (GstMix.tsx).
+// The Mix and buyers tab reads GSTR-1 returns (GstMix.tsx). The Stores tab adds the store MIS (StoreMisView.tsx).
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ import { BankStatements } from "./BankStatements";
 import { GstMix } from "./GstMix";
 import { MonthlyGst } from "./MonthlyGst";
 import { StockStatements } from "./StockStatements";
+import { StoreMisView } from "./StoreMisView";
 import { DataTable, type DataColumn } from "../lib/viz/DataTable";
 import { LineChart } from "../lib/viz/LineChart";
 import { Segmented } from "../lib/viz/Segmented";
@@ -233,6 +234,7 @@ export default function PerformancePage() {
               <p style={{ fontSize: "0.85rem", color: T.inkSoft }}>Same-store growth is the company&apos;s own printed figure. Sentinel works it out itself only from a store-level MIS.</p>
             </>
           )}
+          <StoreMisView workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />
         </>
       )}
 
