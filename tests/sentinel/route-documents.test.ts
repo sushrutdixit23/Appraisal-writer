@@ -132,3 +132,28 @@ test("before the migration is run, the list is empty and saving says what to run
   assert.equal(res.status, 501);
   assert.match((await res.json()).error, /20261118000000_sentinel_documents\.sql/);
 });
+
+test("a GSTR-3B JSON reads, saves with one fact per GSTIN and month, and a 3B with no header is refused with a reason", async () => {
+  const { GSTIN_MH, json3b } = await import("./fixtures/gst/make");
+  const body = JSON.stringify(json3b(GSTIN_MH, 2026, 3, 1_000_000, { late: 50 }));
+  const form = new FormData();
+  form.set("workspace_id", mine);
+  form.set("file", new File([body], "3b.json", { type: "application/json" }));
+  const res = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: form }));
+  assert.equal(res.status, 200);
+  const p = await res.json();
+  assert.equal(p.doc_type, "gstr3b");
+  assert.equal(p.summary.gstin, GSTIN_MH);
+  const saved = await POST(json("tok-a", "POST", { workspace_id: mine, save: p }));
+  assert.equal(saved.status, 201);
+  const turnover = backend.tables.sentinel_period_facts.filter((f) => f.metric === "gst_turnover");
+  assert.equal(turnover.length, 1);
+  assert.equal(turnover[0].dimension_key, GSTIN_MH);
+  const bad = new FormData();
+  bad.set("workspace_id", mine);
+  bad.set("file", new File([JSON.stringify({ gstin: GSTIN_MH, ret_period: "132026", sup_details: {} })], "bad.json", { type: "application/json" }));
+  bad.set("doc_type", "gstr3b");
+  const r = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: bad }));
+  assert.equal(r.status, 422);
+  assert.match((await r.json()).error, /GSTIN, year or month/);
+});

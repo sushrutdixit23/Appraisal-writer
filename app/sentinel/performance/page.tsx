@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 // Sentinel - Retail performance. Growth, margins, rent, cover, working-capital days and store productivity from the company's own
 // statements and the annual-report notes Sentinel has read (lib/performance/retail.ts; definitions in docs/performance/METRICS.md).
 // Every column chart starts at zero, every figure keeps its source, and a missing input shows as not read, never as zero.
-// Monthly sales arrive with the GSTR-3B reader; until then that tab says what to import.
+// The Monthly tab reads GSTR-3B returns (MonthlyGst.tsx): monthly sales, same month last year, TTM, YTD and books against GST.
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import { useDisplayUnit } from "../lib/displayUnit";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { buildRetailPerformance, type AnnualPerf } from "../lib/performance/retail";
 import { ColumnChart } from "../lib/viz/ColumnChart";
+import { MonthlyGst } from "./MonthlyGst";
 import { DataTable, type DataColumn } from "../lib/viz/DataTable";
 import { LineChart } from "../lib/viz/LineChart";
 import { Segmented } from "../lib/viz/Segmented";
@@ -224,14 +225,7 @@ export default function PerformancePage() {
         </>
       )}
 
-      {tab === "monthly" && (
-        <>
-          <H2>Monthly sales</H2>
-          <p style={{ color: T.inkSoft, maxWidth: 720 }}>
-            Monthly sales, same month last year, year to date and the festive season come from GST returns. Import twelve months of GSTR-3B once that reader is on, and this tab fills in.
-          </p>
-        </>
-      )}
+      {tab === "monthly" && <MonthlyGst workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
 
       {tab === "findings" && (
         <>

@@ -14,7 +14,7 @@ import { NextResponse } from "next/server";
 import { dedupeFacts, isIsoDate, validateFact } from "../../../sentinel/lib/docs/facts";
 import { toRawFile, RawFileError } from "../../../sentinel/lib/docs/rawFile";
 import { detectDocType, docTypeById, DOC_TYPES } from "../../../sentinel/lib/docs/registry";
-import type { DocFinding, PeriodFact } from "../../../sentinel/lib/docs/types";
+import { DocReadError, type DocFinding, type PeriodFact } from "../../../sentinel/lib/docs/types";
 import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../sentinel/lib/server";
 import { MAX_FILE_BYTES } from "../../../sentinel/lib/upload";
 
@@ -93,7 +93,11 @@ async function preview(req: Request, admin: Parameters<typeof loadWorkspaceFor>[
     type = d.type;
   }
   if (type.importVia) return NextResponse.json({ status: "elsewhere", doc_type: type.id, error: `This looks like ${type.label.toLowerCase()}. Read it on ${type.importVia}, where it becomes statements.` }, { status: 409 });
-  const read = await type.read(raw, { fyStartMonth: loaded.workspace.fiscal_year_start_month ?? 4, pan: null });
+  let read;
+  try { read = await type.read(raw, { fyStartMonth: loaded.workspace.fiscal_year_start_month ?? 4, pan: null }); } catch (e) {
+    if (e instanceof DocReadError) return NextResponse.json({ status: "unreadable", doc_type: type.id, error: e.message }, { status: 422 });
+    throw e;
+  }
   return NextResponse.json({
     status: "preview",
     file_name: raw.filename,
