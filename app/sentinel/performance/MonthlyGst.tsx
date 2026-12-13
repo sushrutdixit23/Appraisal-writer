@@ -9,6 +9,7 @@ import { supabase } from "../../lib/supabase";
 import { useDisplayUnit } from "../lib/displayUnit";
 import type { DocFinding, PeriodFact } from "../lib/docs/types";
 import { buildGstBridge } from "../lib/performance/gstBridge";
+import { ownFromCrore } from "../lib/performance/display";
 import { buildGstMonthly, type MonthRow, type StoredFact } from "../lib/performance/monthly";
 import { ColumnChart } from "../lib/viz/ColumnChart";
 import { DataTable } from "../lib/viz/DataTable";
@@ -103,7 +104,8 @@ export function MonthlyGst({ workspace, statements, canWrite }: { workspace: Wor
   const fyStart = workspace.fiscal_year_start_month ?? 4;
   const g = buildGstMonthly(facts, fyStart);
   const bridge = buildGstBridge(workspace, statements, g.series);
-  const amt = (rupees: number | null) => (rupees == null ? null : du.fromCrore(rupees / 1e7));
+  const fromCr = ownFromCrore(du, workspace.currency_unit);
+  const amt = (rupees: number | null) => (rupees == null ? null : fromCr(rupees / 1e7));
   const unit = du.ownLabel(workspace.currency_unit);
   const fmt = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const last = [...g.rows].reverse().find((r) => r.turnover != null) ?? null;
