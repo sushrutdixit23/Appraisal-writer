@@ -1,0 +1,198 @@
+// Sentinel - the Power BI kit: the star schema as CSV files, a TMDL script that builds the whole model (tables, types, sort
+// orders, relationships and DAX measures) when pasted into Power BI Desktop's TMDL view, the measures again as plain DAX for
+// anyone building by hand, and a Read me with both routes. The CSVs and the script are written from the same TABLES list.
+
+import JSZip from "jszip";
+import { buildStarSchema, RELATIONSHIPS, TABLES, tableCsv, type ColType, type StarInput, type TableSpec } from "./starSchema";
+
+export type Measure = { table: string; name: string; expression: string; format: string; description: string };
+
+/** Ratios add up only the years or months where every input is present, so one missing figure never turns into a zero. */
+export const MEASURES: Measure[] = [
+  { table: "FactAnnual", name: "Total Sales", format: "#,##0.00", description: "Revenue from operations, from the filings.", expression: "SUM ( FactAnnual[Sales] )" },
+  { table: "FactAnnual", name: "Sales YoY %", format: "0.0%", description: "Against the fiscal year before. Blank when the year before has no sales on file.", expression: [
+    "VAR y = MAX ( DimDate[FiscalYear] )",
+    "VAR cur = [Total Sales]",
+    "VAR prev = CALCULATE ( [Total Sales], ALL ( DimDate ), DimDate[FiscalYear] = y - 1 )",
+    "RETURN IF ( NOT ISBLANK ( cur ) && prev > 0, DIVIDE ( cur, prev ) - 1 )",
+  ].join("\n") },
+  { table: "FactAnnual", name: "Gross Margin %", format: "0.0%", description: "(Sales - cost of goods sold) / sales, over years that have both.", expression: [
+    "VAR t = FILTER ( FactAnnual, NOT ISBLANK ( FactAnnual[Sales] ) && NOT ISBLANK ( FactAnnual[CostOfGoodsSold] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactAnnual[Sales] - FactAnnual[CostOfGoodsSold] ), SUMX ( t, FactAnnual[Sales] ) )",
+  ].join("\n") },
+  { table: "FactAnnual", name: "EBITDA Margin %", format: "0.0%", description: "EBITDA / sales, over years that have both.", expression: [
+    "VAR t = FILTER ( FactAnnual, NOT ISBLANK ( FactAnnual[Sales] ) && NOT ISBLANK ( FactAnnual[EBITDA] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactAnnual[EBITDA] ), SUMX ( t, FactAnnual[Sales] ) )",
+  ].join("\n") },
+  { table: "FactAnnual", name: "EBITDA after Rent", format: "#,##0.00", description: "EBITDA less lease payments from the cash flow, over years that have both.", expression: [
+    "VAR t = FILTER ( FactAnnual, NOT ISBLANK ( FactAnnual[EBITDA] ) && NOT ISBLANK ( FactAnnual[LeasePayments] ) )",
+    "RETURN IF ( COUNTROWS ( t ) > 0, SUMX ( t, FactAnnual[EBITDA] - FactAnnual[LeasePayments] ) )",
+  ].join("\n") },
+  { table: "FactAnnual", name: "Rent % of Sales", format: "0.0%", description: "Lease payments / sales, over years that have both.", expression: [
+    "VAR t = FILTER ( FactAnnual, NOT ISBLANK ( FactAnnual[Sales] ) && NOT ISBLANK ( FactAnnual[LeasePayments] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactAnnual[LeasePayments] ), SUMX ( t, FactAnnual[Sales] ) )",
+  ].join("\n") },
+  { table: "FactAnnual", name: "Fixed-charge Cover", format: "0.00\"x\"", description: "EBITDA / (finance costs + lease payments). Lease interest is in both, so this reads slightly low on purpose.", expression: [
+    "VAR t = FILTER ( FactAnnual, NOT ISBLANK ( FactAnnual[EBITDA] ) && NOT ISBLANK ( FactAnnual[FinanceCosts] ) && NOT ISBLANK ( FactAnnual[LeasePayments] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactAnnual[EBITDA] ), SUMX ( t, FactAnnual[FinanceCosts] + FactAnnual[LeasePayments] ) )",
+  ].join("\n") },
+  { table: "FactQuarterly", name: "Quarterly Sales", format: "#,##0.00", description: "Sales from the filed quarterly results.", expression: "SUM ( FactQuarterly[Sales] )" },
+  { table: "FactGstMonthly", name: "GST Turnover", format: "#,##0.00", description: "GSTR-3B 3.1 (a)+(b)+(c)+(e), taxable value, all GSTINs in the filter.", expression: "SUM ( FactGstMonthly[Turnover] )" },
+  { table: "FactGstMonthly", name: "GST Same Month LY %", format: "0.0%", description: "One month against the same month a year before.", expression: [
+    "VAR m = MAX ( DimDate[MonthIndex] )",
+    "VAR prev = CALCULATE ( [GST Turnover], ALL ( DimDate ), DimDate[MonthIndex] = m - 12 )",
+    "RETURN IF ( HASONEVALUE ( DimDate[MonthIndex] ) && prev > 0, DIVIDE ( [GST Turnover], prev ) - 1 )",
+  ].join("\n") },
+  { table: "FactGstMonthly", name: "GST TTM", format: "#,##0.00", description: "Trailing twelve months. Blank unless all twelve months have a return on file.", expression: [
+    "VAR m = MAX ( DimDate[MonthIndex] )",
+    "VAR months = CALCULATE ( DISTINCTCOUNT ( FactGstMonthly[MonthStart] ), ALL ( DimDate ), DimDate[MonthIndex] > m - 12, DimDate[MonthIndex] <= m )",
+    "RETURN IF ( months = 12, CALCULATE ( [GST Turnover], ALL ( DimDate ), DimDate[MonthIndex] > m - 12, DimDate[MonthIndex] <= m ) )",
+  ].join("\n") },
+  { table: "FactGstMonthly", name: "GST 12-Month MA", format: "#,##0.00", description: "Twelve-month moving average: GST TTM / 12.", expression: "DIVIDE ( [GST TTM], 12 )" },
+  { table: "FactGstMonthly", name: "GST YTD", format: "#,##0.00", description: "Fiscal year to date, up to the last month in the filter.", expression: [
+    "VAR fy = MAX ( DimDate[FiscalYear] )",
+    "VAR fm = MAX ( DimDate[FiscalMonthNo] )",
+    "RETURN CALCULATE ( [GST Turnover], ALL ( DimDate ), DimDate[FiscalYear] = fy, DimDate[FiscalMonthNo] <= fm )",
+  ].join("\n") },
+  { table: "FactGstMonthly", name: "GST YTD vs Last YTD %", format: "0.0%", description: "This year to date against the same months last year.", expression: [
+    "VAR fy = MAX ( DimDate[FiscalYear] )",
+    "VAR fm = MAX ( DimDate[FiscalMonthNo] )",
+    "VAR prev = CALCULATE ( [GST Turnover], ALL ( DimDate ), DimDate[FiscalYear] = fy - 1, DimDate[FiscalMonthNo] <= fm )",
+    "RETURN IF ( prev > 0, DIVIDE ( [GST YTD], prev ) - 1 )",
+  ].join("\n") },
+  { table: "FactGstMonthly", name: "GST Festive Season", format: "#,##0.00", description: "October and November.", expression: "CALCULATE ( [GST Turnover], DimDate[IsFestive] = TRUE () )" },
+  { table: "FactGstYear", name: "Books vs GST Gap %", format: "0.0%", description: "(Books revenue - GST turnover) / books revenue, years with all twelve months only. The gap is not yet explained by any bridge item.", expression: "DIVIDE ( SUM ( FactGstYear[Gap] ), SUM ( FactGstYear[BooksRevenue] ) )" },
+  { table: "FactFindings", name: "Open Findings", format: "0", description: "Findings in the finding state.", expression: "CALCULATE ( COUNTROWS ( FactFindings ), FactFindings[State] = \"finding\" )" },
+  { table: "FactFindings", name: "High Findings", format: "0", description: "Findings of high severity.", expression: "CALCULATE ( COUNTROWS ( FactFindings ), FactFindings[State] = \"finding\", FactFindings[Severity] = \"high\" )" },
+];
+
+const TMDL_TYPE: Record<ColType, string> = { text: "string", date: "dateTime", decimal: "double", int: "int64", bool: "boolean" };
+const M_TYPE: Record<ColType, string> = { text: "type text", date: "type date", decimal: "type number", int: "Int64.Type", bool: "type logical" };
+const q = (name: string) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
+const tabs = (n: number) => "\t".repeat(n);
+
+function tableTmdl(spec: TableSpec): string {
+  const out: string[] = [`${tabs(1)}table ${q(spec.name)}`, `${tabs(2)}description: ${spec.description}`, ""];
+  for (const m of MEASURES.filter((x) => x.table === spec.name)) {
+    const lines = m.expression.split("\n");
+    if (lines.length === 1) out.push(`${tabs(2)}measure ${q(m.name)} = ${lines[0]}`);
+    else out.push(`${tabs(2)}measure ${q(m.name)} =`, ...lines.map((l) => `${tabs(4)}${l}`));
+    out.push(`${tabs(3)}formatString: ${m.format}`, `${tabs(3)}description: ${m.description}`, "");
+  }
+  for (const c of spec.columns) {
+    out.push(`${tabs(2)}column ${q(c.name)}`, `${tabs(3)}dataType: ${TMDL_TYPE[c.type]}`);
+    if (c.format) out.push(`${tabs(3)}formatString: ${c.format}`);
+    if (c.hidden) out.push(`${tabs(3)}isHidden`);
+    out.push(`${tabs(3)}summarizeBy: ${c.type === "decimal" && !c.name.endsWith("Days") && c.name !== "SameStoreGrowthPrinted" && c.name !== "EBITDAMargin" && c.name !== "SalesPerSqftRupees" ? "sum" : "none"}`);
+    if (c.sortBy) out.push(`${tabs(3)}sortByColumn: ${q(c.sortBy)}`);
+    out.push(`${tabs(3)}sourceColumn: ${c.name}`, "");
+  }
+  const types = spec.columns.map((c) => `{"${c.name}", ${M_TYPE[c.type]}}`).join(", ");
+  out.push(
+    `${tabs(2)}partition ${q(spec.name)} = m`,
+    `${tabs(3)}mode: import`,
+    `${tabs(3)}source =`,
+    `${tabs(5)}let`,
+    `${tabs(5)}    Source = Csv.Document(File.Contents(DataFolder & "${spec.name}.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),`,
+    `${tabs(5)}    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),`,
+    `${tabs(5)}    Typed = Table.TransformColumnTypes(Promoted, {${types}}, "en-US")`,
+    `${tabs(5)}in`,
+    `${tabs(5)}    Typed`,
+    "",
+  );
+  return out.join("\n");
+}
+
+/** The whole model as one TMDL script, for Power BI Desktop's TMDL view (paste, then Apply). */
+export function modelTmdl(): string {
+  const parts = [
+    "createOrReplace",
+    "",
+    `${tabs(1)}expression DataFolder = "C:\\Sentinel\\data\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]`,
+    `${tabs(2)}description: The folder holding the Sentinel CSV files, ending in a backslash.`,
+    "",
+    ...TABLES.map(tableTmdl),
+    ...RELATIONSHIPS.map((r, i) => [`${tabs(1)}relationship sentinel_rel_${i + 1}`, `${tabs(2)}fromColumn: ${r.from}`, `${tabs(2)}toColumn: ${r.to}`, ""].join("\n")),
+  ];
+  return parts.join("\n");
+}
+
+/** The measures as plain DAX, to paste one at a time with New measure. */
+export function measuresDax(): string {
+  return MEASURES.map((m) => `-- ${m.table}: ${m.description}\n-- Format: ${m.format}\n${m.name} =\n${m.expression}\n`).join("\n");
+}
+
+export type KitInput = StarInput & { company: string; unitLabel: string; generatedOn: string };
+
+export function readme(input: KitInput, counts: Record<string, number>): string {
+  const rel = RELATIONSHIPS.map((r) => `- ${r.from} to ${r.to} (many to one, single direction)`).join("\n");
+  const tables = TABLES.map((t) => `- **${t.name}** (${counts[t.name] ?? 0} rows): ${t.description}`).join("\n");
+  return `# Sentinel Power BI kit: ${input.company}
+
+Made ${input.generatedOn}. Amounts are in ${input.unitLabel}, except SalesPerSqftRupees (rupees a year). Shares are
+fractions (0.15 is 15%). A blank cell means the figure was not read; it is never zero.
+
+## Tables
+
+${tables}
+
+Relationships:
+
+${rel}
+
+DimDate is one row per month, so it is not marked as a date table. The measures use its MonthIndex and FiscalYear
+columns for year-on-year, trailing and year-to-date figures instead of Power BI's day-level time functions.
+
+## Route 1: build the model from the script (Power BI Desktop with TMDL view)
+
+1. Unzip this kit, for example to C:\\Sentinel. The CSV files are in C:\\Sentinel\\data.
+2. Open Power BI Desktop with a blank report and go to TMDL view (the fourth icon on the left).
+3. Open model\\Sentinel_model.tmdl in Notepad, copy all of it, paste it into TMDL view, and press Apply.
+4. Go to Transform data > Edit parameters and set DataFolder to the folder with the CSV files, ending in a
+   backslash (C:\\Sentinel\\data\\).
+5. Press Refresh. The tables, sort orders, relationships and ${MEASURES.length} measures are now in the model.
+6. Build the pages in the next section, then File > Export > Power BI template to save it as a .pbit. Next time,
+   open the .pbit and point DataFolder at a new export.
+
+If your Power BI Desktop has no TMDL view, turn it on under File > Options and settings > Options > Preview
+features, or use route 2.
+
+## Route 2: by hand
+
+1. Get data > Text/CSV, once for each file in data. Load each one under its own name (DimDate, FactAnnual...).
+2. In Model view, draw the relationships listed above.
+3. Sort DimDate[MonthLabel] by MonthIndex, DimDate[Month] by MonthNo and DimDate[FiscalYearLabel] by FiscalYear.
+4. Add each measure in model\\measures.dax with New measure, on the table the comment names, with its format.
+
+## Suggested pages
+
+1. Executive overview: cards for Total Sales, Sales YoY %, GST TTM, Gross Margin %, EBITDA after Rent and
+   Fixed-charge Cover; clustered columns of Total Sales by DimDate[FiscalYearLabel]; a line of EBITDA Margin %.
+2. Margins and rent: columns of EBITDA Margin % and Rent % of Sales by year; Fixed-charge Cover by year.
+3. Monthly sales and GST: columns of GST Turnover by DimDate[MonthLabel] with GST 12-Month MA as a line; a
+   matrix of GST Same Month LY % with Month on rows and FiscalYearLabel on columns; GST Turnover by
+   DimGstin[State]; a table of FactGstYear with Books vs GST Gap %.
+4. Evidence: a table of FactFindings filtered to State = finding, with Severity, Title, Threshold and Source.
+
+Keep column and bar axes starting at zero (Format > Y axis > Start = 0), and label a part year as YTD.
+
+## Checked and not checked
+
+The CSV files and measures were tested by Sentinel's own tests against made-up figures. The TMDL script follows
+Microsoft's published TMDL format but has not been opened in Power BI Desktop yet, so check step 3 on first use and
+fall back to route 2 if Apply reports an error.
+`;
+}
+
+export async function buildPowerBiKit(input: KitInput): Promise<{ zip: Buffer; counts: Record<string, number> }> {
+  const tables = buildStarSchema(input);
+  const counts = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.length]));
+  const zip = new JSZip();
+  // No byte-order mark: the script reads the files as UTF-8 already, and a mark would end up in the first header.
+  for (const spec of TABLES) zip.file(`data/${spec.name}.csv`, tableCsv(spec, tables[spec.name] ?? []));
+  zip.file("model/Sentinel_model.tmdl", modelTmdl());
+  zip.file("model/measures.dax", measuresDax());
+  zip.file("README.md", readme(input, counts));
+  const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+  return { zip: buffer, counts };
+}

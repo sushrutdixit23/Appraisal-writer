@@ -12,6 +12,7 @@ import { supabase } from "../../lib/supabase";
 import { sortWorkspaces, workspaceOptionLabel } from "../lib/access";
 import { useDisplayUnit } from "../lib/displayUnit";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
+import { ownFromCrore } from "../lib/performance/display";
 import { buildRetailPerformance, type AnnualPerf } from "../lib/performance/retail";
 import { ColumnChart } from "../lib/viz/ColumnChart";
 import { MonthlyGst } from "./MonthlyGst";
@@ -89,17 +90,18 @@ export default function PerformancePage() {
   const selected = workspaces.find((w) => w.id === selectedId) ?? workspaces[0];
   const perf = buildRetailPerformance(selected, statements);
   const unit = du.ownLabel(selected.currency_unit);
-  const amt = (v: number | null) => (v == null ? "not read" : du.fromCrore(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }));
+  const fromCr = ownFromCrore(du, selected.currency_unit);
+  const amt = (v: number | null) => (v == null ? "not read" : fromCr(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }));
   const last = perf.annual[perf.annual.length - 1] ?? null;
   const prev = perf.annual[perf.annual.length - 2] ?? null;
   const labels = perf.annual.map((a) => a.label);
   const dates = perf.annual.map((a) => a.period_end);
   const cols = (f: (a: AnnualPerf) => number | null, conv = true) =>
-    perf.annual.map((a) => ({ label: a.label, date: a.period_end, value: f(a) == null ? null : conv ? du.fromCrore(f(a)!) : f(a) }));
+    perf.annual.map((a) => ({ label: a.label, date: a.period_end, value: f(a) == null ? null : conv ? fromCr(f(a)!) : f(a) }));
 
   const annualColumns: DataColumn<AnnualPerf>[] = [
     { key: "label", header: "Year", value: (a) => a.label },
-    { key: "sales", header: "Sales", unit, value: (a) => (a.sales == null ? null : du.fromCrore(a.sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
+    { key: "sales", header: "Sales", unit, value: (a) => (a.sales == null ? null : fromCr(a.sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
     { key: "yoy", header: "Growth", value: (a) => a.sales_yoy, format: (v) => `${(v * 100).toFixed(1)}%`, heat: "higher" },
     { key: "gm", header: "Gross margin", value: (a) => a.gross_margin, format: (v) => `${(v * 100).toFixed(1)}%`, heat: "higher" },
     { key: "em", header: "EBITDA margin", value: (a) => a.ebitda_margin, format: (v) => `${(v * 100).toFixed(1)}%`, heat: "higher" },
@@ -153,14 +155,14 @@ export default function PerformancePage() {
           {perf.quarterly.length > 0 && (
             <>
               <H2>Sales by quarter</H2>
-              <ColumnChart data={perf.quarterly.map((q) => ({ label: q.label, date: q.period_end, value: q.sales == null ? null : du.fromCrore(q.sales) }))} seriesLabel="Quarterly sales" ariaLabel="Sales by quarter" unitHeader={unit} />
+              <ColumnChart data={perf.quarterly.map((q) => ({ label: q.label, date: q.period_end, value: q.sales == null ? null : fromCr(q.sales) }))} seriesLabel="Quarterly sales" ariaLabel="Sales by quarter" unitHeader={unit} />
               <DataTable
                 columns={[
                   { key: "q", header: "Quarter", value: (q) => q.label },
-                  { key: "s", header: "Sales", unit, value: (q) => (q.sales == null ? null : du.fromCrore(q.sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
+                  { key: "s", header: "Sales", unit, value: (q) => (q.sales == null ? null : fromCr(q.sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
                   { key: "y", header: "Same quarter last year", value: (q) => q.sales_yoy, format: (v) => `${(v * 100).toFixed(1)}%`, heat: "higher" },
                   { key: "m", header: "EBITDA margin", value: (q) => q.ebitda_margin, format: (v) => `${(v * 100).toFixed(1)}%` },
-                  { key: "t", header: "Trailing four quarters", unit, value: (q) => (q.ttm_sales == null ? null : du.fromCrore(q.ttm_sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
+                  { key: "t", header: "Trailing four quarters", unit, value: (q) => (q.ttm_sales == null ? null : fromCr(q.ttm_sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
                 ]}
                 rows={perf.quarterly}
                 rowKey={(q) => q.period_end}
