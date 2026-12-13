@@ -41,6 +41,9 @@ async function session(browser, token, userId, email) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(String(e)));
+  // Anything the Content-Security-Policy (middleware.ts) blocks shows in the console as "Refused to ... Content Security Policy".
+  page.cspViolations = [];
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) page.cspViolations.push(`${page.url()}: ${m.text().slice(0, 200)}`); });
   page.on("dialog", (d) => d.dismiss().catch(() => {}));
   return { ctx, page };
 }
@@ -1493,6 +1496,14 @@ async function ready(page, url, waitFor) {
 
   await check("no uncaught page errors on any page visited", async () => {
     assert.deepEqual([...a.errors, ...b.errors], []);
+  });
+
+  await check("every Sentinel page carries a nonce-based Content-Security-Policy, and nothing on any page visited was blocked by it", async () => {
+    const res = await a.goto(BASE + "/sentinel/projects", { waitUntil: "networkidle" });
+    const csp = res.headers()["content-security-policy"] || "";
+    assert.match(csp, /script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.deepEqual([...a.cspViolations, ...b.cspViolations], []);
   });
 
   await browser.close();

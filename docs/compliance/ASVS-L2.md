@@ -5,7 +5,7 @@ Status is one of **Met** (the code does it; the evidence column says where), **P
 ## Summary
 
 - Met: server-side access control on every API route, deny-by-default database rows, maker-checker enforced by the database, hashed share-link tokens, timing-safe cron secret, upload size limits, uploaded files deleted after reading, an alert history the database will not let anyone edit.
-- Open, in the order a reviewer will raise them: (1) multi-factor sign-in is not enforced, (2) no Content-Security-Policy, (3) the session token lives in browser storage, (4) only statement edits and alert steps are logged, not every read or export, (5) no static analysis in CI, (6) rate limits do not cover every route.
+- Open, in the order a reviewer will raise them: (1) multi-factor sign-in is not enforced, (2) the Content-Security-Policy still allows inline styles, (3) the session token lives in browser storage, (4) only statement edits and alert steps are logged, not every read or export, (5) no static analysis in CI, (6) rate limits do not cover every route.
 
 ## V1 Architecture
 
@@ -28,7 +28,7 @@ Status is one of **Met** (the code does it; the evidence column says where), **P
 
 | Req | Requirement | Status | Evidence / next step |
 |---|---|---|---|
-| 3.2.x | Session tokens generated and stored safely | Partly | Supabase issues short-lived JWTs; the browser client keeps them in local storage (`app/lib/supabase.ts`, `persistSession`). An injected script could read it, which is why the CSP gap below matters. Next: move to the cookie-based Supabase SSR client. |
+| 3.2.x | Session tokens generated and stored safely | Partly | Supabase issues short-lived JWTs; the browser client keeps them in local storage (`app/lib/supabase.ts`, `persistSession`). An injected script could read it; the nonce-based script policy (14.4.3) now blocks injected scripts, and the cookie client would close the rest. Next: move to the cookie-based Supabase SSR client. |
 | 3.3.1 | Sign-out invalidates the session | Platform | Supabase `signOut` revokes the refresh token. |
 | 3.5.2 | API calls use the token, not cookies | Met | Every `/api/sentinel` call sends `Authorization: Bearer`; there is no cookie session for CSRF to ride on. |
 
@@ -92,7 +92,7 @@ Status is one of **Met** (the code does it; the evidence column says where), **P
 
 | Req | Requirement | Status | Evidence / next step |
 |---|---|---|---|
-| 11.1.4 | Anti-automation limits | Partly | Shared per-user rate limits in the database (`rateLimitShared`, `supabase/migrations/20261114000000_sentinel_rate_limit.sql`) on 21 of the 37 Sentinel routes, chiefly those that write or call an outside service. Next: cover the read routes too. |
+| 11.1.4 | Anti-automation limits | Partly | Shared per-user rate limits in the database (`rateLimitShared`, `supabase/migrations/20261114000000_sentinel_rate_limit.sql`) on 21 of the 37 Sentinel routes, chiefly those that write or call an outside service. The two public link routes (upload, reviewer) use `rateLimitPublic`, which refuses with 503 rather than fall back to a per-instance count when the database cannot answer. Next: cover the read routes too. |
 | 11.1.x | Business steps in order | Met | An alert moves open, proposed, then closed or escalated, and nothing else; enforced in the app (`applyAction`) and the database (`sentinel_alerts_guard`). Two people pressing at once cannot both win (`.eq("status", from)` on the update). |
 
 ## V12 Files
@@ -112,7 +112,7 @@ Status is one of **Met** (the code does it; the evidence column says where), **P
 
 | Req | Requirement | Status | Evidence / next step |
 |---|---|---|---|
-| 14.4.3 | Content-Security-Policy | Not met | The pages use inline styles throughout, so a useful policy needs nonces first. Next: nonce-based CSP via middleware. |
+| 14.4.3 | Content-Security-Policy | Met, with inline styles allowed | `middleware.ts` sends a policy with a fresh nonce on every Sentinel page and the two public link pages (`app/sentinel/lib/csp.ts`): scripts run only with that nonce (`'strict-dynamic'`), no plugins, no framing, connections to this origin and the Supabase project only. `style-src` keeps `'unsafe-inline'` because about 1,600 elements set inline styles, which a nonce cannot cover. Tested in `tests/sentinel/csp.test.ts`; a production build was checked to put the nonce on every script tag. |
 | 14.4.4 | `X-Content-Type-Options: nosniff` | Met | `next.config.ts`, Sentinel pages and API. |
 | 14.4.5 | Referrer policy | Met | `Referrer-Policy: no-referrer`, because share links carry a token in the address. |
 | 14.4.7 | Framing denied | Met | `X-Frame-Options: DENY`. |

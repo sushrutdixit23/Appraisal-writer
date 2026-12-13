@@ -25,6 +25,7 @@ after(() => backend.stop());
 beforeEach(() => {
   resetRateLimits();
   backend.tables = {};
+  backend.rateHitFunction = true; // the public upload link needs the shared limit (see rateLimitPublic)
   ws = randomUUID(); wsRef = randomUUID();
   const base = { sector: "technology", industry: null, fiscal_year_start_month: 4, currency: "INR", comparison_basis: "standalone", currency_unit: "INR_CRORE" };
   backend.tables.sentinel_workspaces = [
@@ -116,6 +117,15 @@ test("the upload link is rate limited per token", async () => {
   const { json: opened } = await open();
   for (let i = 0; i < 10; i++) await submit(opened.token, new File(["x"], "n.docx", { type: "application/msword" }));
   assert.equal((await submit(opened.token, csv())).status, 429);
+});
+
+test("without the shared request limit, the upload link refuses with 503 and records nothing", async () => {
+  const { json: opened } = await open();
+  backend.rateHitFunction = false;
+  const r = await submit(opened.token, csv());
+  assert.equal(r.status, 503);
+  assert.equal(backend.rowsOf("sentinel_ingest_drafts").length, 0);
+  assert.equal(backend.rowsOf("sentinel_data_requests")[0].status, "open");
 });
 
 test("listing shows the owner their requests and pending drafts, and nobody else's", async () => {

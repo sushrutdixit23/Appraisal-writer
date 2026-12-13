@@ -72,17 +72,37 @@ export function rateLimit(userId: string, bucket: string, max: number, windowMs:
   return null;
 }
 
-/** The same ceiling, counted in the database so every server instance shares it (migration 20261114, function sentinel_rate_hit). If the
- * function is not there yet, or the database does not answer, this falls back to the per-instance count above: a limit that is a little
- * loose is better than a route that refuses everyone. */
-export async function rateLimitShared(admin: SupabaseClient, userId: string, bucket: string, max: number, windowMs: number): Promise<Failure | null> {
+/** Ask the database (migration 20261114, function sentinel_rate_hit) to record one hit: 0 means allowed, a positive number is the seconds to
+ * wait, and null means it could not answer (the function is not there yet, or the database is down). */
+async function sharedHit(admin: SupabaseClient, key: string, bucket: string, max: number, windowMs: number): Promise<{ wait: number } | { reason: string }> {
   try {
-    const { data, error } = await admin.rpc("sentinel_rate_hit", { p_bucket: bucket, p_key: userId, p_max: max, p_window_seconds: Math.ceil(windowMs / 1000) });
-    if (!error && typeof data === "number") return data > 0 ? tooMany(data) : null;
-  } catch {
-    // fall through to the in-memory count
+    const { data, error } = await admin.rpc("sentinel_rate_hit", { p_bucket: bucket, p_key: key, p_max: max, p_window_seconds: Math.ceil(windowMs / 1000) });
+    if (!error && typeof data === "number") return { wait: data };
+    return { reason: error?.message ?? "no answer" };
+  } catch (e) {
+    return { reason: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/** The same ceiling, counted in the database so every server instance shares it. For signed-in routes: if the function is not there yet,
+ * or the database does not answer, this falls back to the per-instance count above, because a limit that is a little loose is better than a
+ * route that refuses everyone who is signed in. */
+export async function rateLimitShared(admin: SupabaseClient, userId: string, bucket: string, max: number, windowMs: number): Promise<Failure | null> {
+  const hit = await sharedHit(admin, userId, bucket, max, windowMs);
+  if ("wait" in hit) return hit.wait > 0 ? tooMany(hit.wait) : null;
   return rateLimit(userId, bucket, max, windowMs);
+}
+
+/** For the routes anyone holding a link can call with no login (a CA's upload link, a reviewer's link). These use the shared count or
+ * nothing: the per-instance count multiplies with every serverless instance a burst reaches, which is exactly the case these limits are for.
+ * When the database cannot answer, the link refuses with 503 until it can. Needs supabase/migrations/20261114000000_sentinel_rate_limit.sql. */
+export async function rateLimitPublic(admin: SupabaseClient, key: string, bucket: string, max: number, windowMs: number): Promise<Failure | null> {
+  const hit = await sharedHit(admin, key, bucket, max, windowMs);
+  if ("wait" in hit) return hit.wait > 0 ? tooMany(hit.wait) : null;
+  console.error(`sentinel: the shared request limit did not answer for ${bucket} (${hit.reason}); the public link refused the request. If sentinel_rate_hit is missing, run supabase/migrations/20261114000000_sentinel_rate_limit.sql.`);
+  return {
+    error: NextResponse.json({ error: "This link cannot take requests right now. Please try again in a few minutes." }, { status: 503, headers: { "Retry-After": "60" } }),
+  };
 }
 
 export function resetRateLimits(): void {

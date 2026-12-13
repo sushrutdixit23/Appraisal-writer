@@ -30,6 +30,9 @@ export class FakeBackend {
   /** When set, answers instead of anthropicReply (may be async) - used to point an opt-in evaluation at the real API. */
   anthropicForward: ((body: any) => Promise<Reply>) | null = null;
   failNext: { table: string; method: string; status: number; body: unknown } | null = null;
+  /** Serve the shared rate-limit function (sentinel_rate_hit), counting in tables.sentinel_rate_hits. Off by default: the function is then
+   * "not found", as on a database where its migration has not been run. */
+  rateHitFunction = false;
   requestLog: { method: string; path: string }[] = [];
   private server!: http.Server;
   url = "";
@@ -104,6 +107,16 @@ export class FakeBackend {
         id: "msg_test", type: "message", role: "assistant", model: body.model, stop_reason: "end_turn", stop_sequence: null,
         content: [{ type: "text", text: reply.text }], usage: reply.usage ?? { input_tokens: 1, output_tokens: 1 },
       });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/sentinel_rate_hit" && req.method === "POST" && this.rateHitFunction) {
+      const a = JSON.parse(raw || "{}") as { p_bucket: string; p_key: string; p_max: number; p_window_seconds: number };
+      const now = Date.now();
+      const rows = (this.tables.sentinel_rate_hits ??= []);
+      const mine = rows.filter((r) => r.bucket === a.p_bucket && r.key === a.p_key && now - r.hit_at < a.p_window_seconds * 1000);
+      if (mine.length >= a.p_max) return this.send(res, 200, Math.max(1, Math.ceil((mine[0].hit_at + a.p_window_seconds * 1000 - now) / 1000)));
+      rows.push({ bucket: a.p_bucket, key: a.p_key, hit_at: now });
+      return this.send(res, 200, 0);
     }
 
     const m = /^\/rest\/v1\/([a-z_]+)$/.exec(url.pathname);

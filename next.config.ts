@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 // Sentinel's pages and API answer with these headers (OWASP ASVS 4.0.3, V14.4). Scoped to Sentinel so the other apps in this repository are unchanged.
 // no-referrer because review and data-request links carry a token in the address, which a Referer header would hand to any site the page links to.
-// A Content-Security-Policy is not set yet: the pages use inline styles throughout, so a useful policy needs nonces first (docs/compliance/ASVS-L2.md).
+// The Content-Security-Policy is set per request in middleware.ts, because it carries a fresh nonce (app/sentinel/lib/csp.ts).
 export const SENTINEL_SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
       { source: "/sentinel/:path*", headers: SENTINEL_SECURITY_HEADERS },
       { source: "/sentinel", headers: SENTINEL_SECURITY_HEADERS },
       { source: "/api/sentinel/:path*", headers: SENTINEL_SECURITY_HEADERS },
+      // The public link pages carry a token in the address too.
+      { source: "/submit/:path*", headers: SENTINEL_SECURITY_HEADERS },
+      { source: "/sentinel-review/:path*", headers: SENTINEL_SECURITY_HEADERS },
     ];
   },
   // pdf-parse (pdf.js plus a native canvas binding) cannot be bundled by webpack: the Sentinel
