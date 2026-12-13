@@ -40,7 +40,7 @@ async function session(browser, token, userId, email) {
   await ctx.addInitScript(([k, v]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, v); } catch {} }, ["zyntask-engage-session", JSON.stringify(payload)]);
   const page = await ctx.newPage();
   page.errors = [];
-  page.on("pageerror", (e) => page.errors.push(String(e)));
+  page.on("pageerror", (e) => page.errors.push(`${page.url()}: ${String(e)}`));
   // Anything the Content-Security-Policy (middleware.ts) blocks shows in the console as "Refused to ... Content Security Policy".
   page.cspViolations = [];
   page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) page.cspViolations.push(`${page.url()}: ${m.text().slice(0, 200)}`); });
@@ -1495,7 +1495,9 @@ async function ready(page, url, waitFor) {
   }, a);
 
   await check("no uncaught page errors on any page visited", async () => {
-    assert.deepEqual([...a.errors, ...b.errors], []);
+    const errors = [...a.errors, ...b.errors];
+    // Say what failed in the message itself, since the report keeps only the first lines of an assertion.
+    assert.deepEqual(errors, [], `${errors.length} page error(s): ${errors.map((e) => e.replace(/\s+/g, " ").slice(0, 300)).join(" || ")}`);
   });
 
   await check("every Sentinel page carries a nonce-based Content-Security-Policy, and nothing on any page visited was blocked by it", async () => {
@@ -1503,7 +1505,8 @@ async function ready(page, url, waitFor) {
     const csp = res.headers()["content-security-policy"] || "";
     assert.match(csp, /script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
     assert.match(csp, /frame-ancestors 'none'/);
-    assert.deepEqual([...a.cspViolations, ...b.cspViolations], []);
+    const blocked = [...a.cspViolations, ...b.cspViolations];
+    assert.deepEqual(blocked, [], `${blocked.length} blocked by the policy: ${blocked.map((v) => v.replace(/\s+/g, " ")).join(" || ")}`);
   });
 
   await browser.close();
