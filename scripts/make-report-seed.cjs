@@ -77,7 +77,26 @@ async function readFolder(folder) {
   console.log(`\nwrote ${path.relative(root, OUT_JSON)}: ${tables.sentinel_workspaces.length} companies, ${tables.sentinel_statements.length} periods`);
 }
 
-const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+// Every literal is ASCII (U&'' strings, with \XXXX for anything else) and long text is cut into pieces of at most 500 characters, one
+// per line, so the file reads the same whatever encoding or editor it passes through on the way to the SQL editor.
+const piece = (s) => {
+  let out = "";
+  for (const ch of s) {
+    const cp = ch.codePointAt(0);
+    if (ch === "'") out += "''";
+    else if (ch === "\\") out += "\\\\";
+    else if (cp >= 32 && cp < 127) out += ch;
+    else out += cp > 0xffff ? `\\+${cp.toString(16).padStart(6, "0")}` : `\\${cp.toString(16).padStart(4, "0")}`;
+  }
+  return `U&'${out}'`;
+};
+const q = (value) => {
+  const chars = [...String(value)];
+  if (chars.length <= 500) return piece(chars.join(""));
+  const parts = [];
+  for (let i = 0; i < chars.length; i += 500) parts.push(piece(chars.slice(i, i + 500).join("")));
+  return `(${parts.join("\n  || ")})`;
+};
 const lit = (v) => (typeof v === "number" ? String(v) : typeof v === "boolean" ? String(v) : q(v));
 
 function writeSql(email) {
