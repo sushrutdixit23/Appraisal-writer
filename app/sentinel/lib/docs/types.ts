@@ -3,7 +3,7 @@
 // model, so the same file gives the same answer every time. See docs/doctypes/README.md for how to add one.
 
 export type Grain = "month" | "quarter" | "year";
-export type DimensionType = "total" | "state" | "store" | "channel" | "segment" | "hsn" | "gstin" | "counterparty";
+export type DimensionType = "total" | "state" | "store" | "channel" | "segment" | "hsn" | "gstin" | "counterparty" | "account";
 export type Confidence = "high" | "medium" | "low";
 export type FileKind = "pdf" | "xlsx" | "csv" | "json" | "xml" | "text";
 
