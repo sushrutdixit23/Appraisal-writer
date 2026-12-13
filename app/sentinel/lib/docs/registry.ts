@@ -2,11 +2,12 @@
 // line here plus its reader file (see docs/doctypes/README.md).
 
 import { annualReportType } from "./annualReport";
+import { bankStatementType } from "./bankStatement";
 import { gstr3bType } from "./gstr3b";
 import { stockStatementType } from "./stockStatement";
 import type { DocType, RawFile } from "./types";
 
-export const DOC_TYPES: DocType[] = [annualReportType, gstr3bType, stockStatementType];
+export const DOC_TYPES: DocType[] = [annualReportType, gstr3bType, stockStatementType, bankStatementType];
 
 export const docTypeById = (id: string, types: DocType[] = DOC_TYPES): DocType | undefined => types.find((t) => t.id === id);
 

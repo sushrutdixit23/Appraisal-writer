@@ -171,3 +171,16 @@ test("a stock statement in Excel reads to a preview in rupees and saves", async 
   assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
   assert.ok(backend.tables.sentinel_period_facts.some((f) => f.metric === "dp_outstanding" && Number(f.value) === 25_000_000));
 });
+
+test("a bank statement export reads to a preview by account and saves", async () => {
+  const { splitLayout, txns, toXlsx } = await import("./fixtures/bank/make");
+  const form = new FormData();
+  form.set("workspace_id", mine);
+  form.set("file", new File([new Uint8Array(await toXlsx(splitLayout(txns())))], "statement.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const res = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: form }));
+  assert.equal(res.status, 200);
+  const p = await res.json();
+  assert.equal(p.doc_type, "bank_statement");
+  assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
+  assert.ok(backend.tables.sentinel_period_facts.some((f) => f.dimension_type === "account" && f.metric === "bank_credits_customers"));
+});
