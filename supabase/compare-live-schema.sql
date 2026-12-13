@@ -76,6 +76,7 @@ with expected(table_name, column_name, data_type, is_nullable) as (
     ('sentinel_data_requests', 'status', 'text', 'NO'),
     ('sentinel_data_requests', 'created_at', 'timestamp with time zone', 'NO'),
     ('sentinel_data_requests', 'submitted_at', 'timestamp with time zone', 'YES'),
+    ('sentinel_data_requests', 'expires_at', 'timestamp with time zone', 'YES'),
     ('sentinel_documents', 'id', 'uuid', 'NO'),
     ('sentinel_documents', 'workspace_id', 'uuid', 'NO'),
     ('sentinel_documents', 'owner_id', 'uuid', 'NO'),

@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     ids.length ? a.admin.from("sentinel_statements").select("*").in("workspace_id", ids) : Promise.resolve({ data: [] }),
     a.admin.from("sentinel_investigations").select("*"),
     a.admin.from("sentinel_recommendations").select("*"),
-    a.admin.from("sentinel_data_requests").select("workspace_id,period_end_date,due_date,status"),
+    a.admin.from("sentinel_data_requests").select("*"), // "*" so the digest still runs before the expiry column exists
     a.admin.from("sentinel_filings").select("id,workspace_id,kind,headline,filed_at,url").eq("status", "new"),
     a.admin.from("sentinel_comments").select("investigation_id,workspace_id,author_kind,read_at").eq("author_kind", "reviewer").is("read_at", null),
     a.admin.from("sentinel_alerts").select("id,workspace_id,owner_id,title,status,due_at,severity,indicator_code,maker_id").in("status", ["open", "proposed"]),
@@ -37,7 +37,7 @@ export async function GET(req: Request) {
   const statements = (st.data ?? []) as FinancialStatement[];
   const investigations = (inv.data ?? []) as Investigation[];
   const recommendations = (rec.data ?? []) as Recommendation[];
-  const requests = req2.error ? [] : ((req2.data ?? []) as { workspace_id: string; period_end_date: string; due_date: string | null; status: string }[]);
+  const requests = req2.error ? [] : ((req2.data ?? []) as { workspace_id: string; period_end_date: string; due_date: string | null; status: string; expires_at?: string | null }[]);
 
   // Each table comes from a hand-run migration; before it, that part of the digest is simply empty.
   const filings = fil.error ? [] : ((fil.data ?? []) as NonNullable<DigestInput["filings"]>);

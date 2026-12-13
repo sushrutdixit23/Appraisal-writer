@@ -4,11 +4,12 @@
 // by the same rules as any file and lands as a DRAFT an analyst reviews and imports.
 //
 // The link carries a random token. Only its SHA-256 is stored, so a leaked database cannot be replayed as upload
-// links, and the plain token is shown exactly once, when the request is created.
+// links, and the plain token is shown exactly once, when the request is created. A link takes one file and runs out
+// LINK_DAYS after it is opened; the analyst reopens the request to take another or to give it more time.
 
 import { createHash, randomBytes } from "node:crypto";
 
-export { CADENCES, DEFAULT_DUE_DAYS, defaultDueDate, isOverdue, nextPeriodEnd } from "./requestDates";
+export { acceptsFiles, CADENCES, DEFAULT_DUE_DAYS, defaultDueDate, isOverdue, LINK_DAYS, linkExpired, linkExpiry, nextPeriodEnd } from "./requestDates";
 export type { Cadence, RequestLike, RequestStatus } from "./requestDates";
 
 export function newToken(): string {

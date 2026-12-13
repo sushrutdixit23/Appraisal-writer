@@ -1,8 +1,10 @@
 // Sentinel - settle a request or a draft. PATCH { draft_id, status: "imported" | "dismissed" } marks a draft once an
-// analyst has dealt with it; PATCH { status: "closed" } closes a request so its link stops accepting files.
+// analyst has dealt with it; PATCH { status: "closed" } closes a request so its link stops accepting files; PATCH
+// { status: "open" } reopens one (after a file came in, or after the link ran out) and gives the same link LINK_DAYS more.
 
 import { NextResponse } from "next/server";
 import { authenticate, getAdmin, isFailure, loadWorkspaceFor } from "../../../../sentinel/lib/server";
+import { linkExpiry } from "../../../../sentinel/lib/requests";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -32,6 +34,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   if (body.status === "closed") {
     const { error } = await a.admin.from("sentinel_data_requests").update({ status: "closed" }).eq("id", id);
+    return error ? fail(error.message, 500) : NextResponse.json({ ok: true });
+  }
+  if (body.status === "open") {
+    let { error } = await a.admin.from("sentinel_data_requests").update({ status: "open", expires_at: linkExpiry() }).eq("id", id);
+    // Before the expiry migration (20261214000000) there is no end date to move; reopening still lets the link take a file.
+    if (error && /expires_at/i.test(error.message ?? "")) ({ error } = await a.admin.from("sentinel_data_requests").update({ status: "open" }).eq("id", id));
     return error ? fail(error.message, 500) : NextResponse.json({ ok: true });
   }
   return fail("Nothing to change.", 400);
