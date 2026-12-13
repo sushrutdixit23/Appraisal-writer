@@ -184,3 +184,17 @@ test("a bank statement export reads to a preview by account and saves", async ()
   assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
   assert.ok(backend.tables.sentinel_period_facts.some((f) => f.dimension_type === "account" && f.metric === "bank_credits_customers"));
 });
+
+test("a GSTR-1 JSON reads to a preview and saves its buyer and state splits", async () => {
+  const { json1 } = await import("./fixtures/gst/make1");
+  const { GSTIN_MH } = await import("./fixtures/gst/make");
+  const form = new FormData();
+  form.set("workspace_id", mine);
+  form.set("file", new File([JSON.stringify(json1(GSTIN_MH, 2026, 10))], "GSTR1_102026.json", { type: "application/json" }));
+  const res = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: form }));
+  assert.equal(res.status, 200);
+  const p = await res.json();
+  assert.equal(p.doc_type, "gstr1");
+  assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
+  assert.ok(backend.tables.sentinel_period_facts.some((f) => f.dimension_type === "counterparty" && f.metric === "gstr1_buyer_taxable"));
+});

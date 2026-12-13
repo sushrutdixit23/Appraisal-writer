@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 // The Monthly tab reads GSTR-3B returns (MonthlyGst.tsx): monthly sales, same month last year, TTM, YTD and books against GST.
 // The Stock and drawing power tab reads stock statements (StockStatements.tsx).
 // The Cash and routing tab reads bank statement exports (BankStatements.tsx).
+// The Mix and buyers tab reads GSTR-1 returns (GstMix.tsx).
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ import { ownFromCrore } from "../lib/performance/display";
 import { buildRetailPerformance, type AnnualPerf } from "../lib/performance/retail";
 import { ColumnChart } from "../lib/viz/ColumnChart";
 import { BankStatements } from "./BankStatements";
+import { GstMix } from "./GstMix";
 import { MonthlyGst } from "./MonthlyGst";
 import { StockStatements } from "./StockStatements";
 import { DataTable, type DataColumn } from "../lib/viz/DataTable";
@@ -28,7 +30,7 @@ import { makeDelta } from "../lib/viz/delta";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
 
-type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "findings";
+type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "mix" | "findings";
 const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "margins", label: "Margins and rent" },
@@ -36,6 +38,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "monthly", label: "Monthly" },
   { value: "stock", label: "Stock and drawing power" },
   { value: "bank", label: "Cash and routing" },
+  { value: "mix", label: "Mix and buyers" },
   { value: "findings", label: "Findings and sources" },
 ];
 
@@ -236,6 +239,7 @@ export default function PerformancePage() {
       {tab === "monthly" && <MonthlyGst workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
       {tab === "stock" && <StockStatements workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
       {tab === "bank" && <BankStatements workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
+      {tab === "mix" && <GstMix workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
 
       {tab === "findings" && (
         <>

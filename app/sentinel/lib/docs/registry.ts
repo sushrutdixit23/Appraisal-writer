@@ -3,11 +3,12 @@
 
 import { annualReportType } from "./annualReport";
 import { bankStatementType } from "./bankStatement";
+import { gstr1Type } from "./gstr1";
 import { gstr3bType } from "./gstr3b";
 import { stockStatementType } from "./stockStatement";
 import type { DocType, RawFile } from "./types";
 
-export const DOC_TYPES: DocType[] = [annualReportType, gstr3bType, stockStatementType, bankStatementType];
+export const DOC_TYPES: DocType[] = [annualReportType, gstr3bType, stockStatementType, bankStatementType, gstr1Type];
 
 export const docTypeById = (id: string, types: DocType[] = DOC_TYPES): DocType | undefined => types.find((t) => t.id === id);
 
