@@ -28,5 +28,21 @@
   "control-kpigreen-fy24": {"label": "control", "company": "KPI Green Energy", "fy": "FY2023-24", "hard": false},
   "control-waareert-fy24": {"label": "control", "company": "Waaree Renewable Technologies", "fy": "FY2023-24", "hard": false},
   "control-suzlon-fy24": {"label": "control", "company": "Suzlon Energy", "fy": "FY2023-24", "hard": true},
-  "control-suzlon-fy25": {"label": "control", "company": "Suzlon Energy", "fy": "FY2024-25", "hard": true, "stands_in_for": "control-suzlon-fy24"}
+  "control-suzlon-fy25": {"label": "control", "company": "Suzlon Energy", "fy": "FY2024-25", "hard": true, "stands_in_for": "control-suzlon-fy24"},
+  "case-bhushansteel-fy16": {"label": "case", "company": "Bhushan Steel", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-bhushanpower-fy16": {"label": "case", "company": "Bhushan Power & Steel", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-essarsteel-fy16": {"label": "case", "company": "Essar Steel India", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-jaypeeinfratech-fy16": {"label": "case", "company": "Jaypee Infratech", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-lancoinfratech-fy16": {"label": "case", "company": "Lanco Infratech", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-monnetispat-fy16": {"label": "case", "company": "Monnet Ispat & Energy", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-jyotistructures-fy16": {"label": "case", "company": "Jyoti Structures", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-electrosteel-fy16": {"label": "case", "company": "Electrosteel Steels", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-amtekauto-fy16": {"label": "case", "company": "Amtek Auto", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-erainfra-fy16": {"label": "case", "company": "Era Infra Engineering", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-alok-fy16": {"label": "case", "company": "Alok Industries", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "case-abgshipyard-fy16": {"label": "case", "company": "ABG Shipyard", "fy": "FY2015-16", "event": "2017-06-13", "published": null, "seen": false},
+  "control-jswsteel-fy16": {"label": "control", "company": "JSW Steel", "fy": "FY2015-16", "hard": true},
+  "control-tatasteel-fy16": {"label": "control", "company": "Tata Steel", "fy": "FY2015-16", "hard": true},
+  "control-lt-fy16": {"label": "control", "company": "Larsen & Toubro", "fy": "FY2015-16", "hard": false},
+  "control-bharatforge-fy16": {"label": "control", "company": "Bharat Forge", "fy": "FY2015-16", "hard": false}
 }
