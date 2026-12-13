@@ -76,7 +76,7 @@ test("nav: every item says what it is for, so a hover or the command palette can
 test("nav: the book-wide pages are in one group, in the order a morning goes", () => {
   const b = bookNav();
   assert.equal(b.label, "Across your book");
-  assert.deepEqual(b.items.map((i) => i.label), ["Coverage digest", "Portfolio", "Results calendar"]);
+  assert.deepEqual(b.items.map((i) => i.label), ["Coverage digest", "Alert desk", "Portfolio", "Results calendar"]);
 });
 
 // Every page under app/sentinel is either in a nav, or named here with the way a person gets to it. A new page that is in neither fails this test, which is the

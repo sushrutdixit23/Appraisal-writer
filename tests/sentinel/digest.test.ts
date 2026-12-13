@@ -2,7 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDigest } from "../../app/sentinel/lib/digest";
+import { alertQueue, buildDigest } from "../../app/sentinel/lib/digest";
 import type { Investigation, Recommendation } from "../../app/sentinel/lib/types";
 import { st, ws } from "./helpers";
 
@@ -157,4 +157,28 @@ test("with holdings the digest opens with the findings that sit under the bigges
   assert.equal(d.total, without.total); // the same findings, re-ranked: not counted twice
   const none = buildDigest({ ...base, workspaces, statements: [], holdings });
   assert.match(section(none, "exposures").empty, /No holding has a high or medium finding/);
+});
+
+test("the alert queue: past due first, then the biggest position, then the nearest date; quiet alerts far from their date wait", () => {
+  const al = (id: string, over: Record<string, unknown> = {}) => ({ id, workspace_id: "a", title: id, status: "open", due_at: "2026-11-20T00:00:00Z", severity: "high" as const, indicator_code: null, role: "maker" as const, next: ["propose"], ...over });
+  const q = alertQueue([
+    al("far-not-mine", { due_at: "2026-12-30T00:00:00Z", next: [], status: "proposed" }),
+    al("small", { workspace_id: "b" }),
+    al("big", { workspace_id: "a" }),
+    al("late", { workspace_id: "b", due_at: "2026-10-20T00:00:00Z", next: [] }),
+    al("closed", { status: "closed", due_at: "2026-10-01T00:00:00Z" }),
+  ], (id) => (id === "a" ? 0.6 : 0.1), "2026-10-28");
+  assert.deepEqual(q.map((x) => x.id), ["late", "big", "small"]);
+  assert.equal(q[0].overdue, true);
+
+  const d = buildDigest({ ...base, workspaces: [mine("a")], alerts: [al("Auditor resigned", { indicator_code: "EWS-07", due_at: "2026-10-26T00:00:00Z" })] });
+  assert.equal(d.sections[0].id, "alerts");
+  assert.deepEqual(section(d, "alerts").items.map((i) => [i.title, i.detail]), [["A - Auditor resigned", "2 days past the due date, EWS-07. Waiting for your proposal."]]);
+  assert.equal(buildDigest({ ...base, workspaces: [mine("a")] }).sections.some((s) => s.id === "alerts"), false, "no alert desk, no section");
+});
+
+test("a risk event in new filings points to the alert desk, not the import page", () => {
+  const d = buildDigest({ ...base, workspaces: [mine("a")], filings: [{ id: "1", workspace_id: "a", kind: "auditor_resigned", headline: "Resignation of Statutory Auditors", filed_at: "2026-10-27T10:00:00", url: null }] });
+  assert.equal(section(d, "filings").items[0].title, "A - statutory auditor resigned filed 2026-10-27");
+  assert.equal(section(d, "filings").items[0].href, "/sentinel/alerts");
 });
