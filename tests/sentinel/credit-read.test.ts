@@ -10,7 +10,7 @@ import { st, ws } from "./helpers";
 const W = ws("a", { owner_id: "me", is_public_reference: false, comparison_basis: "consolidated", company_name: "Acme Ltd" });
 type F = { note: AnnualNotes["findings"][number]["note"]; id: string; severity: "high" | "medium" | "info"; title: string; page: number };
 const notes = (findings: F[]) =>
-  serialiseNotes({ read: { ageing: 1, ratios: 1, caro: 5, contingent: 1, maturity: 1, related_parties: 1 }, ratios: [], caro_clauses: [], findings: findings.map((f) => ({ ...f, detail: `printed: ${f.title}` })) } as AnnualNotes);
+  serialiseNotes({ read: { ageing: 1, ratios: 1, caro: 5, contingent: 1, maturity: 1, related_parties: 1, disclosures: 0 }, ratios: [], caro_clauses: [], findings: findings.map((f) => ({ ...f, detail: `printed: ${f.title}` })) } as AnnualNotes);
 const year = (label: string, end: string, rev: number, over: Record<string, unknown> = {}) =>
   st("a", { period_label: label, period_end_date: end, basis: "consolidated", revenue_from_operations: rev, ebitda: rev * 0.2, profit_before_tax: rev * 0.1, profit_after_tax: rev * 0.08, total_debt: 300, total_equity: 600, current_assets: 500, current_liabilities: 400, ...over });
 
