@@ -66,3 +66,4 @@ Three per case, matched by **sector and fiscal year**, picked by the rule *large
 ## Amendments
 
 - **2026-11-05**: see `EXPANSION.md`. It adds the research report's 14 cases, sorted by whether the current readers can be tested on them, and states the statistical limits. It changes nothing above: the original five cases, fifteen controls and the definition of "flagged" stand, and no report had been run when it was written.
+- **2026-12-13**: see `AMENDMENT-2026-12-13.md`. Cases the readers were tuned on are counted apart from unseen ones, six unseen cases are added, and each flag is traced to the check that raised it. The definition of "flagged" is unchanged.
