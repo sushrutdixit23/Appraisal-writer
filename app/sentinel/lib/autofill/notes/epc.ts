@@ -12,10 +12,10 @@ import type { PdfPage } from "../../extraction";
 import type { NoteFinding } from "./ageing";
 import { findRows, fmt, notesWindow, sure, type YearFigures } from "./figures";
 
-const GATE_ASSET = /\bcontract assets?\b|\bunbilled revenue\b|amounts? due from customers for contract work/i;
+const GATE_ASSET = /\bcontract assets?\b|\bunbilled (?:revenue|work[\s-]*in[\s-]*progress)\b|amounts? due from customers? for contract work/i;
 const GATE_KIND = /\bconstruction\b|\bEPC\b|\bengineering,? procurement and construction\b|\bcontract revenue\b/i;
-const CONTRACT_ASSETS = /^(?![^\n]*\b(?:reclassified|transferred)\b)(?:contract assets?|work[\s-]*in[\s-]*progress \(contract assets?\)|unbilled revenue|amounts? due from customers for contract work)/i;
-const CLAIMS = /^(?:claims? (?:receivable|recoverable|awarded)|arbitration (?:awards?|claims?)(?: receivable)?|amounts? (?:receivable )?under arbitration|retention (?:money|monies|receivables?))\b/i;
+const CONTRACT_ASSETS = /^(?![^\n]*\b(?:reclassified|transferred)\b)(?:contract assets?|work[\s-]*in[\s-]*progress \(contract assets?\)|unbilled revenue|unbilled work[\s-]*in[\s-]*progress|amounts? due from customers for contract work)/i;
+const CLAIMS = /^(?:claims? (?:receivable|recoverable|awarded)|claims?\s*\/\s*arbitration awards?|arbitration (?:awards?|claims?)(?: receivable)?|amounts? (?:receivable )?under arbitration|retention (?:money|monies|receivables?))\b/i;
 const GUARANTEES = /^(?:bank guarantees?|guarantees? (?:given|issued) by (?:the )?banks?|performance (?:bank )?guarantees?)\b/i;
 
 export function isContractor(pages: PdfPage[]): boolean {

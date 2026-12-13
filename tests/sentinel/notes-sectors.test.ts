@@ -144,3 +144,25 @@ test("reading fixes: a third (opening) date column, the older layout's equity an
   assert.equal(fo.current.revenue_from_operations?.value, 143892.01, "the column headings, not the period line, set the year order");
   assert.deepEqual(ids(manufacturingFindings([bsOld, plOld], fo, false)), ["mfg_cwip:high"]);
 });
+
+test("reading fixes, second round: split non-current and current columns, an unpunctuated roman item number, the older contract labels, stores and spares", async () => {
+  const { repairFigures, findRows } = await import("../../app/sentinel/lib/autofill/notes/figures");
+  const { readStores } = await import("../../app/sentinel/lib/autofill/notes/stores");
+  // ITNL-style: each date split into non-current and current; a row of four figures is two parts of this year and two of last year.
+  const bs = page(40, ["Balance Sheet as at March 31, 2018", "Particulars Note As at March 31, 2018 As at March 31, 2017", `Total Equity${T}4,826.16${T}4,559.04`]);
+  const note = page(41, ["11. Other financial assets (construction contracts)", "Particulars As at March 31, 2018 As at March 31, 2017", "Non Current Current Non Current Current",
+    `Claim receivable from authority${T}354.54${T}1,380.62${T}812.69${T}765.65`, `Unbilled Revenue${T}-${T}179.16${T}-${T}168.69`]);
+  const pl = page(42, ["Statement of Profit and Loss for the year ended March 31, 2018", "Particulars Note Year ended March 31, 2018 Year ended March 31, 2017",
+    `I${T}Revenue from Operations${T}26${T}8,716.71${T}8,072.46`, `II${T}Other income${T}27${T}1,062.21${T}329.16`]);
+  const f = repairFigures([bs, note, pl], { current: { total_equity: hit(4826.16, "p.40 | Total Equity | 4,826.16  4,559.04") }, prior: { total_equity: hit(4559.04, "p.40 | Total Equity | 4,826.16  4,559.04") } })!;
+  assert.equal(f.current.revenue_from_operations?.value, 8716.71, "the statement of profit and loss after the balance sheet is found with no line read on it, and 'I' is an item number");
+  assert.deepEqual([findRows([note], f, /^claim receivable\b/i)?.current, findRows([note], f, /^claim receivable\b/i)?.prior], [1735.16, 1578.34]);
+  assert.deepEqual(ids(epcFindings([bs, note, pl], f, false)), ["epc_claims:medium"]);
+  // HCC-style labels before contract assets were called that: unbilled work-in-progress, claims/arbitration awards, a singular "customer".
+  const hcc = statements([["Total Equity", 2774.94, 2600], ["Total assets", 11226.23, 11000]], [["Revenue from operations", 4575.08, 4900], ["Profit before tax", 111.97, 120]]);
+  hcc.pages.push(page(12, ["Notes", HEAD, `a)${T}Unbilled work-in-progress ^ (Refer note 34)${T}2,820.96${T}3,373.18`, `- Claims/arbitration awards${T}1,554.34${T}1,217.24`, "Gross amount due from customer for contract work 6,159.08 6,509.47", "construction"]));
+  assert.deepEqual(ids(epcFindings(hcc.pages, hcc.figs, false)), ["epc_claims:high", "epc_contract_assets:medium"]);
+  // "Stores and spares" with an inventory figure before it is not a store count; a decimal's tail is not a count either.
+  assert.equal(readStores([page(5, ["Raw materials 33.09 54.95 Stores and Spares 0.05 4.18", "As at March 31, 2017 Stores and spares 19.90 22.59", "Stores and spare parts consumed 36.76"])]).stores, null);
+  assert.equal(readStores([page(5, ["We now run 1,308 stores in 397 cities."])]).stores?.n, 1308);
+});
