@@ -14,7 +14,7 @@ import { FINDING_CATEGORIES, type FindingCategory } from "./memoParts";
 import { findingsFor, type PortfolioFinding } from "./portfolio";
 import { BRIEF_CAVEAT, buildReadingBrief, type BriefItem } from "./readingBrief";
 import { getSectorConfig } from "./config";
-import { COVENANT_LABEL, HEALTH_LABEL, type Tone } from "./exportBrand";
+import { COVENANT_LABEL, HEALTH_LABEL, type BrandColour, type Tone } from "./exportBrand";
 import type { FinancialStatement, Workspace } from "./types";
 
 export type TrendPoint = {
@@ -164,4 +164,27 @@ export function buildCreditRead(
     unit_label: opts.unitLabel ?? "",
     caveat: BRIEF_CAVEAT,
   };
+}
+
+export type VerdictChip = { key: "high" | "medium" | "covenants" | "not_read" | "figures"; text: string; colour: BrandColour };
+
+/**
+ * The verdict strip's counts, in the order an analyst reads them: findings first, then covenants, then what was not read, and the figures' own
+ * score last so it never reads as the verdict. A zero is said in words ("No high findings"), never left out, so a quiet strip is still checked.
+ */
+export function verdictChips(read: CreditRead): VerdictChip[] {
+  const v = read.verdict;
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const covenants = read.covenants.length === 0
+    ? "No covenants on file"
+    : v.covenants_breached > 0 || v.covenants_tight > 0
+      ? [v.covenants_breached > 0 ? `${v.covenants_breached} breached` : "", v.covenants_tight > 0 ? `${v.covenants_tight} tight` : ""].filter(Boolean).join(", ") + ` of ${n(read.covenants.length, "covenant", "covenants")}`
+      : `${n(read.covenants.length, "covenant", "covenants")} within limit`;
+  return [
+    { key: "high", text: v.high > 0 ? n(v.high, "high finding", "high findings") : "No high findings", colour: v.high > 0 ? "oxblood" : "inkSoft" },
+    { key: "medium", text: v.medium > 0 ? n(v.medium, "medium finding", "medium findings") : "No medium findings", colour: v.medium > 0 ? "ochre" : "inkSoft" },
+    { key: "covenants", text: covenants, colour: v.covenants_breached > 0 ? "oxblood" : v.covenants_tight > 0 ? "ochre" : "inkSoft" },
+    { key: "not_read", text: v.not_read > 0 ? `${n(v.not_read, "area", "areas")} not read` : "Every area read", colour: v.not_read > 0 ? "ochre" : "inkSoft" },
+    { key: "figures", text: `Figures alone: ${v.figures}`, colour: "slate" },
+  ];
 }
