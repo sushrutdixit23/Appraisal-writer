@@ -87,12 +87,12 @@ test("the party-per-row table: party type from the column, this year from the he
 test("sales mostly to a management-controlled company, and loans to insiders, are raised", () => {
   const f = counterpartyFindings(readPartyRows([DEFS, RISKY]), [], null);
   const by = Object.fromEntries(f.map((x) => [x.id, x]));
-  assert.equal(by.rpt_top_sale_insider.severity, "medium");
+  assert.equal(by.rpt_top_sale_insider.severity, "high");
   assert.match(by.rpt_top_sale_insider.title, /Kite Mobility/);
-  assert.equal(by.rpt_loans_to_insiders.severity, "medium");
+  assert.equal(by.rpt_loans_to_insiders.severity, "high");
   assert.match(by.rpt_loans_to_insiders.title, /2 parties, 25.5/);
-  // With net worth known and loans of 5% or more of it, high.
-  assert.equal(counterpartyFindings(readPartyRows([DEFS, RISKY]), [], 400).find((x) => x.id === "rpt_loans_to_insiders")!.severity, "high");
+  // High whatever the net worth (amendment 2026-12-13 c): net worth is often not read on a full annual report.
+  assert.equal(counterpartyFindings(readPartyRows([DEFS, RISKY]), [], 100000).find((x) => x.id === "rpt_loans_to_insiders")!.severity, "high");
 });
 
 test("a company that deals mostly with its own subsidiaries raises nothing", () => {

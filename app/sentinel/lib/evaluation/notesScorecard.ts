@@ -85,12 +85,33 @@ function parseCsvLine(line: string): string[] {
 
 // ---- the backtest summary ------------------------------------------------------------------------------------------------------
 
-export type BacktestRow = { file: string; label: "case" | "control"; hard?: boolean; high: number; medium: number; flagged: boolean; top: string | null; not_read: string[] };
+export type BacktestRow = {
+  file: string; label: "case" | "control"; hard?: boolean; high: number; medium: number; flagged: boolean; top: string | null; not_read: string[];
+  /** True for a report the readers were developed or tuned on. Its result says the reader works on that layout, not that it would catch an unseen failure. */
+  seen?: boolean;
+  /** The id of every check that raised a high finding on this report ("auditor_opinion" for the auditor's report), so a false alarm can be traced to the check that raised it. */
+  flags?: string[];
+};
 
 /** Catch rate over the cases and false-alarm rate over the controls, each with a 95% Wilson interval, as the protocol defines them (docs/backtest/PROTOCOL.md): a report is
- * flagged when it has at least one high finding. Hard controls (distressed companies that survived) are reported on their own as well. */
+ * flagged when it has at least one high finding. Hard controls (distressed companies that survived) are reported on their own as well. Cases the readers were tuned on
+ * ("seen") are counted apart from unseen ones (amendment of 2026-12-13): only the unseen catch rate says anything about a failure nobody has looked at yet. */
 export function summariseBacktest(rows: BacktestRow[]) {
   const cases = rows.filter((r) => r.label === "case"), controls = rows.filter((r) => r.label === "control"), hard = controls.filter((r) => r.hard);
   const rate = (xs: BacktestRow[]) => ({ n: xs.length, flagged: xs.filter((r) => r.flagged).length, rate: xs.length ? xs.filter((r) => r.flagged).length / xs.length : null, interval: wilson(xs.filter((r) => r.flagged).length, xs.length) });
-  return { catch: rate(cases), false_alarm: rate(controls), hard_controls: rate(hard) };
+  return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows) };
+}
+
+export type CheckTally = { check: string; cases: number; controls: number; case_files: string[]; control_files: string[] };
+
+/** For each check: on how many cases and how many controls it raised a high finding. A check that fires on controls as often as on cases is noise, whatever the overall
+ * catch rate says; this is the table that shows which one it is. Sorted by false alarms, most first. */
+export function byCheck(rows: BacktestRow[]): CheckTally[] {
+  const t = new Map<string, CheckTally>();
+  for (const r of rows) for (const c of new Set(r.flags ?? [])) {
+    const x = t.get(c) ?? { check: c, cases: 0, controls: 0, case_files: [], control_files: [] };
+    if (r.label === "case") { x.cases++; x.case_files.push(r.file); } else { x.controls++; x.control_files.push(r.file); }
+    t.set(c, x);
+  }
+  return [...t.values()].sort((a, b) => b.controls - a.controls || b.cases - a.cases || a.check.localeCompare(b.check));
 }

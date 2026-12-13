@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (isFailure(loaded)) return loaded.error;
   const code = loaded.workspace.bse_code ?? null;
   if (!code) return fail("This company has no BSE scrip code. Add one under Settings > Market data.", 400);
-  const result = await watchFilings(a.admin, [{ id: loaded.workspace.id, bse_code: code }]);
+  const result = await watchFilings(a.admin, [{ id: loaded.workspace.id, bse_code: code, owner_id: loaded.workspace.owner_id }]);
   if (result.not_set_up) return fail("The filing watcher is not set up on this database yet. Run supabase/migrations/20261107000000_sentinel_filings_and_discussion.sql in the Supabase SQL editor.", 501);
   return NextResponse.json(result);
 }
