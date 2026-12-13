@@ -37,6 +37,15 @@ export function readStores(pages: PdfPage[]): StoreRead {
   return out;
 }
 
+/** "1.27 million sq ft" -> 1,270,000; "85 lakh square feet" -> 8,500,000. Null when the words are not an area. */
+export function areaInSqft(text: string): number | null {
+  const m = AREA.exec(text.replace(/\s+/g, " "));
+  if (!m) return null;
+  const v = Number(m[1]);
+  const mult = /^(million|mn)$/i.test(m[2]) ? 1_000_000 : 100_000;
+  return Number.isFinite(v) ? Math.round(v * mult) : null;
+}
+
 export function storeFindings(r: StoreRead): NoteFinding[] {
   const out: NoteFinding[] = [];
   if (r.sssg && r.sssg.pct < 0) out.push({ id: "stores_sssg", severity: "medium", page: r.sssg.page, title: `Same-store sales fell ${Math.abs(r.sssg.pct)}%`, detail: `As printed: "${r.sssg.text}"` });

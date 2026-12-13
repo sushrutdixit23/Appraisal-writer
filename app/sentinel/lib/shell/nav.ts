@@ -29,6 +29,7 @@ export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
       items: [
         { href: `/sentinel/statements${w}`, label: "Statements", hint: "Income statement, balance sheet and cash flow by period" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
+        { href: `/sentinel/performance${w}`, label: "Retail performance", hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" },
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
       ],
     },
