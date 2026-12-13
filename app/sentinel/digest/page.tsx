@@ -26,6 +26,7 @@ export default function DigestPage() {
   const [discussion, setDiscussion] = useState<NonNullable<DigestInput["discussion"]>>([]);
   const [covenants, setCovenants] = useState<NonNullable<DigestInput["covenants"]>>([]);
   const [holdings, setHoldings] = useState<NonNullable<DigestInput["holdings"]>>([]);
+  const [alerts, setAlerts] = useState<DigestInput["alerts"]>(undefined);
 
   useEffect(() => {
     if (shellLoading) return;
@@ -57,6 +58,8 @@ export default function DigestPage() {
         const covenantLists = await Promise.all(own.map((w) => get(`/api/sentinel/covenants?workspace_id=${w.id}`)));
         setCovenants(covenantLists.flatMap((l) => (l.covenants ?? []) as NonNullable<DigestInput["covenants"]>));
         setHoldings(((await get("/api/sentinel/holdings")).holdings ?? []) as NonNullable<DigestInput["holdings"]>);
+        const desk = await get("/api/sentinel/alerts");
+        if (desk.set_up === true) setAlerts((desk.alerts ?? []) as NonNullable<DigestInput["alerts"]>);
         const unread = await Promise.all(own.map((w) => get(`/api/sentinel/comments?workspace_id=${w.id}&summary=1`)));
         setDiscussion(unread.flatMap((l, i) => ((l.unread ?? []) as { period_label: string; unread: number }[]).map((u) => ({ workspace_id: own[i].id, ...u }))));
       }
@@ -65,8 +68,8 @@ export default function DigestPage() {
   }, [shellLoading, signedIn, workspaces, userId, router]);
 
   const digest = useMemo(
-    () => buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, userId, today: new Date().toISOString().slice(0, 10) }),
-    [workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, userId]
+    () => buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, alerts, userId, today: new Date().toISOString().slice(0, 10) }),
+    [workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, alerts, userId]
   );
 
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Building your digest...</p>;

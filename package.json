@@ -25,7 +25,7 @@
     "schema:check": "node scripts/make-schema-check.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.104.1",
+    "@anthropic-ai/sdk": "^1.19.0",
     "@napi-rs/canvas": "0.1.80",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
@@ -33,10 +33,10 @@
     "@tesseract.js-data/eng": "^1.0.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.6.1",
-    "cross-env": "^7.0.3",
+    "cross-env": "^10.1.0",
     "docx": "^9.16.2",
     "exceljs": "^4.4.0",
-    "framer-motion": "^12.40.0",
+    "framer-motion": "^15.0.2",
     "jszip": "^3.10.1",
     "mammoth": "^1.13.1",
     "next": "^15.5.29",

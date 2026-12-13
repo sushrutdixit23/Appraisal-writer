@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const { data, error } = await a.admin.from("sentinel_workspaces").select("id,bse_code,owner_id,is_public_reference,company_name");
   if (error) return NextResponse.json({ checked: 0, stored: 0, note: "No BSE codes are stored yet (run the market-feed migration)." });
   // Reference companies are context, not coverage: only companies someone owns are watched.
-  const targets = (data ?? []).filter((w) => w.bse_code && w.owner_id && !w.is_public_reference).map((w) => ({ id: w.id as string, bse_code: w.bse_code as string }));
+  const targets = (data ?? []).filter((w) => w.bse_code && w.owner_id && !w.is_public_reference).map((w) => ({ id: w.id as string, bse_code: w.bse_code as string, owner_id: w.owner_id as string }));
   const result = await watchFilings(a.admin, targets);
 
   // Email the owners about what was stored on this run. Only when a mail key and a sender address are both set; otherwise the filings still reach the digest.

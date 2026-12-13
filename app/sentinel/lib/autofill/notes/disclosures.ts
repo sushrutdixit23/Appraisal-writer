@@ -7,6 +7,10 @@
 // Company defaults", "may"), a policy template ("probability of default") or an answer of "None" or "Nil" is not a finding. Each finding quotes the sentences as
 // printed, with their pages, so a reader can judge it in seconds.
 //
+// Capped at medium (amendment of 13 Dec 2026, docs/backtest/AMENDMENT-2026-12-13-b.md): regulator action, insolvency, lender default and debt restructuring.
+// On ten healthy companies they raised five of six false alarms, because a lender's report uses the same words about its own borrowers (an IBC application it
+// filed, its customers' defaults, the restructuring scheme it offered). A sentence cannot say who the debtor is, so these stay visible and never flag alone.
+//
 // What it does not do: read tables, judge whether an event matters (a SEBI order on a related company reads the same as one on the borrower), or find what a report
 // leaves out.
 
@@ -16,11 +20,12 @@ import type { NoteFinding } from "./ageing";
 export type DisclosureRule = "regulator_action" | "insolvency" | "lender_default" | "debt_restructuring" | "shares_attached" | "auditor_resigned" | "preferential_issue" | "rating_downgrade";
 export type Disclosure = { rule: DisclosureRule; severity: "high" | "medium"; page: number; sentence: string };
 
-type Rule = { id: DisclosureRule; title: string; triggers: RegExp[]; /** The sentence must also say one of these. */ needs?: RegExp; /** Severity when nothing below changes it. */ severity: "high" | "medium"; /** A sentence that matches this is the other severity. */ flip?: RegExp; /** Never this rule when the sentence says this. */ unless?: RegExp };
+type Rule = { id: DisclosureRule; title: string; triggers: RegExp[]; /** The sentence must also say one of these. */ needs?: RegExp; /** Severity when nothing below changes it. */ severity: "high" | "medium"; /** A sentence that matches this is the other severity. */ flip?: RegExp; /** Never this rule when the sentence says this. */ unless?: RegExp;
+  /** Never above this severity: shown to the reader, never enough to flag a report by itself. */ max?: "medium" };
 
 const RULES: Rule[] = [
   {
-    id: "regulator_action", severity: "high", title: "A regulator or investigating agency has acted",
+    id: "regulator_action", severity: "high", max: "medium", title: "A regulator or investigating agency has acted",
     triggers: [
       /forensic audit/i,
       /\b(?:SEBI|Securities and Exchange Board of India)\b[^.]{0,150}?\b(?:interim order|confirmatory order|adjudication order|show[- ]cause|investigation|restrain|debarr?ed|penalty)/i,
@@ -31,13 +36,13 @@ const RULES: Rule[] = [
     ],
   },
   {
-    id: "insolvency", severity: "high", title: "An insolvency or winding-up proceeding is disclosed",
+    id: "insolvency", severity: "high", max: "medium", title: "An insolvency or winding-up proceeding is disclosed",
     triggers: [/Corporate Insolvency Resolution Process|\bCIRP\b|Insolvency and Bankruptcy Code|\bIBC\b|winding[- ]up petition|insolvency petition|section (?:7|9|10) of the (?:Insolvency|Code)/i],
     needs: /\b(?:filed|admitted|initiated|petition|application|commenced|order)\b/i,
     flip: /\bacqui(?:re|red|sition)\b/i,
   },
   {
-    id: "lender_default", severity: "high", title: "A default or delay in paying lenders is disclosed",
+    id: "lender_default", severity: "high", max: "medium", title: "A default or delay in paying lenders is disclosed",
     triggers: [
       /\bdefaulted\b|\bdefaults? in (?:the )?(?:re)?payment|\bdelay(?:s|ed)? in (?:the )?(?:re)?payment|\b(?:non|delayed)[- ]payment of (?:interest|principal|dues|instal)/i,
       /\bnot (?:been )?(?:able to )?(?:paid|repaid|serviced|service|repay|pay)\b[^.]{0,60}?\b(?:lenders?|banks?|creditors|debenture|interest|instal|principal)/i,
@@ -48,7 +53,7 @@ const RULES: Rule[] = [
     unless: /statutory dues|income[- ]tax|\bGST\b|provident fund|\bTDS\b/i,
   },
   {
-    id: "debt_restructuring", severity: "high", title: "Debt has been restructured, or a moratorium taken on it",
+    id: "debt_restructuring", severity: "high", max: "medium", title: "Debt has been restructured, or a moratorium taken on it",
     triggers: [/one[- ]time restructuring|resolution framework|corporate debt restructuring|\bCDR\b|\bS4A\b|restructuring (?:of|plan for) (?:its |the )?(?:debts?|loans|borrowings|credit facilities)|(?:debt|loan) restructuring|availed (?:of )?(?:the )?moratorium/i],
     needs: /\b(?:invoked|implemented|approved|sanctioned|availed|signed|executed|under)\b/i,
     flip: /availed (?:of )?(?:the )?moratorium/i,
@@ -103,7 +108,8 @@ function matchIn(rule: Rule, s: string): "high" | "medium" | null {
   }
   if (!hit) return null;
   const other = rule.severity === "high" ? "medium" : "high";
-  return rule.flip?.test(s) ? other : rule.severity;
+  const sev = rule.flip?.test(s) ? other : rule.severity;
+  return rule.max ?? sev;
 }
 
 /** Every sentence that states one of the events, and how many sentences were read: a report with sentences and no hits was read and is clear of these words,

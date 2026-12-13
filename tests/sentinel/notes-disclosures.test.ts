@@ -11,18 +11,18 @@ import { disclosureFindings, readDisclosures, sentencesOf } from "../../app/sent
 const page = (num: number, ...lines: string[]) => ({ num, text: lines.join("\n") });
 const rules = (...lines: string[]) => readDisclosures([page(1, ...lines)]).hits.map((h) => [h.rule, h.severity]);
 
-test("each event is found, at its severity", () => {
-  assert.deepEqual(rules("SEBI has appointed an independent firm to conduct a forensic audit of the books of the Company for the last three years."), [["regulator_action", "high"]]);
-  assert.deepEqual(rules("The Securities and Exchange Board of India passed an interim order restraining the promoters from dealing in securities."), [["regulator_action", "high"]]);
-  assert.deepEqual(rules("An application under section 7 of the Insolvency and Bankruptcy Code was filed by a financial creditor against the Company."), [["insolvency", "high"]]);
+test("each event is found, at its severity (the four lender-worded events capped at medium)", () => {
+  assert.deepEqual(rules("SEBI has appointed an independent firm to conduct a forensic audit of the books of the Company for the last three years."), [["regulator_action", "medium"]]);
+  assert.deepEqual(rules("The Securities and Exchange Board of India passed an interim order restraining the promoters from dealing in securities."), [["regulator_action", "medium"]]);
+  assert.deepEqual(rules("An application under section 7 of the Insolvency and Bankruptcy Code was filed by a financial creditor against the Company."), [["insolvency", "medium"]]);
   assert.deepEqual(rules("The Company acquired Acme Limited under the Corporate Insolvency Resolution Process approved by the NCLT order dated 4 May."), [["insolvency", "medium"]]);
-  assert.deepEqual(rules("During the year there were delays in repayment of principal and interest to banks and financial institutions."), [["lender_default", "high"]]);
-  assert.deepEqual(rules("The Company has not been able to service interest on the debentures since October."), [["lender_default", "high"]]);
-  assert.deepEqual(rules("The lenders have classified the account as NPA with effect from 31 March."), [["lender_default", "high"]]);
-  assert.deepEqual(rules("The lenders invoked the one-time restructuring under the resolution framework on 20 October."), [["debt_restructuring", "high"]]);
+  assert.deepEqual(rules("During the year there were delays in repayment of principal and interest to banks and financial institutions."), [["lender_default", "medium"]]);
+  assert.deepEqual(rules("The Company has not been able to service interest on the debentures since October."), [["lender_default", "medium"]]);
+  assert.deepEqual(rules("The lenders have classified the account as NPA with effect from 31 March."), [["lender_default", "medium"]]);
+  assert.deepEqual(rules("The lenders invoked the one-time restructuring under the resolution framework on 20 October."), [["debt_restructuring", "medium"]]);
   assert.deepEqual(rules("The Company availed the moratorium on its term loans offered by the lenders."), [["debt_restructuring", "medium"]]);
   assert.deepEqual(rules("The income tax department has provisionally attached the shares held by the promoter in the Company."), [["shares_attached", "high"]]);
-  assert.deepEqual(rules("The Enforcement Directorate ordered the attachment of the promoter's equity shares in the Company."), [["regulator_action", "high"], ["shares_attached", "high"]]);
+  assert.deepEqual(rules("The Enforcement Directorate ordered the attachment of the promoter's equity shares in the Company."), [["regulator_action", "medium"], ["shares_attached", "high"]]);
   assert.deepEqual(rules("The statutory auditors resigned with effect from 12 August citing lack of information."), [["auditor_resigned", "high"]]);
   assert.deepEqual(rules("The Board allotted 5,00,00,000 warrants on a preferential basis to non-promoter investors."), [["preferential_issue", "medium"]]);
   assert.deepEqual(rules("CARE downgraded the rating of the long-term bank facilities to BB from A."), [["rating_downgrade", "medium"]]);
@@ -61,7 +61,7 @@ test("the same sentence printed twice (standalone and consolidated) is one hit; 
   assert.equal(hits.length, 2);
   const [f] = disclosureFindings(hits);
   assert.equal(f.id, "disclosure_lender_default");
-  assert.equal(f.severity, "high");
+  assert.equal(f.severity, "medium");
   assert.match(f.title, /\(p\. 10, 91\)/);
   assert.match(f.detail, /p\. 10: "During the year there were delays/);
 });
@@ -76,4 +76,10 @@ test("healthy tech companies' saved pages (TCS, Infosys, Wipro, HCLTech, Tech Ma
   const pages = files.flatMap((f) => JSON.parse(readFileSync(f, "utf-8")) as { num: number; text: string }[]);
   const high = disclosureFindings(readDisclosures(pages).hits).filter((f) => f.severity === "high");
   assert.deepEqual(high.map((f) => f.title), []);
+});
+
+test("a lender's own report about its borrowers is shown but never high: the words cannot say who the debtor is", () => {
+  assert.deepEqual(rules("During the year the Company made one application under the Insolvency and Bankruptcy Code, 2016 against a borrower."), [["insolvency", "medium"]]);
+  assert.deepEqual(rules("The Company has used one time restructuring under the resolution framework approved by the Board for eligible customers."), [["debt_restructuring", "medium"]]);
+  assert.deepEqual(rules("Delayed payment interest is levied on customers for delays in repayment of their loans."), [["lender_default", "medium"]]);
 });
