@@ -15,6 +15,7 @@
 
 import { buildEws } from "./ews";
 import { parseNotes } from "./autofill/notes";
+import { isRiskKind, KIND_LABEL, RISK_SEVERITY } from "./filings";
 import type { FinancialStatement, Workspace } from "./types";
 
 export type AlertStatus = "open" | "proposed" | "closed" | "escalated";
@@ -151,6 +152,17 @@ export function candidatesFromAnnualReport(workspace: Workspace, statements: Fin
     out.push({ alert_key: `ar|${period}|${check}|${f.page}`, source: "annual_report", check_id: check, title: f.title, detail: f.detail.slice(0, 2000), page: f.page, evidence_url: null, severity: "high" });
   }
   return out;
+}
+
+/** A risk event the filing watcher read on the exchange (see filings.ts classifyRisk), or null for results and annual reports, which are new figures, not a
+ * warning sign. The key is the exchange's own announcement id, so the same announcement is raised once however often it is seen. */
+export function candidateFromFiling(f: { external_id: string; kind: string; headline: string; filed_at: string | null; url: string | null }, source = "bse"): Candidate | null {
+  if (!isRiskKind(f.kind)) return null;
+  return {
+    alert_key: `filing|${source}|${f.external_id}`, source: "filing", check_id: `filing:${f.kind}`, title: `${KIND_LABEL[f.kind]}: ${f.headline}`.slice(0, 400),
+    detail: `Filed on the exchange${f.filed_at ? ` on ${f.filed_at.slice(0, 10)}` : ""}. Read the filing before proposing an outcome: the kind is read from the headline, not the document.`,
+    page: null, evidence_url: f.url && /^https:\/\//.test(f.url) ? f.url : null, severity: RISK_SEVERITY[f.kind],
+  };
 }
 
 /** A manual alert typed by the analyst: a sign only the lender can see. The key is unique per company and day and title, so a double click raises it once. */

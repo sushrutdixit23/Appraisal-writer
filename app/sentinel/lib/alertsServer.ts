@@ -8,7 +8,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isUuid } from "./access";
-import type { Role } from "./alerts";
+import { toRow, type Candidate, type Indicator, type Role } from "./alerts";
 
 export const notSetUp = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message ?? ""));
 export const ALERTS_NOT_SET_UP = "The alert desk is not set up on this database yet. Run supabase/migrations/20261116000000_sentinel_alerts.sql in the Supabase SQL editor.";
@@ -32,6 +32,24 @@ export async function roleOn(admin: SupabaseClient, userId: string, workspaceId:
   const { data: c, error: e2 } = await admin.from("sentinel_workspace_checkers").select("id").eq("workspace_id", ws.id).eq("checker_id", userId).is("revoked_at", null).limit(1);
   if (e2) return { role: null, error: notSetUp(e2) ? ALERTS_NOT_SET_UP : e2.message };
   return (c ?? []).length ? { role: "checker", workspace: ws as { id: string; owner_id: string; company_name: string } } : { role: null };
+}
+
+/** Insert the candidates a company does not have yet, mapped to its owner's indicator list. A second call, or two racing, raises nothing twice. */
+export async function raiseAlerts(admin: SupabaseClient, ws: { id: string; owner_id: string | null }, candidates: Candidate[], now: Date): Promise<{ raised: number; already: number; error?: string; not_set_up?: boolean }> {
+  if (!ws.owner_id || candidates.length === 0) return { raised: 0, already: 0 };
+  const ind = await admin.from("sentinel_ews_indicators").select("code,label,checks,tat_days,active").eq("owner_id", ws.owner_id);
+  if (ind.error) return notSetUp(ind.error) ? { raised: 0, already: 0, not_set_up: true, error: ALERTS_NOT_SET_UP } : { raised: 0, already: 0, error: ind.error.message };
+  const have = await admin.from("sentinel_alerts").select("alert_key").eq("workspace_id", ws.id);
+  if (have.error) return notSetUp(have.error) ? { raised: 0, already: 0, not_set_up: true, error: ALERTS_NOT_SET_UP } : { raised: 0, already: 0, error: have.error.message };
+  const seen = new Set((have.data ?? []).map((r: { alert_key: string }) => r.alert_key));
+  const fresh = candidates.filter((c) => !seen.has(c.alert_key));
+  let raised = 0;
+  for (const c of fresh) {
+    const { error } = await admin.from("sentinel_alerts").insert(toRow(c, { id: ws.id, owner_id: ws.owner_id }, (ind.data ?? []) as Indicator[], now));
+    if (!error) raised++;
+    else if (error.code !== "23505") return { raised, already: candidates.length - fresh.length, error: error.message };
+  }
+  return { raised, already: candidates.length - fresh.length };
 }
 
 /** Every company the caller may see alerts on, with their role there. */

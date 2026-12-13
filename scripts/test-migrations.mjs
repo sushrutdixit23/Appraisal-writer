@@ -132,6 +132,12 @@ await db.query(filing);
 await assert.rejects(db.query(filing), /duplicate key/);
 await assert.rejects(db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n2','dividend','x','2026-10-09')`), /check constraint/);
 assert.equal((await db.query(`select status from sentinel_filings`)).rows[0].status, "new");
+// the risk-events migration widens the kinds, runs twice, and still refuses anything else
+const risk = fs.readFileSync(root + "20261117000000_sentinel_filing_risk_events.sql", "utf8");
+await db.exec(risk);
+await db.exec(risk);
+await db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n3','auditor_resigned','Resignation of Statutory Auditor','2026-10-10')`);
+await assert.rejects(db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n4','dividend','x','2026-10-10')`), /check constraint/);
 
 // comments: only the two author kinds; a review link needs an expiry and a unique token hash
 await db.query(`insert into sentinel_comments (investigation_id, workspace_id, author_kind, author_label, body) values ('${inv}','${ws}','reviewer','CA Rao','Please check unbilled revenue.')`);

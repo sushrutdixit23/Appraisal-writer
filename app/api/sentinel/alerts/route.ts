@@ -6,8 +6,8 @@
 //   PATCH  { alert_id, action: "propose" | "approve" | "send_back", outcome?, note }   one step of the maker-checker sign-off
 
 import { NextResponse } from "next/server";
-import { applyAction, candidatesFromAnnualReport, clockOf, manualCandidate, nextSteps, parseAction, toRow, workOrder, type Alert, type Indicator } from "../../../sentinel/lib/alerts";
-import { ALERTS_NOT_SET_UP, claimInvitations, companiesFor, notSetUp, roleOn } from "../../../sentinel/lib/alertsServer";
+import { applyAction, candidatesFromAnnualReport, clockOf, manualCandidate, nextSteps, parseAction, workOrder, type Alert } from "../../../sentinel/lib/alerts";
+import { ALERTS_NOT_SET_UP, claimInvitations, companiesFor, notSetUp, raiseAlerts, roleOn } from "../../../sentinel/lib/alertsServer";
 import { isUuid } from "../../../sentinel/lib/access";
 import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../sentinel/lib/server";
 import type { FinancialStatement } from "../../../sentinel/lib/types";
@@ -79,19 +79,9 @@ export async function POST(req: Request) {
     candidates = [m.candidate];
   } else return fail("The action must be raise or manual.", 400);
 
-  const ind = await a.admin.from("sentinel_ews_indicators").select("code,label,checks,tat_days,active").eq("owner_id", who.userId);
-  if (ind.error) return notSetUp(ind.error) ? fail(ALERTS_NOT_SET_UP, 501) : fail(ind.error.message, 500);
-  const have = await a.admin.from("sentinel_alerts").select("alert_key").eq("workspace_id", ws.id);
-  if (have.error) return notSetUp(have.error) ? fail(ALERTS_NOT_SET_UP, 501) : fail(have.error.message, 500);
-  const seen = new Set((have.data ?? []).map((r: { alert_key: string }) => r.alert_key));
-  const fresh = candidates.filter((c) => !seen.has(c.alert_key)).map((c) => toRow(c, ws, (ind.data ?? []) as Indicator[], now));
-  let raised = 0;
-  for (const row of fresh) {
-    const { error } = await a.admin.from("sentinel_alerts").insert(row);
-    if (!error) raised++;
-    else if (error.code !== "23505") return fail(error.message, 500); // a second request racing this one raised it already: that is the goal
-  }
-  return NextResponse.json({ raised, already: candidates.length - fresh.length, found: candidates.length }, { status: raised ? 201 : 200 });
+  const r = await raiseAlerts(a.admin, ws, candidates, now);
+  if (r.error) return fail(r.error, r.not_set_up ? 501 : 500);
+  return NextResponse.json({ raised: r.raised, already: r.already, found: candidates.length }, { status: r.raised ? 201 : 200 });
 }
 
 export async function PATCH(req: Request) {

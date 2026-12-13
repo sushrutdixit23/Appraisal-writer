@@ -4,12 +4,12 @@
 // Sending is injected so the message and the grouping can be tested without a mail service. The cron route supplies a sender only when RESEND_API_KEY and
 // SENTINEL_ALERT_FROM are both set; otherwise it does nothing and says so.
 
+import { KIND_LABEL } from "./filings";
 import type { NewFiling } from "./filingWatch";
 
 export type AlertSend = (mail: { to: string; subject: string; text: string }) => Promise<void>;
 export type Alert = { user_id: string; subject: string; text: string; count: number };
 
-const KIND_LABEL: Record<string, string> = { results: "Results", annual_report: "Annual report" };
 
 /** One alert per owner, for the companies they own that have a new filing. Companies with no owner (reference data) never produce one. */
 export function buildAlerts(fresh: NewFiling[], owners: Map<string, { owner_id: string | null; company_name: string }>, appUrl: string | null): Alert[] {
@@ -29,7 +29,7 @@ export function buildAlerts(fresh: NewFiling[], owners: Map<string, { owner_id: 
       lines.push(name);
       for (const f of fs) {
         count++;
-        lines.push(`  - ${KIND_LABEL[f.kind] ?? f.kind}${f.filed_at ? `, ${f.filed_at.slice(0, 10)}` : ""}: ${f.headline}${f.url ? `\n    ${f.url}` : ""}`);
+        lines.push(`  - ${KIND_LABEL[f.kind as keyof typeof KIND_LABEL] ?? f.kind}${f.filed_at ? `, ${f.filed_at.slice(0, 10)}` : ""}: ${f.headline}${f.url ? `\n    ${f.url}` : ""}`);
       }
       if (appUrl) lines.push(`  Open in Sentinel: ${appUrl.replace(/\/$/, "")}/sentinel/projects/${wid}`);
       lines.push("");
