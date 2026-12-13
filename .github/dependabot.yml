@@ -21,6 +21,15 @@ updates:
       # loads a second copy of the native library beside it. With 0.1.100 the OCR
       # tests read no text from the scanned test pages on CI. Keep the two equal.
       - dependency-name: "@napi-rs/canvas"
+      # Held on Next.js 15, TypeScript 5 and unpdf 1: Next.js 16 drops the eslint key in
+      # next.config.ts and TypeScript 7 drops the node10 module resolution the test build
+      # uses. Lift these with a planned upgrade, not a weekly bump.
+      - dependency-name: next
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: unpdf
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
