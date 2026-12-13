@@ -30,7 +30,7 @@ create table if not exists sentinel_period_facts (
   period_end      date not null,
   grain           text not null check (grain in ('month', 'quarter', 'year')),
   metric          text not null,
-  dimension_type  text not null default 'total' check (dimension_type in ('total', 'state', 'store', 'channel', 'segment', 'hsn', 'gstin', 'counterparty')),
+  dimension_type  text not null default 'total' check (dimension_type in ('total', 'state', 'store', 'channel', 'segment', 'hsn', 'gstin', 'counterparty', 'account')),
   dimension_key   text not null default '',
   value           numeric,
   unit            text not null,
