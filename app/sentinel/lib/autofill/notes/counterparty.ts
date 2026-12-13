@@ -8,9 +8,11 @@
 //    with the relation ("Subsidiary", "Joint Venture") printed beside each, or left blank when there is none.
 //
 // Rules (starting assumptions, written down before the back-test reports were run):
-//   - Loans, advances or guarantees given in the year to key management personnel, their relatives or an enterprise they control: medium; high at 5% of net worth.
-//   - The largest related-party customer, or supplier, in the year is an enterprise the promoters or management control: medium. Selling mostly to a company the
+//   - Loans, advances or guarantees given in the year to key management personnel, their relatives or an enterprise they control: high.
+//   - The largest related-party customer, or supplier, in the year is an enterprise the promoters or management control: high. Selling mostly to a company the
 //     promoter owns is the plainest way to book revenue that may not be collected.
+//   The first two started at medium (high at 5% of net worth for the loans). They were raised to high by docs/backtest/AMENDMENT-2026-12-13-c.md, after the
+//   Gensol FY24 report showed both and was not flagged; net worth is often unread on full annual reports, so a share-of-net-worth test rarely fired.
 //   - A guarantee or loan under section 186(4) to a party that is not the company's own subsidiary, joint venture or associate: medium; high at 15% of net worth.
 // What it does not do: judge arm's length, or follow the money. A finding says where to look.
 
@@ -189,7 +191,7 @@ export function counterpartyFindings(rows: PartyRow[], g186: Guarantee186[], net
     const on = lent.filter((r) => r.page === page).sort((a, b) => b.current - a.current);
     const total = on.reduce((n, r) => n + r.current, 0);
     out.push({
-      id: "rpt_loans_to_insiders", severity: sev(total, 0.05), page,
+      id: "rpt_loans_to_insiders", severity: "high", page,
       title: `Loans, advances or guarantees given in the year to management, their relatives or companies they control: ${on.length} part${on.length === 1 ? "y" : "ies"}, ${Math.round(total * 100) / 100} in all`,
       detail: `${on.slice(0, 6).map((r) => `${r.party} (${WHO[r.type]}): ${r.current}`).join("; ")}. Under "${on[0].heading}", in the table's own unit. Loans to directors and their concerns are restricted by section 185 of the Companies Act; check the approvals and whether they were repaid.`,
     });
@@ -203,7 +205,7 @@ export function counterpartyFindings(rows: PartyRow[], g186: Guarantee186[], net
     const top = on[0];
     if (top.type !== "promoter_linked") continue;
     out.push({
-      id: `rpt_top_${kind}_insider`, severity: "medium", page,
+      id: `rpt_top_${kind}_insider`, severity: "high", page,
       title: `The largest related-party ${kind === "sale" ? "customer" : "supplier"} in the year is a company the management or promoters control: ${top.party}, ${top.current} (last year ${top.previous})`,
       detail: `Next largest: ${on.slice(1, 4).map((r) => `${r.party} (${WHO[r.type]}): ${r.current}`).join("; ") || "none"}. Under "${top.heading}", in the table's own unit. ${kind === "sale" ? "Sales to a promoter's own company need to be collected in cash to count; check the receivable from it." : "Purchases from a promoter's own company can move cash out; check the prices and what was delivered."}`,
     });

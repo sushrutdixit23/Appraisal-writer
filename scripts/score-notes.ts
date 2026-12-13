@@ -3,7 +3,8 @@
 //   npm run score:notes -- <folder of annual-report PDFs> [--out <folder>] [--truth <truth.json>] [--basis standalone|consolidated]
 //
 // It writes, into --out (default ./scorecard-out):
-//   backtest       with --backtest docs/backtest/backtest.json: catch rate over the cases and false-alarm rate over the controls, per the pre-registered protocol
+//   backtest       with --backtest docs/backtest/backtest.json: catch rate over the cases (unseen apart from tuned-on) and false-alarm rate over the controls,
+//                  per the pre-registered protocol, the checks behind each flag, and backtest.json with every row
 //   scorecard.md   coverage of each reader on each report, tie-outs against the report's own figures, statement figures against typed ground truth,
 //                  and every finding raised
 //   items.csv      every extracted item with its page and the text it came from and an EMPTY verdict column - the sheet an outside checker marks
@@ -56,7 +57,7 @@ async function main() {
   const tie: string[] = [];
   const figs: string[] = [];
   const findingsMd: string[] = [];
-  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean }>) : {};
+  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean }>) : {};
   const backtest: BacktestRow[] = [];
 
   for (const file of fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".pdf")).sort()) {
@@ -80,7 +81,8 @@ async function main() {
       const auditorHigh = ac && (ac.opinion === "qualified" || ac.opinion === "adverse" || ac.opinion === "disclaimer" || ac.findings.some((f) => f.severity === "high"));
       const high = notes.findings.filter((f) => f.severity === "high").length + (auditorHigh ? 1 : 0);
       const top = notes.findings.find((f) => f.severity === "high") ?? null;
-      backtest.push({ file: name, label: spec.label, hard: spec.hard, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
+      const flags = [...notes.findings.filter((f) => f.severity === "high").map((f) => `${f.note}:${f.id}`), ...(auditorHigh ? ["auditor_report"] : [])];
+      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, flags, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
     }
 
     // ---- sheet rows
@@ -122,9 +124,12 @@ async function main() {
   if (backtest.length) {
     const b = summariseBacktest(backtest);
     const r = (x: { n: number; flagged: number; rate: number | null; interval: [number, number] | null }) => `${x.flagged} of ${x.n} (${pct(x.rate)}; 95% interval ${x.interval ? `${pct(x.interval[0])}-${pct(x.interval[1])}` : "n/a"})`;
-    md.push("## Backtest (pre-registered protocol: docs/backtest/PROTOCOL.md)", "", `- Cases flagged before the event: **${r(b.catch)}**`, `- Controls flagged (false alarms): **${r(b.false_alarm)}**`, `- Hard controls (distressed, survived) flagged: ${r(b.hard_controls)}`, "",
-      "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",
-      "With this few reports the intervals are wide. This shows whether the idea is worth pursuing; it does not establish an accuracy.", "");
+    md.push("## Backtest (pre-registered protocol: docs/backtest/PROTOCOL.md)", "", `- Cases flagged before the event: **${r(b.catch)}**`, `  - cases the readers were never tuned on: **${r(b.catch_unseen)}**`, `  - cases the readers were tuned on (shows the layout is read, not that a new failure would be caught): ${r(b.catch_seen)}`, `- Controls flagged (false alarms): **${r(b.false_alarm)}**`, `- Hard controls (distressed, survived) flagged: ${r(b.hard_controls)}`, "",
+      "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""}${x.label === "case" ? (x.seen ? " (tuned on)" : " (unseen)") : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",
+      "With this few reports the intervals are wide. This shows whether the idea is worth pursuing; it does not establish an accuracy.", "",
+      "### Which check raised each flag", "", "A check that fires on controls about as often as on cases is noise. Controls are healthy companies, so every count in the Controls column is a false alarm.", "",
+      "| Check | Cases | Controls | Controls it fired on |", "|---|---|---|---|", ...(b.by_check.length ? b.by_check.map((c) => `| ${c.check} | ${c.cases} | ${c.controls} | ${c.control_files.join(", ") || "-"} |`) : ["| - | 0 | 0 | - |"]), "");
+    fs.writeFileSync(path.join(out, "backtest.json"), JSON.stringify({ run_on: new Date().toISOString().slice(0, 10), summary: b, rows: backtest }, null, 2));
   }
   md.push("## Findings raised (high and medium)", "", ...findingsMd, "## What this scorecard does not show", "",
     "- Precision of the findings. That needs a person to look at `items.csv` against the PDF and fill the verdict column; then run `npm run score:notes -- --marked items.csv`.",
