@@ -9,7 +9,7 @@
   "case-dhfl-fy19": {"label": "case", "company": "Dewan Housing Finance", "fy": "FY2018-19", "event": "2019-11-20", "published": null, "seen": false},
   "case-dhfl-fy18": {"label": "case", "company": "Dewan Housing Finance", "fy": "FY2017-18", "event": "2019-11-20", "published": "2018-06-29", "seen": false, "stands_in_for": "case-dhfl-fy19"},
   "case-jetairways-fy18": {"label": "case", "company": "Jet Airways", "fy": "FY2017-18", "event": "2019-04-17", "published": null, "seen": false},
-  "case-ilfstransport-fy18": {"label": "case", "company": "IL&FS Transportation Networks", "fy": "FY2017-18", "event": "2018-10-01", "published": null, "seen": false},
+  "case-ilfstransport-fy18": {"label": "case", "company": "IL&FS Transportation Networks", "fy": "FY2017-18", "event": "2018-10-01", "published": null, "seen": true},
   "case-sintex-fy20": {"label": "case", "company": "Sintex Industries", "fy": "FY2019-20", "event": "2021-05-12", "published": null, "seen": false},
   "case-rcom-fy17": {"label": "case", "company": "Reliance Communications", "fy": "FY2016-17", "event": "2018-05-15", "published": null, "seen": false},
   "control-cholamandalam-fy21": {"label": "control", "company": "Cholamandalam Investment & Finance", "fy": "FY2020-21", "hard": false},
@@ -44,5 +44,12 @@
   "control-jswsteel-fy16": {"label": "control", "company": "JSW Steel", "fy": "FY2015-16", "hard": true},
   "control-tatasteel-fy16": {"label": "control", "company": "Tata Steel", "fy": "FY2015-16", "hard": true},
   "control-lt-fy16": {"label": "control", "company": "Larsen & Toubro", "fy": "FY2015-16", "hard": false},
-  "control-bharatforge-fy16": {"label": "control", "company": "Bharat Forge", "fy": "FY2015-16", "hard": false}
+  "control-bharatforge-fy16": {"label": "control", "company": "Bharat Forge", "fy": "FY2015-16", "hard": false},
+  "case-unitech-fy17": {"label": "case", "company": "Unitech", "fy": "FY2016-17", "event": null, "published": null, "seen": true},
+  "case-jaypeeinfratech-fy17": {"label": "case", "company": "Jaypee Infratech", "fy": "FY2016-17", "event": null, "published": null, "seen": true},
+  "case-hcc-fy18": {"label": "case", "company": "Hindustan Construction Company", "fy": "FY2017-18", "event": null, "published": null, "seen": true},
+  "case-gammon-fy18": {"label": "case", "company": "Gammon India", "fy": "FY2017-18", "event": null, "published": null, "seen": true},
+  "case-gvkpower-fy16": {"label": "case", "company": "GVK Power & Infrastructure", "fy": "FY2015-16", "event": null, "published": null, "seen": true},
+  "case-wockhardt-fy14": {"label": "case", "company": "Wockhardt", "fy": "FY2013-14", "event": null, "published": null, "seen": true},
+  "case-parabolic-fy16": {"label": "case", "company": "Parabolic Drugs", "fy": "FY2015-16", "event": null, "published": null, "seen": true}
 }
