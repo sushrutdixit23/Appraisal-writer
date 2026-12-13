@@ -1,6 +1,7 @@
 // Sentinel - the performance figures as a star schema for Power BI: one month-grain date table, a GSTIN table, and fact tables
 // for years, quarters, GST months and findings. Every fact row carries MonthStart, the first day of the month its period ends
-// in, so all of them join to DimDate on one key. Amounts are in the unit the export names; a blank is a blank, never a zero.
+// in, so all of them join to DimDate on one key. Stock statements, bank statements, GSTR-1 and store MIS add their own fact tables
+// when those documents are on file (the tables are always in the model, empty when nothing was read). Amounts are in the unit the export names; a blank is a blank, never a zero.
 //
 // The table list here is also the model: the TMDL script and the CSV files are both written from TABLES, so a column cannot be
 // in one and missing from the other.
@@ -8,10 +9,15 @@
 import type { DocFinding } from "../docs/types";
 import type { GstYear } from "../performance/gstBridge";
 import type { GstMonthly } from "../performance/monthly";
+import type { BankMonthly } from "../performance/bank";
+import type { Gstr1Monthly } from "../performance/gstr1";
 import type { RetailPerformance } from "../performance/retail";
+import type { StockMonthly } from "../performance/stock";
+import type { StoreMis } from "../performance/stores";
 
 export type ColType = "text" | "date" | "decimal" | "int" | "bool";
-export type ColumnSpec = { name: string; type: ColType; format?: string; hidden?: boolean; sortBy?: string };
+/** noSum: a ratio or a rate, which Power BI should not add up when it is dropped on a visual. */
+export type ColumnSpec = { name: string; type: ColType; format?: string; hidden?: boolean; sortBy?: string; noSum?: boolean };
 export type TableSpec = { name: string; description: string; columns: ColumnSpec[] };
 export type Row = Record<string, string | number | boolean | null>;
 
@@ -103,6 +109,110 @@ export const TABLES: TableSpec[] = [
     ],
   },
   {
+    name: "FactStockMonthly",
+    description: "One row per month from the borrower's stock statements (unaudited): stock, debtors, creditors and drawing power.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Stock", type: "decimal", format: AMT },
+      { name: "Receivables", type: "decimal", format: AMT },
+      { name: "ReceivablesOver90", type: "decimal", format: AMT },
+      { name: "Creditors", type: "decimal", format: AMT },
+      { name: "StatementSales", type: "decimal", format: AMT },
+      { name: "Purchases", type: "decimal", format: AMT },
+      { name: "DrawingPower", type: "decimal", format: AMT },
+      { name: "Limit", type: "decimal", format: AMT },
+      { name: "Outstanding", type: "decimal", format: AMT },
+      { name: "StockDaysOfSales", type: "decimal", format: "0.0", noSum: true },
+      { name: "GstTurnover", type: "decimal", format: AMT },
+    ],
+  },
+  {
+    name: "FactBankMonthly",
+    description: "One row per month across all bank accounts on file: credits by source, debits, cash, returned items and sales routing inputs.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Accounts", type: "int" },
+      { name: "Credits", type: "decimal", format: AMT },
+      { name: "CustomerCredits", type: "decimal", format: AMT },
+      { name: "LenderCredits", type: "decimal", format: AMT },
+      { name: "OwnTransfersIn", type: "decimal", format: AMT },
+      { name: "CashDeposits", type: "decimal", format: AMT },
+      { name: "Debits", type: "decimal", format: AMT },
+      { name: "CashWithdrawals", type: "decimal", format: AMT },
+      { name: "ClosingBalance", type: "decimal", format: AMT, noSum: true },
+      { name: "ReturnedOwn", type: "int" },
+      { name: "ReturnedCustomer", type: "int" },
+      { name: "PartMonth", type: "bool" },
+      { name: "GstSalesInclTax", type: "decimal", format: AMT },
+      { name: "RoutedCustomerCredits", type: "decimal", format: AMT, hidden: true },
+      { name: "RoutedGstSales", type: "decimal", format: AMT, hidden: true },
+    ],
+  },
+  {
+    name: "FactGstr1Monthly",
+    description: "One row per month from GSTR-1, all GSTINs on file: sales by kind and notes, with GSTR-3B for the same GSTINs.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "B2B", type: "decimal", format: AMT },
+      { name: "B2C", type: "decimal", format: AMT },
+      { name: "Exports", type: "decimal", format: AMT },
+      { name: "CreditNotes", type: "decimal", format: AMT },
+      { name: "DebitNotes", type: "decimal", format: AMT },
+      { name: "DomesticNet", type: "decimal", format: AMT },
+      { name: "Gstr3bTaxable", type: "decimal", format: AMT },
+      { name: "Gstr1VsGstr3b", type: "decimal", format: PCT, noSum: true },
+    ],
+  },
+  {
+    name: "FactGstr1Ranked",
+    description: "Each financial year's top 20 buyers and HSN lines and every state from GSTR-1, with each one's share of that year's sales.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Period", type: "text" },
+      { name: "Kind", type: "text" },
+      { name: "Rank", type: "int" },
+      { name: "Name", type: "text" },
+      { name: "Key", type: "text" },
+      { name: "TaxableValue", type: "decimal", format: AMT },
+      { name: "Share", type: "decimal", format: PCT, noSum: true },
+    ],
+  },
+  {
+    name: "FactStoreYear",
+    description: "One row per financial year from the borrower's store MIS (unaudited): sales, stores, area and the like-for-like base.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Period", type: "text" },
+      { name: "MonthsOnFile", type: "int" },
+      { name: "WholeYear", type: "bool" },
+      { name: "MisSales", type: "decimal", format: AMT },
+      { name: "StoresAtEnd", type: "int" },
+      { name: "AreaAtEnd", type: "decimal", format: "#,##0", noSum: true },
+      { name: "SalesPerSqftRupees", type: "decimal", format: "#,##0" },
+      { name: "LikeForLikeStores", type: "int" },
+      { name: "LikeForLikeSales", type: "decimal", format: AMT },
+      { name: "LikeForLikePrior", type: "decimal", format: AMT },
+      { name: "AuditedRevenue", type: "decimal", format: AMT },
+    ],
+  },
+  {
+    name: "FactStoreRank",
+    description: "One row per store and financial year from the store MIS, largest first.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Period", type: "text" },
+      { name: "Rank", type: "int" },
+      { name: "Store", type: "text" },
+      { name: "Sales", type: "decimal", format: AMT },
+      { name: "YearBefore", type: "decimal", format: AMT },
+      { name: "Growth", type: "decimal", format: PCT, noSum: true },
+      { name: "AreaSqft", type: "decimal", format: "#,##0", noSum: true },
+      { name: "SalesPerSqftRupees", type: "decimal", format: "#,##0" },
+      { name: "LikeForLike", type: "bool" },
+      { name: "Share", type: "decimal", format: PCT, noSum: true },
+    ],
+  },
+  {
     name: "FactFindings",
     description: "Every finding from the performance checks, with its state, threshold and source.",
     columns: [
@@ -122,6 +232,12 @@ export const RELATIONSHIPS: { from: string; to: string }[] = [
   { from: "FactQuarterly.MonthStart", to: "DimDate.Date" },
   { from: "FactGstMonthly.MonthStart", to: "DimDate.Date" },
   { from: "FactGstYear.MonthStart", to: "DimDate.Date" },
+  { from: "FactStockMonthly.MonthStart", to: "DimDate.Date" },
+  { from: "FactBankMonthly.MonthStart", to: "DimDate.Date" },
+  { from: "FactGstr1Monthly.MonthStart", to: "DimDate.Date" },
+  { from: "FactGstr1Ranked.MonthStart", to: "DimDate.Date" },
+  { from: "FactStoreYear.MonthStart", to: "DimDate.Date" },
+  { from: "FactStoreRank.MonthStart", to: "DimDate.Date" },
   { from: "FactGstMonthly.GSTIN", to: "DimGstin.GSTIN" },
 ];
 
@@ -132,6 +248,10 @@ export type StarInput = {
   retail: RetailPerformance;
   gst: GstMonthly | null;
   bridge: { years: GstYear[]; findings: DocFinding[] } | null;
+  stock?: StockMonthly | null;
+  bank?: BankMonthly | null;
+  gstr1?: Gstr1Monthly | null;
+  stores?: StoreMis | null;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -156,16 +276,53 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
     for (const [g, v] of Object.entries(m.by_gstin)) if (v != null) FactGstMonthly.push({ MonthStart: `${m.month}-01`, GSTIN: g, Turnover: rs(v) });
   }
   const DimGstin: Row[] = (gst?.gstins ?? []).map((g) => ({ GSTIN: g.gstin, PAN: g.pan, State: g.state, CheckDigitOk: g.check_ok, MonthsMissing: g.gaps.length }));
-  const FactGstYear: Row[] = (bridge?.years ?? []).map((y) => {
+  /** The first day of a financial year's last month: where a yearly row joins DimDate. */
+  const fyEndKey = (fy: number) => {
     const endMonth = ((input.fyStartMonth + 10) % 12) + 1; // the month before the year starts again
-    const endYear = endMonth >= input.fyStartMonth && input.fyStartMonth !== 1 ? y.fy - 1 : y.fy;
-    return { MonthStart: `${endYear}-${String(endMonth).padStart(2, "0")}-01`, Period: y.label, BooksRevenue: rs(y.books_revenue), GstTurnover: rs(y.gst_turnover), Gap: rs(y.gap), MonthsOnFile: y.months_on_file };
+    const endYear = endMonth >= input.fyStartMonth && input.fyStartMonth !== 1 ? fy - 1 : fy;
+    return `${endYear}-${String(endMonth).padStart(2, "0")}-01`;
+  };
+  const FactGstYear: Row[] = (bridge?.years ?? []).map((y) => {
+    return { MonthStart: fyEndKey(y.fy), Period: y.label, BooksRevenue: rs(y.books_revenue), GstTurnover: rs(y.gst_turnover), Gap: rs(y.gap), MonthsOnFile: y.months_on_file };
   });
-  const findings = [...retail.findings, ...(gst?.findings ?? []), ...(bridge?.findings ?? [])];
+
+  // Documents. Their builders work in rupees.
+  const FactStockMonthly: Row[] = (input.stock?.rows ?? []).map((m) => ({
+    MonthStart: `${m.month}-01`, Stock: rs(m.stock_total), Receivables: rs(m.receivables), ReceivablesOver90: rs(m.receivables_over_90), Creditors: rs(m.creditors),
+    StatementSales: rs(m.sales), Purchases: rs(m.purchases), DrawingPower: rs(m.drawing_power), Limit: rs(m.limit), Outstanding: rs(m.outstanding),
+    StockDaysOfSales: m.stock_days_of_sales, GstTurnover: rs(m.gst_turnover),
+  }));
+  const FactBankMonthly: Row[] = (input.bank?.rows ?? []).map((m) => ({
+    MonthStart: `${m.month}-01`, Accounts: m.accounts.length, Credits: rs(m.credits), CustomerCredits: rs(m.customer_credits), LenderCredits: rs(m.lender_credits),
+    OwnTransfersIn: rs(m.own_credits), CashDeposits: rs(m.cash_deposits), Debits: rs(m.debits), CashWithdrawals: rs(m.cash_withdrawals), ClosingBalance: rs(m.closing_balance),
+    ReturnedOwn: m.bounces_own, ReturnedCustomer: m.bounces_customer, PartMonth: m.part_month, GstSalesInclTax: rs(m.gst_sales_incl_tax),
+    // Only the months the screen's routing uses (whole months with both sides), so the measure matches it.
+    RoutedCustomerCredits: m.routing == null ? null : rs(m.customer_credits), RoutedGstSales: m.routing == null ? null : rs(m.gst_sales_incl_tax),
+  }));
+  const FactGstr1Monthly: Row[] = (input.gstr1?.rows ?? []).map((m) => ({
+    MonthStart: `${m.month}-01`, B2B: rs(m.b2b), B2C: rs(m.b2c), Exports: rs(m.exports), CreditNotes: rs(m.credit_notes), DebitNotes: rs(m.debit_notes),
+    DomesticNet: rs(m.domestic_net), Gstr3bTaxable: rs(m.gstr3b_taxable), Gstr1VsGstr3b: round(m.vs_3b),
+  }));
+  const FactGstr1Ranked: Row[] = [];
+  for (const y of input.gstr1?.years ?? []) {
+    for (const [kind, list] of [["Buyer", y.buyers.slice(0, 20)], ["State", y.states], ["HSN", y.hsn.slice(0, 20)]] as const) {
+      list.forEach((x, i) => FactGstr1Ranked.push({ MonthStart: fyEndKey(y.fy), Period: y.label, Kind: kind, Rank: i + 1, Name: x.label, Key: x.key, TaxableValue: rs(x.value), Share: round(x.share) }));
+    }
+  }
+  const FactStoreYear: Row[] = (input.stores?.years ?? []).map((y) => ({
+    MonthStart: fyEndKey(y.fy), Period: y.label, MonthsOnFile: y.months, WholeYear: y.complete, MisSales: rs(y.sales), StoresAtEnd: y.stores_end, AreaAtEnd: y.area_end,
+    SalesPerSqftRupees: round(y.per_sqft, 2), LikeForLikeStores: y.lfl_stores, LikeForLikeSales: rs(y.lfl_sales), LikeForLikePrior: rs(y.lfl_prior), AuditedRevenue: rs(y.audited_revenue),
+  }));
+  const FactStoreRank: Row[] = (input.stores?.years ?? []).flatMap((y) => y.ranking.map((x, i) => ({
+    MonthStart: fyEndKey(y.fy), Period: y.label, Rank: i + 1, Store: x.store, Sales: rs(x.sales), YearBefore: rs(x.prior), Growth: round(x.growth), AreaSqft: x.area,
+    SalesPerSqftRupees: round(x.per_sqft, 2), LikeForLike: x.lfl, Share: round(x.share),
+  })));
+
+  const findings = [...retail.findings, ...(gst?.findings ?? []), ...(bridge?.findings ?? []), ...(input.stock?.findings ?? []), ...(input.bank?.findings ?? []), ...(input.gstr1?.findings ?? []), ...(input.stores?.findings ?? [])];
   const FactFindings: Row[] = findings.map((f) => ({ FindingId: f.id, State: f.state, Severity: f.state === "finding" ? f.severity : null, Title: f.title, Detail: f.detail, Threshold: f.threshold_note ?? null, Source: f.source_ref }));
 
   // The date table covers every month any fact row points at, so every relationship finds its date.
-  const keys = [...FactAnnual, ...FactQuarterly, ...FactGstMonthly, ...FactGstYear].map((r) => String(r.MonthStart)).sort();
+  const keys = [...FactAnnual, ...FactQuarterly, ...FactGstMonthly, ...FactGstYear, ...FactStockMonthly, ...FactBankMonthly, ...FactGstr1Monthly, ...FactGstr1Ranked, ...FactStoreYear, ...FactStoreRank].map((r) => String(r.MonthStart)).sort();
   const DimDate: Row[] = [];
   if (keys.length) {
     let y = Number(keys[0].slice(0, 4)), m = Number(keys[0].slice(5, 7));
@@ -185,7 +342,7 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
       if (m === 13) { m = 1; y += 1; }
     }
   }
-  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactFindings };
+  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactStockMonthly, FactBankMonthly, FactGstr1Monthly, FactGstr1Ranked, FactStoreYear, FactStoreRank, FactFindings };
 }
 
 const csvCell = (v: string | number | boolean | null | undefined) => {

@@ -1,14 +1,19 @@
 // Sentinel - the retail performance workbook. A Dashboard with headline figures and native Excel charts, then the sheets they
 // draw from: Annual, Quarterly, Monthly GST and Books vs GST, with live formulas wherever a figure is arithmetic on figures
 // beside it (margins, rent of sales, cover, growth, trailing twelve months), so an analyst can audit each one in the cell.
-// Findings and a Read me close it. Amounts follow the display unit; a blank is a blank, never a zero.
+// Stock and DP, Bank, GSTR-1, Buyers and states, Stores and Store ranking follow when those documents are on file. Findings and
+// a Read me close it. Amounts follow the display unit; a blank is a blank, never a zero.
 
 import ExcelJS from "exceljs";
 import type { DocFinding } from "../docs/types";
 import { OFFICE_FONTS, OOXML } from "../exportBrand";
 import type { GstYear } from "../performance/gstBridge";
 import type { GstMonthly } from "../performance/monthly";
+import type { BankMonthly } from "../performance/bank";
+import type { Gstr1Monthly, Ranked } from "../performance/gstr1";
 import type { RetailPerformance } from "../performance/retail";
+import type { StockMonthly } from "../performance/stock";
+import type { StoreMis } from "../performance/stores";
 import { addCharts, rangeRef, type ChartSpec } from "./charts";
 
 export type PerformanceWorkbookInput = {
@@ -20,6 +25,11 @@ export type PerformanceWorkbookInput = {
   gst: GstMonthly | null;
   bridge: { years: GstYear[]; findings: DocFinding[] } | null;
   generatedOn: string; // ISO date
+  /** Document-based views; each is left out (no sheet, no chart) when null or missing. */
+  stock?: StockMonthly | null;
+  bank?: BankMonthly | null;
+  gstr1?: Gstr1Monthly | null;
+  stores?: StoreMis | null;
 };
 
 const OXFORD = `FF${OOXML.oxford}`;
@@ -59,6 +69,10 @@ const fmtCols = (sheet: ExcelJS.Worksheet, formats: Record<number, string>) => {
 
 export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput): Promise<Buffer> {
   const { retail, gst, bridge, fromCrore: cr } = input;
+  const stock = input.stock?.rows.length ? input.stock : null;
+  const bank = input.bank?.rows.length ? input.bank : null;
+  const gstr1 = input.gstr1?.rows.length ? input.gstr1 : null;
+  const stores = input.stores?.years.length ? input.stores : null;
   const amt = (v: number | null) => (v == null ? null : cr(v));
   const wb = new ExcelJS.Workbook();
   wb.creator = "Sentinel";
@@ -160,8 +174,206 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
   });
   fmtCols(books, { 2: AMT, 4: AMT, 6: AMT, 7: PCT });
 
+  // ---- Documents: stock statements, bank statements, GSTR-1, store MIS ---------------------------------------------
+  // Each block is added only when its documents are on file. Its tiles and charts sit on the Dashboard below the ones above,
+  // one band after another, so a missing block leaves no gap.
+  const docTiles: [string, Cell, string][] = [];
+  const docCharts: ChartSpec[] = [];
+  const docNotes: [string, string][] = [];
+  const half = (i: number) => ({ col: i % 2 === 0 ? 0 : 7, cols: 7 });
+  const recentRows = <T,>(list: T[]) => { const recent = list.slice(-24); return { recent, from: list.length - recent.length + 2, to: list.length + 1 }; };
+
+  if (stock) {
+    const sh = wb.addWorksheet("Stock and DP");
+    header(sh, ["Month", "Month start", `Stock (${input.unitLabel})`, `Raw material (${input.unitLabel})`, `Work in progress (${input.unitLabel})`, `Finished goods (${input.unitLabel})`, `Stock in trade (${input.unitLabel})`, `Receivables (${input.unitLabel})`, `Over 90 days (${input.unitLabel})`, "Over-90 share", `Creditors (${input.unitLabel})`, `Sales (${input.unitLabel})`, `Purchases (${input.unitLabel})`, "Stock days of sales", `Drawing power (${input.unitLabel})`, `Limit (${input.unitLabel})`, `Outstanding (${input.unitLabel})`, "Drawing power used", `Headroom (${input.unitLabel})`, `GST turnover (${input.unitLabel})`],
+      [10, 12, 13, 13, 13, 13, 13, 13, 13, 10, 13, 13, 13, 10, 14, 13, 14, 11, 13, 14]);
+    stock.rows.forEach((m, i) => {
+      const r = i + 2;
+      const head = m.drawing_power != null && m.outstanding != null ? toUnit(m.drawing_power - m.outstanding) : null;
+      sh.getRow(r).values = [
+        m.label, new Date(`${m.month}-01T00:00:00Z`),
+        blankIfNull(toUnit(m.stock_total)), blankIfNull(toUnit(m.raw_material)), blankIfNull(toUnit(m.wip)), blankIfNull(toUnit(m.finished_goods)), blankIfNull(toUnit(m.stock_in_trade)),
+        blankIfNull(toUnit(m.receivables)), blankIfNull(toUnit(m.receivables_over_90)),
+        f(`IF(AND(ISNUMBER(I${r}),ISNUMBER(H${r}),H${r}>0),I${r}/H${r},"")`, m.over_90_share),
+        blankIfNull(toUnit(m.creditors)), blankIfNull(toUnit(m.sales)), blankIfNull(toUnit(m.purchases)), blankIfNull(m.stock_days_of_sales),
+        blankIfNull(toUnit(m.drawing_power)), blankIfNull(toUnit(m.limit)), blankIfNull(toUnit(m.outstanding)),
+        f(`IF(AND(ISNUMBER(Q${r}),ISNUMBER(O${r}),O${r}>0),Q${r}/O${r},"")`, m.dp_used),
+        f(`IF(AND(ISNUMBER(O${r}),ISNUMBER(Q${r})),O${r}-Q${r},"")`, head),
+        blankIfNull(toUnit(m.gst_turnover)),
+      ];
+    });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: AMT, 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: AMT, 13: AMT, 14: "0.0", 15: AMT, 16: AMT, 17: AMT, 18: PCT, 19: AMT, 20: AMT });
+    const { recent, from, to } = recentRows(stock.rows);
+    const cats = { ref: rangeRef("Stock and DP", "A", from, to), labels: recent.map((m) => m.label) };
+    docCharts.push({ type: "line", title: `Drawing power and outstanding (${input.unitLabel})`, categories: cats, numFmt: "#,##0.00", at: { row: 0, rows: 16, ...half(0) }, series: [
+      { name: "Drawing power", ref: rangeRef("Stock and DP", "O", from, to), values: recent.map((m) => toUnit(m.drawing_power)) },
+      { name: "Limit", ref: rangeRef("Stock and DP", "P", from, to), values: recent.map((m) => toUnit(m.limit)), color: "A67C1F" },
+      { name: "Outstanding", ref: rangeRef("Stock and DP", "Q", from, to), values: recent.map((m) => toUnit(m.outstanding)), color: OOXML.oxblood },
+    ] });
+    docCharts.push({ type: "line", title: "Drawing power used, and debtors over 90 days", categories: cats, numFmt: "0%", at: { row: 0, rows: 16, ...half(1) }, series: [
+      { name: "Drawing power used", ref: rangeRef("Stock and DP", "R", from, to), values: recent.map((m) => m.dp_used) },
+      { name: "Over-90 share", ref: rangeRef("Stock and DP", "J", from, to), values: recent.map((m) => m.over_90_share), color: "A67C1F" },
+    ] });
+    const lastDp = [...stock.rows].reverse().find((m) => m.dp_used != null);
+    if (lastDp) {
+      const r = stock.rows.indexOf(lastDp) + 2;
+      docTiles.push([`Drawing power used, ${lastDp.label}`, f(`'Stock and DP'!R${r}`, lastDp.dp_used), PCT]);
+      docTiles.push([`Headroom, ${lastDp.label}`, f(`'Stock and DP'!S${r}`, toUnit(lastDp.drawing_power! - lastDp.outstanding!)), AMT]);
+    }
+    docNotes.push(["Stock and DP", "From the borrower's stock statements, which are unaudited. Drawing power used = outstanding / drawing power; above 100% means the account is drawn beyond what the stock supports. Headroom = drawing power - outstanding. Stock days of sales = stock / the month's sales x days in the month."]);
+  }
+
+  if (bank) {
+    const sh = wb.addWorksheet("Bank");
+    header(sh, ["Month", "Month start", "Accounts", `Credits (${input.unitLabel})`, `From customers (${input.unitLabel})`, `From lenders (${input.unitLabel})`, `Own transfers in (${input.unitLabel})`, `Cash deposits (${input.unitLabel})`, `Debits (${input.unitLabel})`, `Cash withdrawals (${input.unitLabel})`, "Cash share of debits", `Closing balance (${input.unitLabel})`, "Returned, own", "Returned, customers'", "Part month", `GST sales incl. tax (${input.unitLabel})`, "Sales routing"],
+      [10, 12, 9, 13, 14, 13, 13, 13, 13, 14, 11, 14, 9, 11, 8, 14, 10]);
+    bank.rows.forEach((m, i) => {
+      const r = i + 2;
+      sh.getRow(r).values = [
+        m.label, new Date(`${m.month}-01T00:00:00Z`), m.accounts.length,
+        blankIfNull(toUnit(m.credits)), blankIfNull(toUnit(m.customer_credits)), blankIfNull(toUnit(m.lender_credits)), blankIfNull(toUnit(m.own_credits)), blankIfNull(toUnit(m.cash_deposits)),
+        blankIfNull(toUnit(m.debits)), blankIfNull(toUnit(m.cash_withdrawals)),
+        f(`IF(AND(ISNUMBER(J${r}),ISNUMBER(I${r}),I${r}>0),J${r}/I${r},"")`, m.cash_pct),
+        blankIfNull(toUnit(m.closing_balance)), m.bounces_own, m.bounces_customer, m.part_month ? "Yes" : null,
+        blankIfNull(toUnit(m.gst_sales_incl_tax)),
+        // A part month is left blank: routing on part of a month against a whole month of GST sales would read low.
+        f(`IF(AND(ISNUMBER(E${r}),ISNUMBER(P${r}),P${r}>0),E${r}/P${r},"")`, m.routing),
+      ];
+    });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: AMT, 11: PCT, 12: AMT, 13: "0", 14: "0", 16: AMT, 17: PCT });
+    const { recent, from, to } = recentRows(bank.rows);
+    const cats = { ref: rangeRef("Bank", "A", from, to), labels: recent.map((m) => m.label) };
+    const n = docCharts.length;
+    docCharts.push({ type: "column", title: `Receipts from customers against GST sales (${input.unitLabel})`, categories: cats, numFmt: "#,##0.00", at: { row: 0, rows: 16, ...half(n) }, series: [
+      { name: "From customers", ref: rangeRef("Bank", "E", from, to), values: recent.map((m) => toUnit(m.customer_credits)) },
+      { name: "GST sales incl. tax", ref: rangeRef("Bank", "P", from, to), values: recent.map((m) => toUnit(m.gst_sales_incl_tax)), color: "A67C1F" },
+    ] });
+    docCharts.push({ type: "line", title: "Sales routing and cash share of debits", categories: cats, numFmt: "0%", at: { row: 0, rows: 16, ...half(n + 1) }, series: [
+      { name: "Sales routing", ref: rangeRef("Bank", "Q", from, to), values: recent.map((m) => m.routing) },
+      { name: "Cash share of debits", ref: rangeRef("Bank", "K", from, to), values: recent.map((m) => m.cash_pct), color: OOXML.oxblood },
+    ] });
+    const lastYear = bank.years.at(-1);
+    const routed = bank.rows.filter((m) => m.routing != null && m.gst_sales_incl_tax != null && m.customer_credits != null);
+    if (routed.length) {
+      const cust = routed.reduce((a, m) => a + m.customer_credits!, 0), sales = routed.reduce((a, m) => a + m.gst_sales_incl_tax!, 0);
+      docTiles.push([`Sales routing, ${routed.length} whole month${routed.length === 1 ? "" : "s"}`, sales > 0 ? cust / sales : null, PCT]);
+    }
+    if (lastYear?.cash_pct != null) docTiles.push([`Cash share of debits, ${lastYear.label}`, lastYear.cash_pct, PCT]);
+    docNotes.push(["Bank", "From the bank statements on file, all accounts added together. Sales routing = receipts from customers / GST sales including tax, for whole months only; it sees only the accounts on file, so a low figure may mean another account rather than missing sales. Cash share = cash withdrawals / debits."]);
+  }
+
+  if (gstr1) {
+    const sh = wb.addWorksheet("GSTR-1");
+    header(sh, ["Month", "Month start", "GSTINs", `B2B (${input.unitLabel})`, `B2C (${input.unitLabel})`, `Exports (${input.unitLabel})`, `Credit notes (${input.unitLabel})`, `Debit notes (${input.unitLabel})`, `Domestic, net (${input.unitLabel})`, "B2C share", `GSTR-3B taxable (${input.unitLabel})`, "GSTR-1 against GSTR-3B"],
+      [10, 12, 9, 13, 13, 13, 13, 13, 14, 10, 15, 12]);
+    gstr1.rows.forEach((m, i) => {
+      const r = i + 2;
+      sh.getRow(r).values = [
+        m.label, new Date(`${m.month}-01T00:00:00Z`), m.gstins.length,
+        toUnit(m.b2b), toUnit(m.b2c), toUnit(m.exports), toUnit(m.credit_notes), toUnit(m.debit_notes),
+        f(`D${r}+E${r}-G${r}+H${r}`, toUnit(m.domestic_net)),
+        f(`IF(D${r}+E${r}>0,E${r}/(D${r}+E${r}),"")`, m.b2c_share),
+        blankIfNull(toUnit(m.gstr3b_taxable)),
+        // Only GSTINs with both returns that month are compared, so this is not simply column I over column K.
+        blankIfNull(m.vs_3b),
+      ];
+    });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: PCT });
+    const { recent, from, to } = recentRows(gstr1.rows);
+    const cats = { ref: rangeRef("GSTR-1", "A", from, to), labels: recent.map((m) => m.label) };
+    const n = docCharts.length;
+    docCharts.push({ type: "column", title: `GSTR-1 sales by kind (${input.unitLabel})`, categories: cats, numFmt: "#,##0.00", at: { row: 0, rows: 16, ...half(n) }, series: [
+      { name: "B2B", ref: rangeRef("GSTR-1", "D", from, to), values: recent.map((m) => toUnit(m.b2b)) },
+      { name: "B2C", ref: rangeRef("GSTR-1", "E", from, to), values: recent.map((m) => toUnit(m.b2c)), color: "A67C1F" },
+      { name: "Exports", ref: rangeRef("GSTR-1", "F", from, to), values: recent.map((m) => toUnit(m.exports)), color: OOXML.oxblood },
+    ] });
+
+    // Buyers and states: one row per year, kind and name, latest year first, so each year's top buyers are one block.
+    const rk = wb.addWorksheet("Buyers and states");
+    header(rk, ["Year", "Kind", "Rank", "Name", "Key", `Taxable value (${input.unitLabel})`, "Share of the year's sales"], [10, 9, 7, 40, 18, 15, 12]);
+    const TOP = 20;
+    let r = 2;
+    let topBlock: { from: number; to: number; list: Ranked[]; label: string } | null = null;
+    const yearsDesc = [...gstr1.years].reverse();
+    for (const y of yearsDesc) {
+      for (const [kind, list] of [["Buyer", y.buyers.slice(0, TOP)], ["State", y.states], ["HSN", y.hsn.slice(0, TOP)]] as [string, Ranked[]][]) {
+        if (kind === "Buyer" && !topBlock && list.length) topBlock = { from: r, to: r + Math.min(list.length, 10) - 1, list: list.slice(0, 10), label: y.label };
+        list.forEach((x, i) => { rk.getRow(r++).values = [y.label, kind, i + 1, x.label, x.key, toUnit(x.value), blankIfNull(x.share)]; });
+      }
+    }
+    fmtCols(rk, { 3: "0", 6: AMT, 7: PCT });
+    if (topBlock) {
+      docCharts.push({ type: "column", title: `Top buyers, ${topBlock.label} (${input.unitLabel})`, categories: { ref: rangeRef("Buyers and states", "D", topBlock.from, topBlock.to), labels: topBlock.list.map((x) => x.label) }, numFmt: "#,##0.00", at: { row: 0, rows: 16, ...half(n + 1) }, series: [
+        { name: "Taxable value", ref: rangeRef("Buyers and states", "F", topBlock.from, topBlock.to), values: topBlock.list.map((x) => toUnit(x.value)) },
+      ] });
+    }
+    const ly = gstr1.years.at(-1);
+    if (ly) {
+      docTiles.push([`Top 10 buyers' share, ${ly.label}`, blankIfNull(ly.top10_share), PCT]);
+      docTiles.push([`B2C share, ${ly.label}`, blankIfNull(ly.b2c_share), PCT]);
+    }
+    docNotes.push(["GSTR-1", "Sales the borrower declared by kind (B2B, B2C, exports), with credit and debit notes. Domestic, net = B2B + B2C - credit notes + debit notes. GSTR-1 against GSTR-3B compares only GSTINs and months with both returns on file. Buyers and states lists each year's top 20 buyers and HSN lines and every state, latest year first; a share is of that year's net sales including exports."]);
+  }
+
+  if (stores) {
+    const sh = wb.addWorksheet("Stores");
+    header(sh, ["Year", "Months on file", "Whole year", `Sales (${input.unitLabel})`, "Stores at year end", "Area at year end (sq ft)", "Sales per sq ft (Rs a year)", "Like-for-like stores", `Like-for-like sales (${input.unitLabel})`, `Same stores, year before (${input.unitLabel})`, "Same-store growth", `Growth (${input.unitLabel})`, "New stores' share of growth", `Audited revenue (${input.unitLabel})`, "MIS against audited", "Audited basis"],
+      [10, 9, 8, 14, 9, 13, 13, 10, 15, 15, 11, 13, 12, 15, 11, 14]);
+    stores.years.forEach((y, i) => {
+      const r = i + 2;
+      sh.getRow(r).values = [
+        y.label, y.months, y.complete ? "Yes" : "No", toUnit(y.sales), y.stores_end, blankIfNull(y.area_end), blankIfNull(y.per_sqft), y.lfl_stores,
+        blankIfNull(toUnit(y.lfl_sales)), blankIfNull(toUnit(y.lfl_prior)),
+        f(`IF(AND(ISNUMBER(I${r}),ISNUMBER(J${r}),J${r}>0),I${r}/J${r}-1,"")`, y.sssg),
+        blankIfNull(toUnit(y.growth)),
+        f(`IF(AND(ISNUMBER(L${r}),L${r}>0,ISNUMBER(I${r}),ISNUMBER(J${r})),(L${r}-(I${r}-J${r}))/L${r},"")`, y.new_store_share_of_growth),
+        blankIfNull(toUnit(y.audited_revenue)),
+        f(`IF(AND(ISNUMBER(D${r}),ISNUMBER(N${r}),N${r}>0),D${r}/N${r}-1,"")`, y.vs_audited),
+        y.basis,
+      ];
+    });
+    fmtCols(sh, { 2: "0", 4: AMT, 5: "#,##0", 6: "#,##0", 7: "#,##0", 8: "0", 9: AMT, 10: AMT, 11: PCT, 12: AMT, 13: PCT, 14: AMT, 15: PCT });
+
+    const rk = wb.addWorksheet("Store ranking");
+    header(rk, ["Year", "Rank", "Store", `Sales (${input.unitLabel})`, `Year before (${input.unitLabel})`, "Growth (like-for-like only)", "Area (sq ft)", "Sales per sq ft (Rs a year)", "Like-for-like", "Share of the year's sales"], [10, 7, 30, 14, 14, 12, 11, 13, 9, 12]);
+    let r = 2;
+    for (const y of [...stores.years].reverse()) {
+      y.ranking.forEach((x, i) => { rk.getRow(r++).values = [y.label, i + 1, x.store, toUnit(x.sales), blankIfNull(toUnit(x.prior)), blankIfNull(x.growth), blankIfNull(x.area), blankIfNull(x.per_sqft), x.lfl ? "Yes" : "No", x.share]; });
+    }
+    fmtCols(rk, { 2: "0", 4: AMT, 5: AMT, 6: PCT, 7: "#,##0", 8: "#,##0", 10: PCT });
+
+    const nY = stores.years.length;
+    const cats = { ref: rangeRef("Stores", "A", 2, nY + 1), labels: stores.years.map((y) => y.label) };
+    const n = docCharts.length;
+    docCharts.push({ type: "line", title: "Same-store growth", categories: cats, numFmt: "0%", at: { row: 0, rows: 16, ...half(n) }, series: [{ name: "Same-store growth", ref: rangeRef("Stores", "K", 2, nY + 1), values: stores.years.map((y) => y.sssg) }] });
+    docCharts.push({ type: "column", title: "Sales per sq ft (Rs a year)", categories: cats, numFmt: "#,##0", at: { row: 0, rows: 16, ...half(n + 1) }, series: [{ name: "Sales per sq ft", ref: rangeRef("Stores", "G", 2, nY + 1), values: stores.years.map((y) => y.per_sqft), color: "A67C1F" }] });
+    const lastS = [...stores.years].reverse().find((y) => y.sssg != null);
+    if (lastS) docTiles.push([`Same-store growth, ${lastS.label}`, f(`Stores!K${stores.years.indexOf(lastS) + 2}`, lastS.sssg), PCT]);
+    docNotes.push(["Stores", "From the borrower's store MIS, which is unaudited. Like-for-like stores traded all 24 months of the year and the one before and did not open or close in either. Same-store growth = like-for-like sales / the same stores a year before - 1. Sales per sq ft uses the average of opening and closing area and needs a whole year. MIS against audited = MIS sales / revenue from operations - 1."]);
+  }
+
+  // Dashboard band for the documents: a label row, the tiles, then the charts, two to a band.
+  if (docTiles.length || docCharts.length) {
+    const top = 80;
+    dash.getCell(`A${top}`).value = "From the documents on file (the borrower's own documents; stock statements and store MIS are unaudited)";
+    dash.getCell(`A${top}`).font = { name: FONT, bold: true, color: { argb: OXFORD } };
+    docTiles.forEach(([label, value, fmt], i) => {
+      const row = dash.getRow(top + 1 + Math.floor(i / 2));
+      const c = i % 2 === 0 ? 1 : 8;
+      row.getCell(c).value = label;
+      row.getCell(c).font = { name: FONT, color: { argb: INK_SOFT } };
+      row.getCell(c + 4).value = value;
+      row.getCell(c + 4).numFmt = fmt;
+      row.getCell(c + 4).font = { name: FONT, bold: true, size: 12 };
+    });
+    // Charts with nothing to draw are dropped before placing, so the bands close up.
+    const live = docCharts.filter((c) => c.series.some((s) => s.values.some((v) => v != null && Number.isFinite(v))));
+    const start = top + 2 + Math.ceil(docTiles.length / 2);
+    live.forEach((c, i) => { charts.push({ ...c, at: { ...c.at, ...half(i), row: start + Math.floor(i / 2) * 17 } }); });
+  }
+
   // ---- Findings ----------------------------------------------------------------------------------------------------
-  const findings = [...retail.findings, ...(gst?.findings ?? []), ...(bridge?.findings ?? [])];
+  const findings = [...retail.findings, ...(gst?.findings ?? []), ...(bridge?.findings ?? []), ...(stock?.findings ?? []), ...(bank?.findings ?? []), ...(gstr1?.findings ?? []), ...(stores?.findings ?? [])];
   const fs = wb.addWorksheet("Findings");
   header(fs, ["State", "Severity", "Finding", "Detail", "Threshold", "Source"], [10, 9, 50, 80, 36, 40]);
   findings.forEach((x, i) => {
@@ -181,6 +393,7 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
     ["Fixed-charge cover", "EBITDA / (finance costs + lease payments from the cash flow). Lease interest sits in both, so this reads slightly low on purpose."],
     ["Thresholds", "Every finding's threshold is a starting assumption, set before any real borrower file was read."],
     ["GST turnover", "GSTR-3B table 3.1 (a) + (b) + (c) + (e), taxable values, all GSTINs on file. The gap against books is shown whole until bridge items are named."],
+    ...docNotes,
     ["Charts", "The Dashboard charts read the ranges on the other sheets. Column charts start at zero."],
     ["Made", `${input.generatedOn} by Sentinel for ${input.company}. Draft for analyst review.`],
   ];

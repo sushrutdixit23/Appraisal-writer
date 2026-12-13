@@ -62,6 +62,35 @@ export const MEASURES: Measure[] = [
   ].join("\n") },
   { table: "FactGstMonthly", name: "GST Festive Season", format: "#,##0.00", description: "October and November.", expression: "CALCULATE ( [GST Turnover], DimDate[IsFestive] = TRUE () )" },
   { table: "FactGstYear", name: "Books vs GST Gap %", format: "0.0%", description: "(Books revenue - GST turnover) / books revenue, years with all twelve months only. The gap is not yet explained by any bridge item.", expression: "DIVIDE ( SUM ( FactGstYear[Gap] ), SUM ( FactGstYear[BooksRevenue] ) )" },
+  { table: "FactStockMonthly", name: "Drawing Power Used %", format: "0.0%", description: "Outstanding / drawing power, over the months in the filter that have both. Above 100% the account is drawn beyond what the stock supports.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPower] ) && NOT ISBLANK ( FactStockMonthly[Outstanding] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[Outstanding] ), SUMX ( t, FactStockMonthly[DrawingPower] ) )",
+  ].join("\n") },
+  { table: "FactStockMonthly", name: "DP Headroom", format: "#,##0.00", description: "Drawing power - outstanding, at the last month in the filter that has both. Negative means drawn beyond drawing power.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPower] ) && NOT ISBLANK ( FactStockMonthly[Outstanding] ) )",
+    "VAR lastMonth = MAXX ( t, FactStockMonthly[MonthStart] )",
+    "RETURN IF ( NOT ISBLANK ( lastMonth ), SUMX ( FILTER ( t, FactStockMonthly[MonthStart] = lastMonth ), FactStockMonthly[DrawingPower] - FactStockMonthly[Outstanding] ) )",
+  ].join("\n") },
+  { table: "FactStockMonthly", name: "Debtors over 90 Days %", format: "0.0%", description: "Receivables over 90 days / receivables, over the months that have both.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[Receivables] ) && NOT ISBLANK ( FactStockMonthly[ReceivablesOver90] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[ReceivablesOver90] ), SUMX ( t, FactStockMonthly[Receivables] ) )",
+  ].join("\n") },
+  { table: "FactBankMonthly", name: "Sales Routing %", format: "0.0%", description: "Receipts from customers / GST sales incl. tax, whole months with both only. It sees only the accounts on file, so a low figure may mean another account.", expression: "DIVIDE ( SUM ( FactBankMonthly[RoutedCustomerCredits] ), SUM ( FactBankMonthly[RoutedGstSales] ) )" },
+  { table: "FactBankMonthly", name: "Cash Withdrawal %", format: "0.0%", description: "Cash withdrawals / debits, over the months that have both.", expression: [
+    "VAR t = FILTER ( FactBankMonthly, NOT ISBLANK ( FactBankMonthly[Debits] ) && NOT ISBLANK ( FactBankMonthly[CashWithdrawals] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactBankMonthly[CashWithdrawals] ), SUMX ( t, FactBankMonthly[Debits] ) )",
+  ].join("\n") },
+  { table: "FactGstr1Monthly", name: "B2C Share %", format: "0.0%", description: "B2C / (B2B + B2C), from GSTR-1.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[B2C] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) )" },
+  { table: "FactGstr1Monthly", name: "Credit Notes %", format: "0.0%", description: "Credit notes / (B2B + B2C + exports + debit notes), from GSTR-1.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[CreditNotes] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) + SUM ( FactGstr1Monthly[Exports] ) + SUM ( FactGstr1Monthly[DebitNotes] ) )" },
+  { table: "FactGstr1Ranked", name: "Top-10 Buyer Share %", format: "0.0%", description: "The ten largest buyers' share of the year's GSTR-1 sales. Blank unless one financial year is in the filter.", expression: "IF ( HASONEVALUE ( FactGstr1Ranked[Period] ), CALCULATE ( SUM ( FactGstr1Ranked[Share] ), FactGstr1Ranked[Kind] = \"Buyer\", FactGstr1Ranked[Rank] <= 10 ) )" },
+  { table: "FactStoreYear", name: "Same-store Growth %", format: "0.0%", description: "Like-for-like sales / the same stores a year before - 1, from the store MIS.", expression: [
+    "VAR t = FILTER ( FactStoreYear, NOT ISBLANK ( FactStoreYear[LikeForLikeSales] ) && FactStoreYear[LikeForLikePrior] > 0 )",
+    "RETURN IF ( COUNTROWS ( t ) > 0, DIVIDE ( SUMX ( t, FactStoreYear[LikeForLikeSales] ), SUMX ( t, FactStoreYear[LikeForLikePrior] ) ) - 1 )",
+  ].join("\n") },
+  { table: "FactStoreYear", name: "MIS vs Audited %", format: "0.0%", description: "Store MIS sales / audited revenue from operations - 1, whole years with both only.", expression: [
+    "VAR t = FILTER ( FactStoreYear, FactStoreYear[WholeYear] && FactStoreYear[AuditedRevenue] > 0 )",
+    "RETURN IF ( COUNTROWS ( t ) > 0, DIVIDE ( SUMX ( t, FactStoreYear[MisSales] ), SUMX ( t, FactStoreYear[AuditedRevenue] ) ) - 1 )",
+  ].join("\n") },
   { table: "FactFindings", name: "Open Findings", format: "0", description: "Findings in the finding state.", expression: "CALCULATE ( COUNTROWS ( FactFindings ), FactFindings[State] = \"finding\" )" },
   { table: "FactFindings", name: "High Findings", format: "0", description: "Findings of high severity.", expression: "CALCULATE ( COUNTROWS ( FactFindings ), FactFindings[State] = \"finding\", FactFindings[Severity] = \"high\" )" },
 ];
@@ -83,7 +112,7 @@ function tableTmdl(spec: TableSpec): string {
     out.push(`${tabs(2)}column ${q(c.name)}`, `${tabs(3)}dataType: ${TMDL_TYPE[c.type]}`);
     if (c.format) out.push(`${tabs(3)}formatString: ${c.format}`);
     if (c.hidden) out.push(`${tabs(3)}isHidden`);
-    out.push(`${tabs(3)}summarizeBy: ${c.type === "decimal" && !c.name.endsWith("Days") && c.name !== "SameStoreGrowthPrinted" && c.name !== "EBITDAMargin" && c.name !== "SalesPerSqftRupees" ? "sum" : "none"}`);
+    out.push(`${tabs(3)}summarizeBy: ${c.type === "decimal" && !c.noSum && !c.name.endsWith("Days") && c.name !== "SameStoreGrowthPrinted" && c.name !== "EBITDAMargin" && c.name !== "SalesPerSqftRupees" ? "sum" : "none"}`);
     if (c.sortBy) out.push(`${tabs(3)}sortByColumn: ${q(c.sortBy)}`);
     out.push(`${tabs(3)}sourceColumn: ${c.name}`, "");
   }
@@ -130,7 +159,8 @@ export function readme(input: KitInput, counts: Record<string, number>): string 
   return `# Sentinel Power BI kit: ${input.company}
 
 Made ${input.generatedOn}. Amounts are in ${input.unitLabel}, except SalesPerSqftRupees (rupees a year). Shares are
-fractions (0.15 is 15%). A blank cell means the figure was not read; it is never zero.
+fractions (0.15 is 15%). A blank cell means the figure was not read; it is never zero. Stock statements, bank statements,
+GSTR-1 and store MIS are the borrower's own documents; their tables are empty when none is on file.
 
 ## Tables
 
@@ -172,7 +202,16 @@ features, or use route 2.
 3. Monthly sales and GST: columns of GST Turnover by DimDate[MonthLabel] with GST 12-Month MA as a line; a
    matrix of GST Same Month LY % with Month on rows and FiscalYearLabel on columns; GST Turnover by
    DimGstin[State]; a table of FactGstYear with Books vs GST Gap %.
-4. Evidence: a table of FactFindings filtered to State = finding, with Severity, Title, Threshold and Source.
+4. Working capital: a line of FactStockMonthly[DrawingPower], [Limit] and [Outstanding] by DimDate[MonthLabel];
+   cards for Drawing Power Used % and DP Headroom; a line of Debtors over 90 Days %.
+5. Bank and routing: columns of FactBankMonthly[CustomerCredits] and [GstSalesInclTax] by month; lines of Sales
+   Routing % and Cash Withdrawal %; a table of months with ReturnedOwn above zero.
+6. Buyers and mix: stacked columns of FactGstr1Monthly[B2B], [B2C] and [Exports] by month; a bar of
+   FactGstr1Ranked[TaxableValue] by Name filtered to Kind = Buyer and one Period; a card for Top-10 Buyer Share %;
+   a map or bar of Kind = State.
+7. Stores: Same-store Growth % and MIS vs Audited % by FactStoreYear[Period]; a table of FactStoreRank for one
+   Period, with Sales, Growth, SalesPerSqftRupees and LikeForLike.
+8. Evidence: a table of FactFindings filtered to State = finding, with Severity, Title, Threshold and Source.
 
 Keep column and bar axes starting at zero (Format > Y axis > Start = 0), and label a part year as YTD.
 
