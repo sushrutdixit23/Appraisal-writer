@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { cronAuthorised, cronRefusal, digestMessage } from "../../../../sentinel/lib/cron";
 import { buildDigest, type DigestInput } from "../../../../sentinel/lib/digest";
+import { FACILITY_COLUMNS, facilityFromDb } from "../../../../sentinel/lib/exportLoad";
 import { getAdmin, isFailure } from "../../../../sentinel/lib/server";
 import type { FinancialStatement, Investigation, Recommendation, Workspace } from "../../../../sentinel/lib/types";
 
@@ -65,6 +66,10 @@ export async function GET(req: Request) {
     });
   };
 
+  // Facility terms come from their own migration; before it, no review lines.
+  const fac = await a.admin.from("sentinel_facilities").select(`${FACILITY_COLUMNS},owner_id`);
+  const allFacilities = fac.error ? [] : ((fac.data ?? []) as Record<string, unknown>[]).map((r) => ({ owner_id: r.owner_id as string, row: facilityFromDb(r) }));
+
   const today = new Date().toISOString().slice(0, 10);
   const owners = [...new Set([...workspaces.filter((w) => w.owner_id && !w.is_public_reference).map((w) => w.owner_id as string), ...checkers.flatMap((c) => (c.checker_id ? [c.checker_id] : []))])];
   let sent = 0;
@@ -72,7 +77,7 @@ export async function GET(req: Request) {
   for (const userId of owners) {
     const mine = workspaces.filter((w) => w.owner_id === userId);
     const holdings = allHoldings.filter((h) => h.owner_id === userId);
-    const digest = buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, holdings, alerts: alertsFor(userId), userId, today });
+    const digest = buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, holdings, facilities: allFacilities.filter((f) => f.owner_id === userId).map((f) => f.row), alerts: alertsFor(userId), userId, today });
     const text = digestMessage(mine.length === 1 ? mine[0].company_name : mine.length ? `${mine.length} companies` : "the companies you check", digest, process.env.NEXT_PUBLIC_APP_URL ?? null);
     try {
       const res = await fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, content: text }), signal: AbortSignal.timeout(15_000) });

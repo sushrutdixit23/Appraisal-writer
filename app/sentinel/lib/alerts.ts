@@ -20,7 +20,7 @@ import type { FinancialStatement, Workspace } from "./types";
 
 export type AlertStatus = "open" | "proposed" | "closed" | "escalated";
 export type AlertOutcome = "no_concern" | "monitor" | "escalate";
-export type AlertSource = "annual_report" | "filing" | "manual";
+export type AlertSource = "annual_report" | "filing" | "manual" | "document";
 
 export type Alert = {
   id: string;

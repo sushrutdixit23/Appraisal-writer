@@ -25,6 +25,7 @@ export default function DigestPage() {
   const [filings, setFilings] = useState<NonNullable<DigestInput["filings"]>>([]);
   const [discussion, setDiscussion] = useState<NonNullable<DigestInput["discussion"]>>([]);
   const [covenants, setCovenants] = useState<NonNullable<DigestInput["covenants"]>>([]);
+  const [facilities, setFacilities] = useState<NonNullable<DigestInput["facilities"]>>([]);
   const [holdings, setHoldings] = useState<NonNullable<DigestInput["holdings"]>>([]);
   const [alerts, setAlerts] = useState<DigestInput["alerts"]>(undefined);
 
@@ -57,6 +58,8 @@ export default function DigestPage() {
         setFilings(filingLists.flatMap((l) => (l.filings ?? []) as NonNullable<DigestInput["filings"]>));
         const covenantLists = await Promise.all(own.map((w) => get(`/api/sentinel/covenants?workspace_id=${w.id}`)));
         setCovenants(covenantLists.flatMap((l) => (l.covenants ?? []) as NonNullable<DigestInput["covenants"]>));
+        const facilityLists = await Promise.all(own.map((w) => get(`/api/sentinel/facilities?workspace_id=${w.id}`)));
+        setFacilities(facilityLists.flatMap((l, i) => ((l.facilities ?? []) as NonNullable<DigestInput["facilities"]>).map((f) => ({ ...f, workspace_id: f.workspace_id ?? own[i].id }))));
         setHoldings(((await get("/api/sentinel/holdings")).holdings ?? []) as NonNullable<DigestInput["holdings"]>);
         const desk = await get("/api/sentinel/alerts");
         if (desk.set_up === true) setAlerts((desk.alerts ?? []) as NonNullable<DigestInput["alerts"]>);
@@ -68,8 +71,8 @@ export default function DigestPage() {
   }, [shellLoading, signedIn, workspaces, userId, router]);
 
   const digest = useMemo(
-    () => buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, alerts, userId, today: new Date().toISOString().slice(0, 10) }),
-    [workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, holdings, alerts, userId]
+    () => buildDigest({ workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, facilities, holdings, alerts, userId, today: new Date().toISOString().slice(0, 10) }),
+    [workspaces, statements, investigations, recommendations, requests, filings, discussion, covenants, facilities, holdings, alerts, userId]
   );
 
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Building your digest...</p>;

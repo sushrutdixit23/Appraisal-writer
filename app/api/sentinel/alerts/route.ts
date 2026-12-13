@@ -1,7 +1,7 @@
 // Sentinel - the alert desk (see lib/alerts.ts and lib/alertsServer.ts).
 //   GET    the caller's alerts across every company they own or check, in work order, each with its clock, the caller's role and next steps.
 //          ?workspace_id= narrows to one company; ?alert_id= returns that alert's history instead.
-//   POST   { workspace_id, action: "raise" }   raise alerts from the latest annual report on file (owner only; a second call raises nothing new)
+//   POST   { workspace_id, action: "raise" }   raise alerts from the latest annual report and the monthly documents on file (owner only; a second call raises nothing new)
 //          { workspace_id, action: "manual", title, detail?, check_id? }   raise one the analyst typed in (owner only)
 //   PATCH  { alert_id, action: "propose" | "approve" | "send_back", outcome?, note }   one step of the maker-checker sign-off
 
@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 import { applyAction, candidatesFromAnnualReport, clockOf, manualCandidate, nextSteps, parseAction, workOrder, type Alert } from "../../../sentinel/lib/alerts";
 import { ALERTS_NOT_SET_UP, claimInvitations, companiesFor, notSetUp, raiseAlerts, roleOn } from "../../../sentinel/lib/alertsServer";
 import { isUuid } from "../../../sentinel/lib/access";
+import { raiseDocumentAlerts } from "../../../sentinel/lib/documentAlerts";
 import { authenticate, getAdmin, isFailure, loadWorkspaceFor, rateLimitShared } from "../../../sentinel/lib/server";
 import type { FinancialStatement } from "../../../sentinel/lib/types";
 
@@ -81,7 +82,10 @@ export async function POST(req: Request) {
 
   const r = await raiseAlerts(a.admin, ws, candidates, now);
   if (r.error) return fail(r.error, r.not_set_up ? 501 : 500);
-  return NextResponse.json({ raised: r.raised, already: r.already, found: candidates.length }, { status: r.raised ? 201 : 200 });
+  // Raise also reads the monthly documents and facility terms. Raised apart, so a database without that migration still raises the annual report's.
+  const d = body.action === "raise" ? await raiseDocumentAlerts(a.admin, ws, now) : null;
+  const raised = r.raised + (d?.raised ?? 0);
+  return NextResponse.json({ raised, already: r.already + (d?.already ?? 0), found: candidates.length + (d?.found ?? 0), ...(d?.error ? { documents_note: d.error } : {}) }, { status: raised ? 201 : 200 });
 }
 
 export async function PATCH(req: Request) {

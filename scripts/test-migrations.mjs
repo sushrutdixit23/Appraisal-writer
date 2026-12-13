@@ -586,6 +586,36 @@ await bare.exec(sql);
 console.log("ok  facilities migration");
 }
 
+async function documentAlertsMigration() {
+// Alerts raised from documents: the source check widens on a database with the alert desk, refuses an unknown source, runs twice, and does
+// nothing on a database without the alert desk.
+const stub = `
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant usage on schema auth to authenticated;
+`;
+const OWNER = "11111111-1111-1111-1111-111111111111";
+const sql = fs.readFileSync(root + "20261216000000_sentinel_document_alerts.sql", "utf8");
+const bare = new PGlite();
+await bare.exec(stub);
+await bare.exec(sql);
+assert.equal((await bare.query(`select to_regclass('public.sentinel_alerts') as t`)).rows[0].t, null, "no alert desk is created");
+const db = new PGlite();
+await db.exec(stub);
+await db.exec(fs.readFileSync(root + "20261116000000_sentinel_alerts.sql", "utf8"));
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${OWNER}') returning id`)).rows[0].id;
+const raise = (key, source) => db.query(`insert into sentinel_alerts (workspace_id, owner_id, alert_key, source, check_id, title, severity, raised_at, due_at) values ('${ws}', '${OWNER}', '${key}', '${source}', 'doc:stock.age', 'Stale stock statement', 'high', now(), now() + interval '30 days')`);
+await assert.rejects(raise("d0", "document"), /check constraint/, "before the file, a document alert is refused");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await raise("d1", "document");
+await raise("d2", "annual_report");
+await assert.rejects(raise("d3", "rumour"), /check constraint/, "an unknown source is still refused");
+console.log("ok  document alerts migration: a fourth source on the alert desk");
+}
+
 async function statementChecksMigration() {
 // The data checks on a saved period: a true negative net worth saves, the other refusals still hold, and the file runs twice.
 const db = new PGlite();
@@ -618,5 +648,6 @@ await decisionsMigration();
 await alertsMigration();
 await statementChecksMigration();
 await facilitiesMigration();
+await documentAlertsMigration();
 await bundleMigration();
 await schemaCheckFile();
