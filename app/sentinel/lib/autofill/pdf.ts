@@ -457,6 +457,7 @@ export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {
     net_worth: v("total_equity"), revenue: v("revenue_from_operations"), expenses: v("total_expenses"),
     statement: year ? { basis: year.basis ?? "consolidated", current_assets: v("current_assets"), current_liabilities: v("current_liabilities"), profit_after_tax: v("profit_after_tax") ?? 0, revenue_from_operations: v("revenue_from_operations") ?? 0 } : null,
     leverage: year ? { finance_costs: sure("finance_costs"), profit_before_tax: sure("profit_before_tax"), total_debt: sure("total_debt"), total_equity: sure("total_equity"), revenue: sure("revenue_from_operations") } : null,
+    figures: yearFigures(periods),
   });
   const anyNotes = Object.values(annualNotes.read).some((n) => n > 0);
   if (anyNotes) notes.push(summariseNotes(annualNotes));
@@ -477,6 +478,16 @@ export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {
     annual_report_checks: annualChecks,
     annual_report_notes: anyNotes ? annualNotes : null,
   };
+}
+
+/** This year's and last year's figures for the notes readers: the latest annual column that the statement reader actually filled (a column of dates with no figures,
+ * such as a ten-year summary's later years, is skipped), and the filled annual column before it on the same basis. */
+function yearFigures(periods: AutofillPeriod[]): { current: AutofillPeriod["fields"]; prior: AutofillPeriod["fields"] | null } | null {
+  const filled = (p: AutofillPeriod) => p.period_type === "FY" && Object.keys(p.fields).length >= 5;
+  const cur = periods.find(filled);
+  if (!cur) return null;
+  const prior = periods.find((p) => p !== cur && filled(p) && p.basis === cur.basis && (p.period_end_date ?? "") < (cur.period_end_date ?? "") && p.period_label !== cur.period_label);
+  return { current: cur.fields, prior: prior?.fields ?? null };
 }
 
 /** A page with no readable header: the columns are however many figures the rows carry (the most common count),
