@@ -25,7 +25,7 @@
     "schema:check": "node scripts/make-schema-check.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.104.1",
+    "@anthropic-ai/sdk": "^1.19.0",
     "@napi-rs/canvas": "0.1.100",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
