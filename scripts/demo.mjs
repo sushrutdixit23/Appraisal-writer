@@ -2,6 +2,8 @@
 // a five-year history, then the Next dev server pointed at it, and prints the address to open. Nothing here touches a real database or key.
 //
 //   npm run demo            then open  http://localhost:3100/demo-signin
+//   npm run demo -- --real  adds real companies read from their annual reports by the app's own rules: TCS, Infosys and IT peers
+//                           (tests/sentinel/e2e/tech-seed.json) and the companies in tests/sentinel/e2e/report-seed.json
 import { spawn, spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,12 +21,16 @@ const stop = () => { for (const c of children) { try { c.kill(); } catch { /* al
 process.on("SIGINT", () => { stop(); process.exit(0); });
 process.on("exit", stop);
 
-const fake = spawn(process.execPath, [join(root, "tests", "sentinel", "e2e", "serve-fake.cjs"), String(FAKE_PORT)], { cwd: root, env: { ...process.env, SENTINEL_DEMO: "1" }, stdio: "inherit" });
+const seeds = real ? [join(root, "tests", "sentinel", "e2e", "tech-seed.json"), join(root, "tests", "sentinel", "e2e", "report-seed.json")].join(",") : process.env.SENTINEL_FAKE_EXTRA;
+const fake = spawn(process.execPath, [join(root, "tests", "sentinel", "e2e", "serve-fake.cjs"), String(FAKE_PORT)], { cwd: root, env: { ...process.env, SENTINEL_DEMO: "1", ...(seeds ? { SENTINEL_FAKE_EXTRA: seeds } : {}) }, stdio: "inherit" });
 children.push(fake);
 fake.on("exit", (code) => { if (code) { console.error(`The fake backend stopped (code ${code}). Is port ${FAKE_PORT} already in use?`); process.exit(code); } });
 
+const real = process.argv.includes("--real");
+if (real) console.log("Adding the real companies (tech-seed.json and report-seed.json).");
 const env = {
   ...process.env,
+  ...(real ? { NEXT_PUBLIC_SENTINEL_DEMO_LABEL: "Demo: real annual reports read by Sentinel's rules (not hand-checked), plus fictional companies" } : {}),
   NEXT_PUBLIC_SENTINEL_DEMO: "1",
   // Set NEXT_PUBLIC_SENTINEL_DEMO_LABEL when the seed is a real company (SENTINEL_FAKE_EXTRA), so the banner does not call it fictional.
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${FAKE_PORT}`,

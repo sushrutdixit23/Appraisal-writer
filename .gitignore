@@ -49,3 +49,6 @@ build-log.txt
 # browser check output
 /e2e-shots
 /e2e-report
+
+# report seed SQL carries the owner's email (scripts/make-report-seed.cjs --sql)
+/supabase/seed/*.local.sql
