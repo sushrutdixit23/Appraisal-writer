@@ -331,6 +331,66 @@ assert.equal((await db.query(`select count(*)::int as n from sentinel_finding_de
 console.log("ok  finding decisions migration");
 }
 
+async function alertsMigration() {
+const db = new PGlite();
+const OWNER = "11111111-1111-1111-1111-111111111111", CHECKER = "22222222-2222-2222-2222-222222222222", STRANGER = "33333333-3333-3333-3333-333333333333";
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant usage on schema auth to authenticated;
+`);
+const sql = fs.readFileSync(root + "20261116000000_sentinel_alerts.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`);
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${OWNER}') returning id`)).rows[0].id;
+await db.query(`insert into sentinel_workspace_checkers (workspace_id, owner_id, checker_email, checker_id) values ('${ws}', '${OWNER}', 'checker@bank.example', '${CHECKER}')`);
+await assert.rejects(db.query(`insert into sentinel_workspace_checkers (workspace_id, owner_id, checker_email, checker_id) values ('${ws}', '${OWNER}', 'me@bank.example', '${OWNER}')`), /check constraint/, "the owner cannot be their own checker");
+await assert.rejects(db.query(`insert into sentinel_workspace_checkers (workspace_id, owner_id, checker_email) values ('${ws}', '${OWNER}', 'Mixed@Case.example')`), /check constraint/, "emails are stored lower-case");
+const raise = async (key) => (await db.query(`insert into sentinel_alerts (workspace_id, owner_id, alert_key, source, check_id, title, severity, raised_at, due_at) values ('${ws}', '${OWNER}', '${key}', 'annual_report', 'caro:caro_ix', 'Default on borrowings', 'high', now(), now() + interval '30 days') returning id`)).rows[0].id;
+const a = await raise("k1");
+await assert.rejects(raise("k1"), /unique|duplicate/, "an alert is raised once");
+const set = (id, cols) => db.query(`update sentinel_alerts set ${cols} where id = '${id}'`);
+// one signature is never enough
+await assert.rejects(set(a, `status = 'closed'`), /cannot go from open to closed/);
+await assert.rejects(set(a, `status = 'proposed', maker_id = '${OWNER}', maker_outcome = 'no_concern'`), /needs the maker, an outcome and a note/);
+await assert.rejects(set(a, `status = 'proposed', maker_id = '${CHECKER}', maker_outcome = 'no_concern', maker_note = 'fine'`), /only the company's owner/);
+await set(a, `status = 'proposed', maker_id = '${OWNER}', maker_outcome = 'no_concern', maker_note = 'Dues paid after the year end, receipt on file'`);
+await assert.rejects(set(a, `status = 'closed', checker_id = '${OWNER}', checker_note = 'ok'`), /only a checker the owner named/, "the maker cannot check their own proposal");
+await assert.rejects(set(a, `status = 'closed', checker_id = '${STRANGER}', checker_note = 'ok'`), /only a checker the owner named/);
+await assert.rejects(set(a, `status = 'escalated', checker_id = '${CHECKER}', checker_note = 'agree'`), /only an alert proposed for escalation/);
+await assert.rejects(set(a, `due_at = due_at + interval '30 days'`), /clock cannot be changed/, "the clock cannot be moved");
+await set(a, `status = 'open', checker_id = '${CHECKER}', checker_note = 'Attach the receipt first'`);
+await set(a, `status = 'proposed', maker_outcome = 'no_concern', maker_note = 'Receipt attached on page 2 of the file'`);
+await set(a, `status = 'closed', checker_id = '${CHECKER}', checker_note = 'Agree'`);
+await assert.rejects(set(a, `status = 'open'`), /closed and cannot change/, "closed is final");
+const ev = (await db.query(`select action, actor_id, from_status, to_status, note from sentinel_alert_events where alert_id = '${a}' order by at, action`)).rows;
+assert.deepEqual(ev.map((e) => e.action).sort(), ["closed", "proposed", "proposed", "raised", "sent_back"].sort());
+assert.equal(ev.find((e) => e.action === "closed").actor_id, CHECKER, "the history records who closed it");
+await assert.rejects(db.query(`update sentinel_alert_events set note = 'changed' where alert_id = '${a}'`), /append-only/);
+await assert.rejects(db.query(`delete from sentinel_alert_events where alert_id = '${a}'`), /append-only/);
+// escalation, and a revoked checker
+const b = await raise("k2");
+await set(b, `status = 'proposed', maker_id = '${OWNER}', maker_outcome = 'escalate', maker_note = 'Lender default in note 18'`);
+await db.query(`update sentinel_workspace_checkers set revoked_at = now() where checker_id = '${CHECKER}'`);
+await assert.rejects(set(b, `status = 'escalated', checker_id = '${CHECKER}', checker_note = 'agree'`), /not revoked/);
+await db.query(`update sentinel_workspace_checkers set revoked_at = null where checker_id = '${CHECKER}'`);
+await assert.rejects(set(b, `status = 'closed', checker_id = '${CHECKER}', checker_note = 'agree'`), /cannot be closed/);
+await set(b, `status = 'escalated', checker_id = '${CHECKER}', checker_note = 'Agree, send to the red-flag review'`);
+// closed to the browser
+await db.exec(`set role authenticated`);
+await db.exec(`set test.uid = '${OWNER}'`);
+assert.equal((await db.query(`select * from sentinel_alerts`)).rows.length, 0, "closed to browser reads");
+await db.exec(`reset role`);
+// deleting the company takes its alerts and their history
+await db.query(`delete from sentinel_workspaces where id = '${ws}'`);
+assert.equal((await db.query(`select count(*)::int as n from sentinel_alert_events`)).rows[0].n, 0);
+assert.equal((await db.query(`select count(*)::int as n from sentinel_alerts`)).rows[0].n, 0);
+console.log("ok  alerts migration: two signatures, a fixed clock and an append-only history");
+}
+
 async function annualNotesMigration() {
 const db = new PGlite();
 await db.exec(`create table sentinel_statements (id uuid primary key default gen_random_uuid(), period_label text);`);
@@ -484,5 +544,6 @@ await annualNotesMigration();
 await holdingsMigration();
 await rateLimitMigration();
 await decisionsMigration();
+await alertsMigration();
 await bundleMigration();
 await schemaCheckFile();
