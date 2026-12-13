@@ -36,13 +36,13 @@ export function getAdmin(): { admin: SupabaseClient } | Failure {
 export async function authenticate(
   req: Request,
   admin: SupabaseClient
-): Promise<{ userId: string } | Failure> {
+): Promise<{ userId: string; email: string | null } | Failure> {
   const header = req.headers.get("authorization") ?? "";
   const token = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim();
   if (!token) return { error: NextResponse.json({ error: "Not authenticated." }, { status: 401 }) };
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return { error: NextResponse.json({ error: "Invalid session." }, { status: 401 }) };
-  return { userId: data.user.id };
+  return { userId: data.user.id, email: data.user.email ? data.user.email.toLowerCase() : null };
 }
 
 // A per-person ceiling on the routes that call the model, so one signed-in person (or a leaked token) cannot

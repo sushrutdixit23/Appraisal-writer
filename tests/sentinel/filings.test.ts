@@ -5,7 +5,7 @@
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { bseAnnouncementsUrl, classifyAnnouncement, fetchFilings, parseBseAnnouncements } from "../../app/sentinel/lib/filings";
+import { bseAnnouncementsUrl, classifyAnnouncement, classifyRisk, fetchFilings, parseBseAnnouncements } from "../../app/sentinel/lib/filings";
 import { watchFilings } from "../../app/sentinel/lib/filingWatch";
 import { getAdmin, isFailure } from "../../app/sentinel/lib/server";
 import { FakeBackend, useBackend } from "./fake-backend";
@@ -84,4 +84,49 @@ test("a company with no scrip code is skipped, and a failing feed is reported ag
   assert.equal(r.checked, 2);
   assert.equal(r.stored, 1);
   assert.deepEqual(r.failed, [`${other}: BSE answered 403.`]);
+});
+
+test("risk events: defaults, insolvency, an auditor leaving, a rating cut, a pledge and a CFO leaving are read; good news and routine notices are not", () => {
+  const cases: [string, string | null][] = [
+    ["Disclosure of defaults on payment of interest/repayment of principal amount on loans from banks / financial institutions", "default"],
+    ["Delay in payment of interest on Non-Convertible Debentures", "default"],
+    ["Intimation of admission of application under Section 7 of the IBC by the National Company Law Tribunal", "insolvency"],
+    ["Initiation of Corporate Insolvency Resolution Process (CIRP)", "insolvency"],
+    ["Resignation of Statutory Auditors", "auditor_resigned"],
+    ["Announcement under Regulation 30 - M/s ABC & Co., Statutory Auditors of the Company have tendered their resignation", "auditor_resigned"],
+    ["Credit Rating - CARE downgrades long term bank facilities to CARE BB", "rating_downgrade"],
+    ["Credit rating: outlook revised to Negative", "rating_downgrade"],
+    ["ICRA rating moved to Issuer Not Cooperating category", "rating_downgrade"],
+    ["Disclosure under SAST Regulation 31(1) and 31(2) - creation of pledge by promoter", "pledge"],
+    ["Invocation of pledge on promoter shares", "pledge"],
+    ["Resignation of Chief Financial Officer", "kmp_resigned"],
+    ["Credit rating reaffirmed at AA+ (Stable)", null],
+    ["Credit Rating upgraded to AA", null],
+    ["Release of pledge on promoter shares", null],
+    ["Resignation of Internal Auditor", null],
+    ["Appointment of Statutory Auditors", null],
+    ["Trading window closure", null],
+  ];
+  for (const [text, want] of cases) assert.equal(classifyRisk(text), want, text);
+  // a risk event outranks results in the same announcement, and results still classify when there is none
+  assert.equal(classifyAnnouncement("Outcome of Board Meeting - Financial Results and Resignation of Statutory Auditors"), "auditor_resigned");
+  assert.equal(classifyAnnouncement("Financial Results for the quarter ended September 30, 2026"), "results");
+});
+
+test("a risk event the watcher stores is also raised on the owner's alert desk once, with its clock; results are not raised", async () => {
+  const owner = randomUUID();
+  backend.unique.sentinel_alerts = ["workspace_id", "alert_key"];
+  const fetchFn = (async () => new Response(JSON.stringify(feed([row({ NEWSID: "r1", NEWSSUB: "Resignation of Statutory Auditors" }), row({ NEWSID: "r2", NEWSSUB: "Financial Results for the quarter" })])), { status: 200 })) as unknown as typeof fetch;
+  const now = new Date("2026-12-13T00:00:00Z");
+  const first = await watchFilings(admin(), [{ id: wsId, bse_code: "532540", owner_id: owner }], { fetchFn, now });
+  assert.equal(first.stored, 2);
+  assert.equal(first.alerts_raised, 1);
+  const alerts = backend.rowsOf("sentinel_alerts");
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].check_id, "filing:auditor_resigned");
+  assert.equal(alerts[0].severity, "high");
+  assert.equal(alerts[0].due_at, "2027-01-12T00:00:00.000Z");
+  const again = await watchFilings(admin(), [{ id: wsId, bse_code: "532540", owner_id: owner }], { fetchFn, now });
+  assert.equal(again.alerts_raised, 0);
+  assert.equal(backend.rowsOf("sentinel_alerts").length, 1);
 });

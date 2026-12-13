@@ -8,7 +8,40 @@
 // that sample's shape. Whether BSE answers a cloud server's request (it can refuse non-browser traffic) is learned the
 // first time the cron runs, and a refusal is reported in the cron's response, never swallowed.
 
-export type FilingKind = "results" | "annual_report";
+/** New figures (results, annual report) and the risk events a lender's early-warning policy names: each risk kind is also raised as an alert on the alert desk. */
+export type FilingKind = "results" | "annual_report" | RiskKind;
+export type RiskKind = "insolvency" | "default" | "auditor_resigned" | "rating_downgrade" | "pledge" | "kmp_resigned";
+
+export const RISK_KINDS: RiskKind[] = ["insolvency", "default", "auditor_resigned", "rating_downgrade", "pledge", "kmp_resigned"];
+export const isRiskKind = (k: string): k is RiskKind => (RISK_KINDS as string[]).includes(k);
+
+export const KIND_LABEL: Record<FilingKind, string> = {
+  results: "Results",
+  annual_report: "Annual report",
+  insolvency: "Insolvency proceeding",
+  default: "Default or delay in paying lenders",
+  auditor_resigned: "Statutory auditor resigned",
+  rating_downgrade: "Credit rating cut or under watch",
+  pledge: "Promoter shares pledged or pledge invoked",
+  kmp_resigned: "CFO, CEO, MD or an independent director resigned",
+};
+
+/** How serious each risk event is on the alert desk: a default, an insolvency petition or an auditor walking out is high; the rest are worth a look. */
+export const RISK_SEVERITY: Record<RiskKind, "high" | "medium"> = { insolvency: "high", default: "high", auditor_resigned: "high", rating_downgrade: "medium", pledge: "medium", kmp_resigned: "medium" };
+
+/** The risk event an announcement reports, from its subject, headline and subcategory, or null. Most serious first, so an announcement that names two is filed
+ * under the worse one. The wording follows the disclosures listed companies make under SEBI LODR Regulation 30 and SAST Regulation 31; it is read, not
+ * understood, so a human reads every alert before it is closed. */
+export function classifyRisk(text: string): RiskKind | null {
+  const t = text.toLowerCase();
+  if (/\b(insolvency (petition|proceeding|resolution|application)|corporate insolvency|cirp\b|nclt\b|national company law tribunal|winding[- ]up petition|interim resolution professional)/.test(t)) return "insolvency";
+  if (/\b(default (in|on) (the )?(payment|repayment|servicing)|disclosure of defaults?\b|defaults? on (loans|debt|borrowings|interest|ncds?|debentures)|delay in (payment|repayment|servicing) of (interest|principal|debt|dues)|non[- ]payment of (interest|principal)|failure to (pay|repay|service))/.test(t)) return "default";
+  if (/\b(resignation of (the )?(joint |statutory )?auditors?\b|(statutory|joint) auditors?\b.{0,40}\bresign)/.test(t)) return "auditor_resigned";
+  if (/\brating/.test(t) && /(downgrad|revised? (to |the outlook to )?negative|outlook (revised |changed )?to negative|watch with negative|negative implications|issuer not cooperating|non[- ]cooperat|rating.{0,20}withdrawn|\bd\b rating|lowered)/.test(t)) return "rating_downgrade";
+  if (/\b(pledge|encumbrance|invocation of)/.test(t) && !(/\brelease of (pledge|encumbrance)\b/.test(t) && !/\b(creation|invocation|invoked|created)\b/.test(t))) return "pledge";
+  if (/\bresignation of (the )?(chief financial officer|cfo|chief executive officer|ceo|managing director|whole[- ]time director|independent director)/.test(t)) return "kmp_resigned";
+  return null;
+}
 
 export type Filing = {
   external_id: string;
@@ -29,9 +62,11 @@ export function bseAnnouncementsUrl(scripCode: string, from: Date, to: Date, pag
   return `${BASE}?${q}`;
 }
 
-/** Results or annual report, from the words BSE puts in the subject, headline and subcategory. Everything else (trading-window
+/** A risk event (see classifyRisk), else results or annual report, from the words BSE puts in the subject, headline and subcategory. Everything else (trading-window
  * notices, share-certificate duplicates, board-meeting intimations) is not a new set of figures. */
 export function classifyAnnouncement(text: string): FilingKind | null {
+  const risk = classifyRisk(text);
+  if (risk) return risk;
   const t = text.toLowerCase();
   if (/\bannual report\b/.test(t) && !/\bnotice of (the )?\d*\w* ?(annual general|agm)/.test(t)) return "annual_report";
   // "Outcome of Board Meeting" carries the results when its text says so; a bare "intimation" of a meeting does not.

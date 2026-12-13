@@ -2,16 +2,18 @@
 // annual-report announcements it has not seen. Shared by the daily cron and the "check now" button.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { candidateFromFiling, type Candidate } from "./alerts";
+import { raiseAlerts } from "./alertsServer";
 import { fetchFilings } from "./filings";
 
-export type WatchTarget = { id: string; bse_code: string | null };
+export type WatchTarget = { id: string; bse_code: string | null; /** With it, a risk event (a default, an auditor resigning...) is also raised on the owner's alert desk. */ owner_id?: string | null };
 export type NewFiling = { workspace_id: string; kind: string; headline: string; filed_at: string | null; url: string | null };
-export type WatchResult = { checked: number; stored: number; failed: string[]; not_set_up?: boolean; /** What was stored on this run, for the alert email. */ fresh?: NewFiling[] };
+export type WatchResult = { checked: number; stored: number; failed: string[]; not_set_up?: boolean; /** What was stored on this run, for the alert email. */ fresh?: NewFiling[]; /** Risk events raised on the alert desk this run. */ alerts_raised?: number };
 
 const notSetUp = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message ?? ""));
 
 export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[], deps: { now?: Date; fetchFn?: typeof fetch } = {}): Promise<WatchResult> {
-  const result: WatchResult = { checked: 0, stored: 0, failed: [], fresh: [] };
+  const result: WatchResult = { checked: 0, stored: 0, failed: [], fresh: [], alerts_raised: 0 };
   for (const t of targets) {
     if (!t.bse_code) continue;
     result.checked++;
@@ -32,6 +34,13 @@ export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[]
     if (error && error.code !== "23505") { result.failed.push(`${t.id}: ${error.message}`); continue; }
     result.stored += fresh.length;
     for (const f of fresh) result.fresh!.push({ workspace_id: t.id, kind: f.kind, headline: f.headline, filed_at: f.filed_at ?? null, url: f.url ?? null });
+    // Risk events go on the alert desk too, with their clock. Before the alert desk's migration is run this does nothing; the filing is still stored.
+    const risky = fresh.map((f) => candidateFromFiling(f)).filter((c): c is Candidate => c !== null);
+    if (risky.length && t.owner_id) {
+      const raised = await raiseAlerts(admin, { id: t.id, owner_id: t.owner_id }, risky, deps.now ?? new Date());
+      result.alerts_raised! += raised.raised;
+      if (raised.error && !raised.not_set_up) result.failed.push(`${t.id}: alerts: ${raised.error}`);
+    }
   }
   return result;
 }

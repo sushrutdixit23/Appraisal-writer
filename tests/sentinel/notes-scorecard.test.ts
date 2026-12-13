@@ -48,3 +48,18 @@ test("backtest summary: catch rate over cases, false-alarm rate over controls, h
   assert.ok(s.catch.interval && s.catch.interval[0] > 0.37 && s.catch.interval[0] < 0.39 && s.catch.interval[1] > 0.96 && s.catch.interval[1] < 0.99, JSON.stringify(s.catch.interval)); // 4 of 5: about 38% to 96%
   assert.equal(summariseBacktest([]).catch.rate, null);
 });
+
+test("backtest summary: unseen cases are counted apart from the ones the readers were tuned on, and each false alarm is traced to its check", () => {
+  const row = (file: string, label: "case" | "control", flags: string[], seen = false) => ({ file, label, seen, flags, high: flags.length, medium: 0, flagged: flags.length > 0, top: null, not_read: [] });
+  const s = summariseBacktest([
+    row("seen1", "case", ["caro:caro_default"], true), row("seen2", "case", ["caro:caro_default"], true),
+    row("new1", "case", []), row("new2", "case", ["disclosures:regulator_action"]),
+    row("ok1", "control", ["disclosures:regulator_action"]), row("ok2", "control", []), row("ok3", "control", ["disclosures:regulator_action", "disclosures:regulator_action"]),
+  ]);
+  assert.deepEqual([s.catch.flagged, s.catch.n], [3, 4]);
+  assert.deepEqual([s.catch_seen.flagged, s.catch_seen.n], [2, 2]);
+  assert.deepEqual([s.catch_unseen.flagged, s.catch_unseen.n], [1, 2]);
+  // the regulator check fired on two of three healthy companies: the table puts it first, and counts a report once however often the check fired on it
+  assert.deepEqual(s.by_check[0], { check: "disclosures:regulator_action", cases: 1, controls: 2, case_files: ["new2"], control_files: ["ok1", "ok3"] });
+  assert.deepEqual(s.by_check[1], { check: "caro:caro_default", cases: 2, controls: 0, case_files: ["seen1", "seen2"], control_files: [] });
+});

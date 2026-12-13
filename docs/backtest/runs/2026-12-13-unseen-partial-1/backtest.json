@@ -1,0 +1,427 @@
+{
+  "run_on": "2026-12-13",
+  "summary": {
+    "catch": {
+      "n": 7,
+      "flagged": 6,
+      "rate": 0.8571428571428571,
+      "interval": [
+        0.4868654966809702,
+        0.9743210440510253
+      ]
+    },
+    "catch_unseen": {
+      "n": 1,
+      "flagged": 1,
+      "rate": 1,
+      "interval": [
+        0.20654329147389294,
+        1
+      ]
+    },
+    "catch_seen": {
+      "n": 6,
+      "flagged": 5,
+      "rate": 0.8333333333333334,
+      "interval": [
+        0.4364905634363539,
+        0.9699474141282696
+      ]
+    },
+    "false_alarm": {
+      "n": 11,
+      "flagged": 1,
+      "rate": 0.09090909090909091,
+      "interval": [
+        0.016231752262825964,
+        0.3773646254862038
+      ]
+    },
+    "hard_controls": {
+      "n": 0,
+      "flagged": 0,
+      "rate": null,
+      "interval": null
+    },
+    "by_check": [
+      {
+        "check": "maturity:maturity_borrowings",
+        "cases": 0,
+        "controls": 1,
+        "case_files": [],
+        "control_files": [
+          "control-cigniti-fy22"
+        ]
+      },
+      {
+        "check": "caro:caro16_viii",
+        "cases": 3,
+        "controls": 0,
+        "case_files": [
+          "case-sintex-fy20",
+          "case-srei-fy21",
+          "case-videocon-fy17"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "auditor_report",
+        "cases": 2,
+        "controls": 0,
+        "case_files": [
+          "case-srei-fy21",
+          "case-videocon-fy17"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "ratios:leverage_interest_cover",
+        "cases": 2,
+        "controls": 0,
+        "case_files": [
+          "case-futureretail-fy21",
+          "case-sintex-fy20"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "caro:caro_vii",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-brightcom-fy22"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "ratios:leverage_debt_equity",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-futureretail-fy21"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "related_parties:rpt_loans_to_insiders",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-gensol-fy24"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "related_parties:rpt_top_purchase_insider",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-gensol-fy24"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "related_parties:rpt_top_sale_insider",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-gensol-fy24"
+        ],
+        "control_files": []
+      }
+    ]
+  },
+  "rows": [
+    {
+      "file": "case-brightcom-fy22",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "caro:caro_vii"
+      ],
+      "high": 1,
+      "medium": 2,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.77 The auditor's CARO answer on statutory dues is not the clean one",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-ccd-fy19",
+      "label": "case",
+      "seen": true,
+      "flags": [],
+      "high": 0,
+      "medium": 1,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing"
+      ]
+    },
+    {
+      "file": "case-futureretail-fy21",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "ratios:leverage_interest_cover",
+        "ratios:leverage_debt_equity"
+      ],
+      "high": 2,
+      "medium": 5,
+      "flagged": true,
+      "top": "[Ratios the company discloses] p.6 Interest coverage ratio -0.27: earnings before interest and tax are negative: interest cover -0.27",
+      "not_read": [
+        "Receivables ageing",
+        "Contingent liabilities",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-gensol-fy24",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "related_parties:rpt_loans_to_insiders",
+        "related_parties:rpt_top_sale_insider",
+        "related_parties:rpt_top_purchase_insider"
+      ],
+      "high": 3,
+      "medium": 2,
+      "flagged": true,
+      "top": "[Related-party transactions] p.158 Loans, advances or guarantees given in the year to management, their relatives or companies they control: 7 parties, 232.66 in all",
+      "not_read": [
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-sintex-fy20",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "ratios:leverage_interest_cover",
+        "caro:caro16_viii"
+      ],
+      "high": 2,
+      "medium": 5,
+      "flagged": true,
+      "top": "[Ratios the company discloses] p.42 Interest coverage ratio -0.9 (last year 1.19): earnings before interest and tax are negative: interest cover -0.9",
+      "not_read": [
+        "Receivables ageing",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-srei-fy21",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 3,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.110 The auditor's CARO 2016 answer on default on borrowings is not the clean one (standalone)",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-videocon-fy17",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 1,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.52 The auditor's CARO 2016 answer on default on borrowings is not the clean one",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-adityabirlacapital-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses"
+      ]
+    },
+    {
+      "file": "control-avenuesupermarts-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-bajajfinance-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 4,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "control-cholamandalam-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 5,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-cigniti-fy22",
+      "label": "control",
+      "hard": false,
+      "flags": [
+        "maturity:maturity_borrowings"
+      ],
+      "high": 1,
+      "medium": 1,
+      "flagged": true,
+      "top": "[When borrowings fall due] p.188 100% of borrowings fall due within a year (26% of the liabilities in the table)",
+      "not_read": [
+        "Receivables ageing",
+        "Contingent liabilities",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-kpigreen-fy24",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 0,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Auditor's CARO answers",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-nucleus-fy22",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-sasken-fy22",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 0,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-shriramtransport-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-trent-fy21",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 3,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-waareert-fy24",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Contingent liabilities",
+        "Related-party transactions"
+      ]
+    }
+  ]
+}
