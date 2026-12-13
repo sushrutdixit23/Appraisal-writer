@@ -86,3 +86,19 @@ export function monthInFilename(name: string): { year: number; month: number } |
   }
   return monthInText(base.replace(/[_]+/g, " "));
 }
+
+/** A day from a transaction date cell, read day first: "2026-10-05", "05/10/2026", "05-10-26", "05-Oct-2026", "05 Oct 26". ISO "YYYY-MM-DD" or null. */
+export function parseDayCell(raw: string): string | null {
+  const s = raw.trim().toLowerCase().replace(/\s+/g, " ").replace(/ \d{1,2}:\d{2}(:\d{2})?( ?[ap]m)?$/, "");
+  let y: number, m: number, d: number;
+  let r = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (r) [y, m, d] = [Number(r[1]), Number(r[2]), Number(r[3])];
+  else if ((r = s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2}|\d{4})$/))) [y, m, d] = [year(r[3]), Number(r[2]), Number(r[1])];
+  else if ((r = s.match(/^(\d{1,2})[-./ ]([a-z]{3,9})[-./ ,]*(\d{2}|\d{4})$/))) {
+    const i = MONTHS.indexOf(r[2].slice(0, 3));
+    if (i < 0) return null;
+    [y, m, d] = [year(r[3]), i + 1, Number(r[1])];
+  } else return null;
+  if (!ok(y, m) || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return null;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
