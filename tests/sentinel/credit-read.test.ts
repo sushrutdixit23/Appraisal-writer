@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { serialiseNotes, type AnnualNotes } from "../../app/sentinel/lib/autofill/notes";
-import { buildCreditRead, verdictHeadline } from "../../app/sentinel/lib/creditRead";
+import { buildCreditRead, verdictChips, verdictHeadline } from "../../app/sentinel/lib/creditRead";
 import { buildForensicMemo } from "../../app/sentinel/lib/forensicMemo";
 import { st, ws } from "./helpers";
 
@@ -53,4 +53,23 @@ test("the memo opens with the same verdict the PDF and the deck use", () => {
   const first = memo.sections[0].blocks[0];
   assert.ok(first.kind === "paragraph");
   assert.equal(first.text, buildCreditRead(W, stmts, [], TODAY).verdict.headline);
+});
+
+test("the Overview strip's counts: findings first, zeros said in words, the figures' score last", () => {
+  const stmts = [year("FY25", "2025-03-31", 1000), year("FY26", "2026-03-31", 1300, { annual_report_notes: notes([fraud, ageing]) })];
+  const chips = verdictChips(buildCreditRead(W, stmts, [], TODAY));
+  assert.deepEqual(chips.map((c) => c.key), ["high", "medium", "covenants", "not_read", "figures"]);
+  assert.equal(chips[0].text, "1 high finding");
+  assert.equal(chips[0].colour, "oxblood");
+  assert.equal(chips[1].text, "1 medium finding");
+  assert.equal(chips[2].text, "No covenants on file");
+  assert.match(chips[4].text, /^Figures alone: /);
+
+  const quiet = verdictChips(buildCreditRead(W, [year("FY26", "2026-03-31", 1300, { annual_report_notes: notes([]) })], [], TODAY));
+  assert.equal(quiet[0].text, "No high findings");
+  assert.equal(quiet[0].colour, "inkSoft");
+
+  const breached = verdictChips(buildCreditRead(W, [year("FY26", "2026-03-31", 1300, { annual_report_notes: notes([]) })], [{ name: "Working capital line", metric: "current_ratio", comparator: "min", limit_value: 1.5 }], TODAY));
+  assert.equal(breached[2].text, "1 breached of 1 covenant");
+  assert.equal(breached[2].colour, "oxblood");
 });

@@ -23,6 +23,8 @@ import FindingDecision from "../../lib/shell/FindingDecision";
 import { decisionKey, type Decision } from "../../lib/findingDecisions";
 import { concernLine } from "../../lib/memoParts";
 import { BRIEF_CAVEAT, buildReadingBrief } from "../../lib/readingBrief";
+import { buildCreditRead, verdictChips } from "../../lib/creditRead";
+import { BRAND, TONE } from "../../lib/exportBrand";
 import { VIZ } from "../../lib/viz/tokens";
 import { computeRatios, findPriorYear } from "../../lib/engine";
 import { OperatingMetrics } from "../../lib/shell/OperatingMetrics";
@@ -209,6 +211,51 @@ export default function ProjectOverviewPage() {
         </section>
       )}
 
+      {!empty && latest && (() => {
+        // The verdict first: the same sentence the credit read PDF, deck and CSV open with, so the page and the exports never disagree.
+        const read = buildCreditRead(workspace, statements, covenants, new Date().toISOString().slice(0, 10));
+        const tone = TONE[read.verdict.tone];
+        const colour = BRAND[tone.colour];
+        const top = read.read_first.slice(0, 3);
+        return (
+          <section aria-label="Verdict" data-testid="verdict-strip" data-tone={read.verdict.tone} style={{ ...card, marginBottom: "1.8rem", padding: 0, overflow: "hidden", borderTop: `3px solid ${T.accent}` }}>
+            <div style={{ display: "flex", borderLeft: `6px solid ${colour}`, background: tone.wash }}>
+              <div style={{ padding: "1.1rem 1.4rem", minWidth: 0, flex: 1 }}>
+                <p style={{ ...eyebrow, margin: 0, display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <span><span aria-hidden="true" style={{ color: T.gold }}>{"\u25c6"}</span> Credit read{read.period_label ? `, ${read.period_label}` : ""}</span>
+                  <span data-testid="verdict-status" style={{ color: colour, fontWeight: 700 }}>{tone.label}</span>
+                </p>
+                <p data-testid="verdict-headline" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.45rem", lineHeight: 1.3, margin: "0.45rem 0 0 0", color: T.ink }}>{read.verdict.headline}</p>
+                <ul aria-label="Counts" style={{ listStyle: "none", margin: "0.8rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+                  {verdictChips(read).map((c) => (
+                    <li key={c.key} data-testid="verdict-chip" data-key={c.key} style={{ fontSize: "0.76rem", fontWeight: 600, padding: "0.2rem 0.6rem", borderRadius: 999, border: `1px solid ${BRAND[c.colour]}`, color: BRAND[c.colour], background: T.card }}>{c.text}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {top.length > 0 && (
+              <ol aria-label="Read first" style={{ listStyle: "none", margin: 0, padding: "0.3rem 1.4rem 0.2rem 1.4rem" }}>
+                {top.map((i) => (
+                  <li key={i.rank} data-testid="verdict-item" style={{ display: "flex", gap: "0.8rem", alignItems: "baseline", padding: "0.55rem 0", borderTop: i.rank === top[0].rank ? "none" : `1px solid ${T.rule}` }}>
+                    <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: "1.2rem", color: T.gold, minWidth: "1.1rem" }}>{i.rank}</span>
+                    <span style={{ fontSize: "0.86rem", lineHeight: 1.45, minWidth: 0 }}>
+                      <span style={{ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: i.severity === "high" ? T.oxblood : T.ochre, marginRight: "0.5rem" }}>{i.severity === "high" ? "High" : "Medium"}</span>
+                      {i.title}
+                      <span style={{ color: T.inkSoft }}>{i.page != null ? ` (p.${i.page})` : " (from the statements)"}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div style={{ display: "flex", gap: "1.2rem", flexWrap: "wrap", alignItems: "center", padding: "0.75rem 1.4rem", borderTop: `1px solid ${T.rule}`, fontSize: "0.82rem" }}>
+              {read.read_first.length > 0 && <a href="#read-first" style={{ color: T.accent, fontWeight: 600 }}>See every finding to read first, with the evidence</a>}
+              <Link href={`/sentinel/export${w}`} data-testid="verdict-export" style={{ color: T.accent, fontWeight: 600 }}>Download the credit read</Link>
+              <span style={{ color: T.inkSoft, fontSize: "0.74rem" }}>Read by rules from the filed report, no AI.</span>
+            </div>
+          </section>
+        );
+      })()}
+
       {!empty && (
         <section aria-label="Key figures" style={{ marginBottom: "1.8rem" }}>
           <p style={{ ...eyebrow, marginBottom: "0.6rem" }}>
@@ -219,7 +266,7 @@ export default function ProjectOverviewPage() {
               <StatTile ledger index={0} label="Revenue" value={fmt(own(latest.revenue_from_operations))} delta={makeDelta("amount", "higher", latest.revenue_from_operations, prior?.revenue_from_operations ?? null, vs)} spark={sameBasis.map((st) => own(st.revenue_from_operations))} sparkTitle="Revenue across the years on file" />
               <StatTile ledger index={1} label="Profit after tax" value={fmt(own(latest.profit_after_tax))} note={ratios?.["pat_margin"] != null ? `${pct(ratios["pat_margin"])} of revenue` : null} delta={makeDelta("amount", "higher", latest.profit_after_tax, prior?.profit_after_tax ?? null, vs)} spark={sameBasis.map((st) => own(st.profit_after_tax))} sparkTitle="Profit after tax across the years on file" />
               <StatTile ledger index={2} label="EBITDA margin" value={pct(ratios?.["ebitda_margin"])} delta={makeDelta("percent", "higher", ratios?.["ebitda_margin"] ?? null, priorMargin, vs)} spark={sameBasis.map((st) => (st.ebitda != null && st.revenue_from_operations ? st.ebitda / st.revenue_from_operations : null))} sparkTitle="EBITDA margin across the years on file" />
-              <StatTile ledger index={3} label="Health" value={h ? h.label : "No data"} note={h ? `${health!.categories.filter((c) => c.status !== "no_data").length} of ${health!.categories.length} checks have data` : null} />
+              <StatTile ledger index={3} label="Figures score" value={h ? h.label : "No data"} note={h ? `The figures alone, ${health!.categories.filter((c) => c.status !== "no_data").length} of ${health!.categories.length} checks have data; findings are in the verdict` : null} />
             </div>
           ) : (
             <p style={{ fontSize: "0.86rem", color: T.inkSoft }}>
@@ -318,7 +365,7 @@ export default function ProjectOverviewPage() {
         const brief = buildReadingBrief(workspace, statements, covenants);
         if (!brief) return null;
         return (
-          <section aria-label="Read first" style={{ marginBottom: "1.8rem" }} data-testid="reading-brief">
+          <section aria-label="Read first" id="read-first" style={{ marginBottom: "1.8rem", scrollMarginTop: "1rem" }} data-testid="reading-brief">
             <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Read first{brief.period_label ? `, ${brief.period_label}` : ""}</h2>
             <div style={{ ...card, padding: "0.9rem 1.1rem", borderTop: `2px solid ${T.accent}` }}>
               <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.6, fontWeight: 600 }} data-testid="reading-brief-headline">{brief.headline}</p>

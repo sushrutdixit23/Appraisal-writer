@@ -1389,6 +1389,11 @@ async function ready(page, url, waitFor) {
 
   await check("Read first: the brief orders the findings by its stated rules, gives each a reason and a page, and lists what was not read", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
+    // The page opens on the verdict, above the key figures, with the same top findings the brief lists.
+    assert.equal(await a.locator('[data-testid="verdict-strip"]').getAttribute("data-tone"), "attention");
+    assert.match(await a.locator('[data-testid="verdict-headline"]').textContent(), /^Read before relying on the figures: \d+ high findings?/);
+    assert.equal(await a.locator('[data-testid="verdict-item"]').count(), 3);
+    assert.ok(await a.locator('[data-testid="verdict-strip"]').evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('section[aria-label="Key figures"]')) & Node.DOCUMENT_POSITION_FOLLOWING)));
     assert.match(await a.locator('[data-testid="reading-brief-headline"]').textContent(), /^3 findings to read first, 3 with a page to open; \d+ things? (was|were) not read\.$/);
     const items = await a.locator('[data-testid="brief-item"]').allTextContents();
     assert.equal(items.length, 3); // by now earlier import checks have added later, empty years, so the covenants cannot be computed and correctly add nothing (a breached one is proven in the unit tests)
