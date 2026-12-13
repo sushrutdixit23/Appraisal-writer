@@ -67,6 +67,13 @@ export function yearOrderOrHeadings(page: PdfPage, figs: YearFigures): YearOrder
 /** A row's two year figures, this year's first. Null when the row has fewer than two. */
 export function yearsOf(row: Row, order: YearOrder, page?: PdfPage): { current: number; prior: number } | null {
   if (row.cells.length < 2) return null;
+  // A table with two dates, each split into non-current and current columns ("March 31, 2018 | March 31, 2017" over "Non Current | Current | Non Current |
+  // Current"): a row of four figures is the two parts of this year and the two of last year, each pair added.
+  if (page && row.cells.length === 4 && splitColumns(page)) {
+    const [a, b, c, d] = row.cells.map((x) => x.value);
+    const first = Math.round((a + b) * 100) / 100, second = Math.round((c + d) * 100) / 100;
+    return order === "current_first" ? { current: first, prior: second } : { current: second, prior: first };
+  }
   // A page that prints a restated opening balance as a third date column: the year and the year before are the first two of the row's last three figures.
   if (page && row.cells.length >= 3 && dateColumns(page) >= 3) {
     const [a, b, c] = row.cells.slice(-3).map((x) => x.value);
@@ -77,7 +84,7 @@ export function yearsOf(row: Row, order: YearOrder, page?: PdfPage): { current: 
 }
 
 /** A row label without a leading dash or bullet ("- Borrowings" is "Borrowings"). */
-export const bare = (label: string) => label.replace(/^[-\u2013\u2022*]\s*/, "").replace(/^(?:\(?(?:[ivx]{1,5}|[a-z]|\d{1,2})\)\s*|(?:[ivx]{1,5}|[a-z]|\d{1,2})\.\s+)/i, "");
+export const bare = (label: string) => label.replace(/^[-\u2013\u2022*]\s*/, "").replace(/^[IVX]{1,4}\s+(?=[A-Z])/, "").replace(/^(?:\(?(?:[ivx]{1,5}|[a-z]|\d{1,2})\)\s*|(?:[ivx]{1,5}|[a-z]|\d{1,2})\.\s+)/i, "");
 
 /** The rows on a page whose label matches, read as figure rows. */
 export function rowsOn(page: PdfPage, label: RegExp): Row[] {
@@ -143,11 +150,23 @@ function anchorPage(pages: PdfPage[], figs: YearFigures, anchors: NumericField[]
   return null;
 }
 
+/** With no profit and loss line read at all: the statement of profit and loss printed within a few pages after the balance sheet, a page headed so that has a
+ * revenue from operations row. */
+function profitAndLossNear(pages: PdfPage[], bs: PdfPage | null): PdfPage | null {
+  if (!bs) return null;
+  for (const p of pages) {
+    if (p.num <= bs.num || p.num > bs.num + 3) continue;
+    const top = p.text.split("\n").slice(0, 15).join(" ");
+    if (/statement of profit (?:and|&) loss|profit (?:and|&) loss account/i.test(top) && rowsOn(p, /^revenue from operations\b/i).length) return p;
+  }
+  return null;
+}
+
 /** The figures with low-confidence or missing lines read again from the statement page, as described above. Lines that cannot be read again are left as they were. */
 export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undefined): YearFigures | null {
   if (!figs) return null;
   const current: Figures = { ...figs.current }, prior: Figures = { ...(figs.prior ?? {}) };
-  const pl = anchorPage(pages, figs, PL_ANCHORS), bs = anchorPage(pages, figs, BS_ANCHORS);
+  const bs = anchorPage(pages, figs, BS_ANCHORS), pl = anchorPage(pages, figs, PL_ANCHORS) ?? profitAndLossNear(pages, bs);
   for (const [k, spec] of Object.entries(RELABEL) as [NumericField, { label: RegExp; on: "pl" | "bs" }][]) {
     const h = figs.current[k];
     if (h && h.confidence !== "low" && !noteNumber(h)) continue;
@@ -217,6 +236,20 @@ export function repairFigures(pages: PdfPage[], figs: YearFigures | null | undef
       if (figs.prior) prior.total_equity = { value: Math.round((yc.prior + yr.prior) * 100) / 100, source: src, confidence: "medium", derived: d };
     }
   }
+  // Total assets printed with no label but "Total" (Jaypee Infratech FY17): the balance sheet's first two rows labelled just Total, taken only when they agree,
+  // because the first is the assets and the second the equity and liabilities.
+  const ta = current.total_assets;
+  if ((!ta || ta.confidence === "low") && bs) {
+    const order = yearOrderOrHeadings(bs, figs);
+    const totals = order ? rowsOn(bs, /^total$/i).filter((r) => r.cells.length >= 2) : [];
+    const y1 = totals[0] ? yearsOf(totals[0], order!, bs) : null, y2 = totals[1] ? yearsOf(totals[1], order!, bs) : null;
+    if (y1 && y2 && y1.current > 0 && y1.current === y2.current && y1.prior === y2.prior) {
+      const src = `p.${bs.num} | Total | ${totals[0].cells.map((c) => String(c.value)).join("  ")}`;
+      const d = "the balance sheet's two Total rows, which agree";
+      current.total_assets = { value: y1.current, source: src, confidence: "medium", derived: d };
+      if (figs.prior) prior.total_assets = { value: y1.prior, source: src, confidence: "medium", derived: d };
+    }
+  }
   return { current, prior: figs.prior ? prior : null };
 }
 
@@ -228,13 +261,22 @@ function noteNumber(h: FieldHit): boolean {
   return nums.length >= 3 && Number(nums[0]!.replace(/[(),]/g, "")) === h.value;
 }
 
+/** Whether the page's headings split each date into non-current and current columns. */
+const SPLIT = /\bnon[\s-]*current\s+current\s+non[\s-]*current\s+current\b/i;
+const SPLIT_PAGES = new WeakMap<PdfPage, boolean>();
+function splitColumns(page: PdfPage): boolean {
+  let v = SPLIT_PAGES.get(page);
+  if (v == null) { v = SPLIT.test(page.text.replace(/\s+/g, " ")); SPLIT_PAGES.set(page, v); }
+  return v;
+}
+
 /** How many different "as at" dates the page's column headings give. Three where a restated opening balance sheet is printed beside the two years. */
 const DATE_COLUMNS = new WeakMap<PdfPage, number>();
 function dateColumns(page: PdfPage): number {
   const known = DATE_COLUMNS.get(page);
   if (known != null) return known;
   const seen = new Set<string>();
-  for (const m of page.text.replace(/\s+/g, " ").matchAll(/\bas at\s+((?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(?:\d{1,2},?\s*)?(?:19|20)\d\d)/gi)) {
+  for (const m of page.text.replace(/\s+/g, " ").matchAll(/\bas at\s+((?:\d{1,2}\s?(?:st|nd|rd|th)?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(?:\d{1,2},?\s*)?(?:19|20)\d\d)/gi)) {
     // "31st March, 2017" and "31st Mar., 2017" are one date: keyed by day, the month's first three letters and the year.
     const d = m[1].toLowerCase(), mon = /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.exec(d)?.[1] ?? "", yr = /(?:19|20)\d\d/.exec(d)?.[0] ?? "", day = /\b(\d{1,2})(?:st|nd|rd|th)?\b(?!\d)/.exec(d.replace(yr, ""))?.[1] ?? "";
     seen.add(`${day}${mon}${yr}`);

@@ -10,7 +10,7 @@ import type { NoteFinding } from "./ageing";
 export type StoreRead = { stores: { n: number; page: number; text: string } | null; area: { text: string; page: number } | null; sssg: { pct: number; page: number; text: string } | null; change: { from: number; to: number; page: number; text: string } | null };
 
 const n = (s: string) => Number(s.replace(/,/g, ""));
-const STORES = /\b(\d{1,2},\d{3}|\d{2,5})\s+(?:retail\s+)?stores\b(?:\s+(?:in|across|spread across)\s+(\d{1,4})\s+(?:cities|towns))?/i;
+const STORES = /(?<![\d.,])\b(\d{1,2},\d{3}|\d{2,5})\s+(?:retail\s+)?stores\b(?!\s*(?:and|&|,)\s*(?:spares?|spare parts|consumables)|\s+consumed)(?:\s+(?:in|across|spread across)\s+(\d{1,4})\s+(?:cities|towns))?/i;
 const AREA = /\b(\d{1,4}(?:\.\d{1,2})?)\s*(million|mn|lakh|lac)\s+(?:square feet|sq\.?\s*ft\.?|sq\.?\s*feet)/i;
 const SSSG = /(?:same[\s-]*store(?:s)?(?:\s+sales)?(?:\s+growth)?|like[\s-]*for[\s-]*like(?:\s+sales)?(?:\s+growth)?|\bSSSG\b|\bLFL\b)[^.%]{0,60}?(?:of|at|was|stood at|:)?\s*(\(?[-\u2212]?\d{1,3}(?:\.\d{1,2})?\)?)\s*%/i;
 const CHANGE = /from\s+(\d{1,2},\d{3}|\d{2,5})\s+stores\s+(?:as on [^.]{0,30}?\s+)?to\s+(\d{1,2},\d{3}|\d{2,5})(?:\s+stores)?/i;
