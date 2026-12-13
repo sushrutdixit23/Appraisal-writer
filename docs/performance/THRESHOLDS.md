@@ -18,6 +18,8 @@ by a pull request that says why.
 | GSTR-1 against GSTR-3B taxable supplies, same GSTIN and month | more than 2% apart | more than 10% apart | The two returns report the same sales; small gaps come from amendments and timing, a large one from tax declared in GSTR-1 but not paid in GSTR-3B (added in P8) |
 | Ten largest B2B buyers' share of taxable value, in a year | above 50% | above 75% | A few buyers leaving would take most of the sales with them (added in P8) |
 | Credit notes as % of gross taxable value, in a year | above 5% | above 10% | Heavy returns or discounts after the sale, or sales booked and reversed (added in P8) |
+| Same-store sales growth from the store MIS, in a year | below 0% | below -5% | Like-for-like stores selling less than a year earlier means growth is coming only from new stores (added in P9) |
+| Store MIS sales for a year against audited revenue | more than 5% apart | more than 15% apart | The MIS is the borrower's own; online, franchise and other income explain a few percent, not more (added in P9) |
 | Fixed-charge cover | below 1.5x | below 1.1x | Common sanction covenant floor for retail |
 | Rent as % of sales | above 12% | above 18% | Indian organised retail usually runs 6 to 10% |
 | Quarters do not add to the year | more than 1 crore apart | - | A reading check: Q4 is printed as the year minus nine months |

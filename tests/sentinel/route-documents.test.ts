@@ -198,3 +198,16 @@ test("a GSTR-1 JSON reads to a preview and saves its buyer and state splits", as
   assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
   assert.ok(backend.tables.sentinel_period_facts.some((f) => f.dimension_type === "counterparty" && f.metric === "gstr1_buyer_taxable"));
 });
+
+test("a store MIS in Excel reads to a preview by store and saves", async () => {
+  const { longRows, toXlsx } = await import("./fixtures/stores/make");
+  const form = new FormData();
+  form.set("workspace_id", mine);
+  form.set("file", new File([new Uint8Array(await toXlsx(longRows()))], "store_mis.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  const res = await POST(new Request(URL0, { method: "POST", headers: auth("tok-a"), body: form }));
+  assert.equal(res.status, 200);
+  const p = await res.json();
+  assert.equal(p.doc_type, "store_mis");
+  assert.equal((await POST(json("tok-a", "POST", { workspace_id: mine, save: p }))).status, 201);
+  assert.ok(backend.tables.sentinel_period_facts.some((f) => f.dimension_type === "store" && f.metric === "store_sales"));
+});
