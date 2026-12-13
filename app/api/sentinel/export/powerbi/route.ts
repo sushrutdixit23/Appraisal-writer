@@ -4,9 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { ownFromCrore } from "../../../../sentinel/lib/performance/display";
-import { buildGstBridge } from "../../../../sentinel/lib/performance/gstBridge";
-import { loadDocFacts } from "../../../../sentinel/lib/performance/load";
-import { buildGstMonthly } from "../../../../sentinel/lib/performance/monthly";
+import { loadDocSet } from "../../../../sentinel/lib/performance/docSet";
 import { buildRetailPerformance } from "../../../../sentinel/lib/performance/retail";
 import { buildPowerBiKit } from "../../../../sentinel/lib/powerbi/kit";
 import { getAdmin, isFailure, loadExportContext, safeFilename } from "../../../../sentinel/lib/server";
@@ -23,9 +21,7 @@ export async function POST(req: Request) {
   const fyStart = workspace.fiscal_year_start_month ?? 4;
   try {
     const retail = buildRetailPerformance(workspace, statements);
-    const docs = await loadDocFacts(a.admin, workspace.id, "gstr3b");
-    const gst = docs.facts.length ? buildGstMonthly(docs.facts, fyStart) : null;
-    const bridge = gst ? buildGstBridge(workspace, statements, gst.series) : null;
+    const { gst, bridge, stock, bank, gstr1, stores } = await loadDocSet(a.admin, workspace, statements);
     const { zip } = await buildPowerBiKit({
       company: workspace.company_name,
       unitLabel: du.ownLabel(unit),
@@ -34,6 +30,10 @@ export async function POST(req: Request) {
       retail,
       gst,
       bridge,
+      stock,
+      bank,
+      gstr1,
+      stores,
       generatedOn: new Date().toISOString().slice(0, 10),
     });
     const base = safeFilename(workspace.company_name);
