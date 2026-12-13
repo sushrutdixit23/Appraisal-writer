@@ -7,7 +7,7 @@ import type { DimensionType, Grain, PeriodFact } from "./types";
 const pad = (n: number) => String(n).padStart(2, "0");
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const GRAINS: Grain[] = ["month", "quarter", "year"];
-const DIMS: DimensionType[] = ["total", "state", "store", "channel", "segment", "hsn", "gstin", "counterparty"];
+const DIMS: DimensionType[] = ["total", "state", "store", "channel", "segment", "hsn", "gstin", "counterparty", "account"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export const isIsoDate = (s: unknown): s is string => typeof s === "string" && ISO.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z"));
