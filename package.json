@@ -48,7 +48,7 @@
     "react-dom": "19.3.1",
     "resend": "^6.43.1",
     "tesseract.js": "^7.0.0",
-    "unpdf": "^1.6.2"
+    "unpdf": "^3.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
