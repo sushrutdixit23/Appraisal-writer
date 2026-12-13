@@ -26,7 +26,7 @@
 | Concall / transcript reader | **Hide** | A model reads it (checked by quote), so it is the one place the philosophy bends. Useful, unverified on real calls, and not forensic of statements. |
 | Draft earnings note (.docx) | **Hide** | A results-day deliverable. Replace with a **forensic memo**: the findings with their pages, ready to send. |
 | Peer valuation, football field, P/E, EV/EBITDA, market price entry, live price feed | **Drop from the main flow** | Valuation is where Screener and Bloomberg win and where Sentinel has no edge. The one exception: show no valuation at all rather than a stale one. |
-| Board deck (PPTX), MIS pack (PDF) | **Drop** | Presentation formats for a different buyer. Keep the Excel export: analysts live in Excel. |
+| Credit read (PDF) and credit committee deck (PPTX), formerly the MIS pack and board deck | **Keep, rebuilt for credit** | Rebuilt in Dec 2026 to open on the forensic verdict, the findings to read first with their pages, covenant headroom and what was not read, so they carry the same read as the memo to a credit committee. Keep the Excel export too: analysts live in Excel. |
 | Operating metrics (attrition, utilisation, headcount, order book) | **Hide** | Manual entry of non-forensic KPIs. |
 | Confidence calibration | **Hide until there is data** | It needs a quarter of real approve/reject decisions to mean anything. Showing an empty calibration page costs credibility. |
 | Decision memory | **Keep, quietly** | "We already answered this flag last year" is a real saving once there are users. Invisible until then. |

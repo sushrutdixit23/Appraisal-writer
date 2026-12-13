@@ -11,7 +11,8 @@ import { TOPIC_LABEL, compareCommentary, type CommentaryItem } from "./transcrip
 
 export type NoteTable = { head: string[]; rows: string[][]; /** Columns after the first are right-aligned figures. */ numeric: boolean };
 export type NoteBlock =
-  | { kind: "paragraph"; text: string; italic?: boolean }
+  /** tone: set on a verdict line only; the Word file draws it as a shaded panel in that tone (exportBrand.ts TONE). */
+  | { kind: "paragraph"; text: string; italic?: boolean; tone?: "attention" | "watch" | "clear" }
   | { kind: "bullets"; items: string[] }
   | { kind: "table"; table: NoteTable };
 export type NoteSection = { heading: string; blocks: NoteBlock[] };

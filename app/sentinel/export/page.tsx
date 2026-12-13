@@ -17,6 +17,44 @@ import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { SANS, SERIF, T } from "../lib/theme";
 import type { Workspace } from "../lib/types";
 
+/** The three files a credit committee reads; the page leads with these, and lists the rest under More formats. */
+const FEATURED = ["export-kpi-pdf", "export-kpi-pptx", "export-memo"];
+const eyebrow: React.CSSProperties = { fontFamily: SANS, fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.inkSoft, margin: 0 };
+
+function FormatTag({ filename }: { filename: string }) {
+  const ext = (filename.split(".").pop() ?? "").toUpperCase();
+  return <span aria-hidden style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: "0.66rem", fontWeight: 600, letterSpacing: "0.04em", textAlign: "center", color: T.slate, border: `1px solid ${T.rule}`, borderRadius: 2, padding: "0.2rem 0", background: T.background }}>{ext}</span>;
+}
+
+function Outcome({ id, failed, done }: { id: string; failed: { id: string; message: string } | null; done: string | null }) {
+  if (failed?.id === id) return <p role="alert" style={{ fontSize: "0.78rem", color: T.oxblood, margin: "0 0 0.5rem 0" }}>{failed.message}</p>;
+  if (done === id) return <p role="status" style={{ fontSize: "0.78rem", color: T.green, margin: "0 0 0.5rem 0" }}>Downloaded.</p>;
+  return null;
+}
+
+function ExportButton({ entry, tone, busy, failed, done, onRun }: { entry: ExportEntry; tone: "primary" | "secondary"; busy: string | null; failed: { id: string; message: string } | null; done: string | null; onRun: (e: ExportEntry) => void }) {
+  const primary = tone === "primary";
+  return (
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <button
+        type="button"
+        data-testid={entry.testid}
+        onClick={() => onRun(entry)}
+        disabled={busy !== null}
+        style={{ flex: 1, textAlign: "left", fontFamily: SANS, cursor: busy ? "default" : "pointer", opacity: busy && busy !== entry.id ? 0.55 : 1, background: primary ? T.accent : T.background, border: `1px solid ${primary ? T.accent : T.rule}`, borderRadius: 3, padding: primary ? "1.1rem 1.2rem" : "0.8rem 1rem", color: primary ? "#FFFFFF" : T.ink, display: "flex", flexDirection: "column", gap: 4 }}
+      >
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.8rem" }}>
+          <span style={{ fontFamily: primary ? SERIF : SANS, fontSize: primary ? "1.3rem" : "0.92rem", fontWeight: 600, color: primary ? "#FFFFFF" : T.accent }}>{busy === entry.id ? "Preparing\u2026" : entry.label}</span>
+          <span style={{ fontSize: "0.72rem", fontWeight: 600, letterSpacing: "0.06em", color: primary ? T.accentSoft : T.inkSoft, whiteSpace: "nowrap" }}>{(entry.job.filename.split(".").pop() ?? "").toUpperCase()}</span>
+        </span>
+        <span style={{ fontSize: primary ? "0.82rem" : "0.76rem", color: primary ? T.accentSoft : T.inkSoft, lineHeight: 1.5 }}>{entry.hint}</span>
+        {primary && <span style={{ marginTop: "auto", paddingTop: "0.7rem", fontSize: "0.8rem", fontWeight: 600, color: "#FFFFFF" }}>Download the credit read {"\u2192"}</span>}
+      </button>
+      <Outcome id={entry.id} failed={failed} done={done} />
+    </div>
+  );
+}
+
 const selectStyle: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.85rem", padding: "0.4rem 0.6rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
 
 export default function ExportPage() {
@@ -59,6 +97,9 @@ export default function ExportPage() {
   const unitLabel = du.unit === "as_reported" ? "as reported" : du.unit.replace("INR_", "").toLowerCase();
   const sections = exportSections(workspace.id, workspace.company_name, du.unit, { policy: policyCheck?.policy ?? undefined, charges_csv: chargesCsv || undefined });
   const w = `?workspace=${workspace.id}`;
+  const all = sections.flatMap((sec) => sec.entries);
+  const primary = all.find((en) => en.testid === "export-kpi-pdf");
+  const secondary = all.filter((en) => en.testid !== "export-kpi-pdf" && FEATURED.includes(en.testid));
 
   async function run(entry: ExportEntry) {
     setBusy(entry.id); setFailed(null); setDone(null);
@@ -75,30 +116,57 @@ export default function ExportPage() {
         </select>
       </div>
 
-      {sections.map((sec) => (
-        <section key={sec.title} aria-label={sec.title} style={{ background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem", marginBottom: "1.2rem" }}>
-          <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.35rem", margin: "0 0 0.25rem 0", color: T.accent }}>{sec.title}</h2>
-          <p style={{ fontSize: "0.82rem", color: T.inkSoft, margin: "0 0 1rem 0", lineHeight: 1.55 }}>{sec.note.replace("(" + du.unit + ")", `(${unitLabel})`)}</p>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "0.7rem" }}>
-            {sec.entries.map((en) => (
-              <li key={en.id}>
-                <button
-                  type="button"
-                  data-testid={en.testid}
-                  onClick={() => run(en)}
-                  disabled={busy !== null}
-                  style={{ width: "100%", textAlign: "left", fontFamily: SANS, cursor: busy ? "default" : "pointer", opacity: busy && busy !== en.id ? 0.55 : 1, background: T.background, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0.75rem 0.9rem", color: T.ink }}
-                >
-                  <span style={{ display: "block", fontSize: "0.9rem", fontWeight: 600, color: T.accent }}>{busy === en.id ? "Preparing…" : en.label}</span>
-                  <span style={{ display: "block", fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.5, marginTop: 3 }}>{en.hint}</span>
-                </button>
-                {failed?.id === en.id && <p role="alert" style={{ fontSize: "0.78rem", color: T.oxblood, margin: "0.35rem 0 0 0" }}>{failed.message}</p>}
-                {done === en.id && <p role="status" style={{ fontSize: "0.78rem", color: T.green, margin: "0.35rem 0 0 0" }}>Downloaded.</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <section aria-label="Credit pack" data-testid="credit-pack" style={{ background: T.card, border: `1px solid ${T.rule}`, borderTop: `3px solid ${T.accent}`, borderRadius: 3, padding: "1.5rem 1.6rem 1.4rem", marginBottom: "1.6rem" }}>
+        <p style={eyebrow}><span aria-hidden style={{ color: T.gold }}>{"\u25c6"}</span> The credit pack</p>
+        <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.7rem", lineHeight: 1.15, margin: "0.35rem 0 0.4rem 0", color: T.ink }}>Send the read, not the raw data</h2>
+        <p style={{ fontSize: "0.86rem", color: T.inkSoft, margin: "0 0 1.1rem 0", lineHeight: 1.6, maxWidth: "46rem" }}>
+          The PDF, the deck and the memo open the same way: the verdict, the findings to read first with their page and printed words, covenant headroom, and what Sentinel did not read. Amounts follow your display unit ({unitLabel}).
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: "0.8rem", alignItems: "stretch" }}>
+          {primary && <ExportButton entry={primary} tone="primary" busy={busy} failed={failed} done={done} onRun={run} />}
+          <div style={{ display: "grid", gap: "0.8rem" }}>
+            {secondary.map((en) => <ExportButton key={en.id} entry={en} tone="secondary" busy={busy} failed={failed} done={done} onRun={run} />)}
+          </div>
+        </div>
+        <ul aria-label="What every file opens with" style={{ listStyle: "none", margin: "1.1rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+          {["Verdict", "Read first, with pages", "Covenant headroom", "What was not read", "Five-year trend", "Sign-off block"].map((t) => (
+            <li key={t} style={{ fontSize: "0.72rem", color: T.inkSoft, border: `1px solid ${T.rule}`, borderRadius: 999, padding: "0.18rem 0.6rem", background: T.background }}>{t}</li>
+          ))}
+        </ul>
+      </section>
+
+      <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.35rem", margin: "0 0 0.7rem 0", color: T.accent }}>More formats</h2>
+      {sections.map((sec) => {
+        const rest = sec.entries.filter((en) => !FEATURED.includes(en.testid));
+        if (rest.length === 0) return null;
+        return (
+          <section key={sec.title} aria-label={sec.title} style={{ background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1rem 1.4rem 0.4rem", marginBottom: "1.2rem" }}>
+            <h3 style={{ ...eyebrow, margin: "0 0 0.2rem 0" }}>{sec.title}</h3>
+            <p style={{ fontSize: "0.8rem", color: T.inkSoft, margin: "0 0 0.4rem 0", lineHeight: 1.55 }}>{sec.note.replace("(" + du.unit + ")", `(${unitLabel})`)}</p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {rest.map((en, i) => (
+                <li key={en.id} style={{ borderTop: i === 0 ? "none" : `1px solid ${T.rule}` }}>
+                  <button
+                    type="button"
+                    data-testid={en.testid}
+                    onClick={() => run(en)}
+                    disabled={busy !== null}
+                    style={{ width: "100%", display: "grid", gridTemplateColumns: "3.4rem minmax(0, 1fr) auto", gap: "0.9rem", alignItems: "center", textAlign: "left", fontFamily: SANS, cursor: busy ? "default" : "pointer", opacity: busy && busy !== en.id ? 0.55 : 1, background: "transparent", border: "none", padding: "0.7rem 0", color: T.ink }}
+                  >
+                    <FormatTag filename={en.job.filename} />
+                    <span>
+                      <span style={{ display: "block", fontSize: "0.88rem", fontWeight: 600, color: T.ink }}>{en.label}</span>
+                      <span style={{ display: "block", fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.5, marginTop: 2 }}>{en.hint}</span>
+                    </span>
+                    <span style={{ fontSize: "0.78rem", fontWeight: 600, color: T.accent, whiteSpace: "nowrap" }}>{busy === en.id ? "Preparing\u2026" : "Download"}</span>
+                  </button>
+                  <Outcome id={en.id} failed={failed} done={done} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
       <section aria-label="Lender policy for the memo" data-testid="policy-section" style={{ background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem", marginBottom: "1.2rem" }}>
         <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.35rem", margin: "0 0 0.25rem 0", color: T.accent }}>Lender policy for the memo</h2>

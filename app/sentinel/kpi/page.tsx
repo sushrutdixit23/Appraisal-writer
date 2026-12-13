@@ -365,7 +365,7 @@ export default function KpiDashboardPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${selected.company_name.replace(/\s+/g, "_")}_MIS_Pack.pdf`;
+      a.download = `${selected.company_name.replace(/\s+/g, "_")}_Credit_Read.pdf`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -395,7 +395,7 @@ export default function KpiDashboardPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${selected.company_name.replace(/\s+/g, "_")}_Board_Deck.pptx`;
+      a.download = `${selected.company_name.replace(/\s+/g, "_")}_Credit_Committee_Deck.pptx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
