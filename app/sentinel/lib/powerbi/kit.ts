@@ -111,9 +111,9 @@ const M_TYPE: Record<ColType, string> = { text: "type text", date: "type date", 
 const q = (name: string) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
 const tabs = (n: number) => "\t".repeat(n);
 
-function tableTmdl(spec: TableSpec): string {
+export function tableTmdl(spec: TableSpec, measures: Measure[] = MEASURES): string {
   const out: string[] = [`${tabs(1)}table ${q(spec.name)}`, `${tabs(2)}description: ${spec.description}`, ""];
-  for (const m of MEASURES.filter((x) => x.table === spec.name)) {
+  for (const m of measures.filter((x) => x.table === spec.name)) {
     const lines = m.expression.split("\n");
     if (lines.length === 1) out.push(`${tabs(2)}measure ${q(m.name)} = ${lines[0]}`);
     else out.push(`${tabs(2)}measure ${q(m.name)} =`, ...lines.map((l) => `${tabs(4)}${l}`));
@@ -143,23 +143,23 @@ function tableTmdl(spec: TableSpec): string {
   return out.join("\n");
 }
 
-/** The whole model as one TMDL script, for Power BI Desktop's TMDL view (paste, then Apply). */
-export function modelTmdl(): string {
+/** The whole model as one TMDL script, for Power BI Desktop's TMDL view (paste, then Apply). The portfolio kit passes its own tables. */
+export function modelTmdl(tables: TableSpec[] = TABLES, relationships: { from: string; to: string }[] = RELATIONSHIPS, measures: Measure[] = MEASURES): string {
   const parts = [
     "createOrReplace",
     "",
     `${tabs(1)}expression DataFolder = "C:\\Sentinel\\data\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]`,
     `${tabs(2)}description: The folder holding the Sentinel CSV files, ending in a backslash.`,
     "",
-    ...TABLES.map(tableTmdl),
-    ...RELATIONSHIPS.map((r, i) => [`${tabs(1)}relationship sentinel_rel_${i + 1}`, `${tabs(2)}fromColumn: ${r.from}`, `${tabs(2)}toColumn: ${r.to}`, ""].join("\n")),
+    ...tables.map((t) => tableTmdl(t, measures)),
+    ...relationships.map((r, i) => [`${tabs(1)}relationship sentinel_rel_${i + 1}`, `${tabs(2)}fromColumn: ${r.from}`, `${tabs(2)}toColumn: ${r.to}`, ""].join("\n")),
   ];
   return parts.join("\n");
 }
 
 /** The measures as plain DAX, to paste one at a time with New measure. */
-export function measuresDax(): string {
-  return MEASURES.map((m) => `-- ${m.table}: ${m.description}\n-- Format: ${m.format}\n${m.name} =\n${m.expression}\n`).join("\n");
+export function measuresDax(measures: Measure[] = MEASURES): string {
+  return measures.map((m) => `-- ${m.table}: ${m.description}\n-- Format: ${m.format}\n${m.name} =\n${m.expression}\n`).join("\n");
 }
 
 export type KitInput = StarInput & { company: string; unitLabel: string; generatedOn: string };
