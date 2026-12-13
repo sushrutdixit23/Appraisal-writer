@@ -9,7 +9,8 @@
 //
 // The JSON is for `npm run demo -- --real` (no database). The SQL is for a real Supabase project: it adds each company as a
 // project owned by the account with that email, skips any company that account already has under the same name, and is safe to
-// run twice. The .local.sql file is not committed (.gitignore), because it carries your email.
+// run twice. Running a newer file replaces the periods an earlier run of this script added (it knows them by their source file,
+// "<report>.pdf (basis)"); a period you entered or imported yourself is never touched. The .local.sql file is not committed (.gitignore), because it carries your email.
 //
 // Which reports, and as what, is data/report-seed/manifest.json. The held-out back-test retail controls (Avenue Supermarts,
 // Trent, Shoppers Stop FY21) are deliberately not in it.
@@ -47,6 +48,8 @@ async function readFolder(folder) {
     for (const basis of ["consolidated", "standalone"]) {
       try {
         const result = autofillFromPdfPages(pages, { preferredBasis: basis });
+        // With no unit printed, the Import page would take the figures as crore, which is wrong for a report in rupees or lakh.
+        if (!result.unit.unit) { report.push(`${m.company_name} (${basis}): no unit found on the statement pages, left out`); continue; }
         files.push({ name: `${m.file}.pdf (${basis})`, result, unit: result.unit.unit });
       } catch (e) { report.push(`${m.company_name} (${basis}): ${e.message}`); }
     }
@@ -106,7 +109,8 @@ function writeSql(email) {
   const out = [
     "-- Companies read from annual reports by Sentinel's own rules (scripts/make-report-seed.cjs). Run in the Supabase SQL editor.",
     "-- Each becomes a project owned by the account below. A company that account already has under the same name is left alone,",
-    "-- and so is a period already on file, so running it twice adds nothing. Figures were read by rules, not hand-checked.",
+    "-- A period an earlier run of this file added is replaced; a period you entered or imported yourself is left alone.",
+    "-- Figures were read by rules, not hand-checked.",
     "",
     `do $$ begin if ${owner} is null then raise exception 'No Supabase user with that email: sign in to Sentinel once, then run this again.'; end if; end $$;`,
     "",
@@ -119,7 +123,16 @@ function writeSql(email) {
       `where not exists (select 1 from sentinel_workspaces where owner_id = ${owner} and lower(company_name) = lower(${name}));`,
       ""
     );
-    for (const s of tables.sentinel_statements.filter((x) => x.workspace_id === w.id)) {
+    const own = tables.sentinel_statements.filter((x) => x.workspace_id === w.id);
+    const sources = [...new Set(own.map((x) => x.source_file.replace(/ \((consolidated|standalone)\)$/, "")))]
+      .flatMap((f) => [`${f} (consolidated)`, `${f} (standalone)`]);
+    out.push(
+      "delete from sentinel_statements s using sentinel_workspaces w",
+      `where s.workspace_id = w.id and w.owner_id = ${owner} and lower(w.company_name) = lower(${name})`,
+      `and s.source_file in (${sources.map(q).join(", ")});`,
+      ""
+    );
+    for (const s of own) {
       const record = Object.entries(s).filter(([k, v]) => !["id", "workspace_id", "review_cycle_id"].includes(k) && v !== null && v !== undefined);
       out.push(
         `insert into sentinel_statements (workspace_id, ${record.map(([k]) => k).join(", ")})`,

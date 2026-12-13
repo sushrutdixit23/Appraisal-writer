@@ -20,7 +20,7 @@ import type { NumericField } from "../fields";
 import { readAnnualNotes, summarise as summariseNotes } from "./notes";
 import { readUnbilledTotals, type UnbilledRead } from "./unbilled";
 import { checkAndDowngrade, deriveFields, type Raw } from "./derive";
-import { matchLabel, statementOfHeading, type StatementKind, type Target } from "./labels";
+import { matchLabel, normaliseLabel, statementOfHeading, type StatementKind, type Target } from "./labels";
 import { findDates, findFiscalYearRanges, periodForEndDate } from "./periods";
 import { AutofillError, type AutofillOptions, type AutofillPeriod, type AutofillResult, type Confidence } from "./types";
 import type { Basis, PeriodType } from "../types";
@@ -58,7 +58,13 @@ export function joinWrappedLines(lines: string[]): string[] {
     const line = lines[i].trim();
     if (!line) continue;
     const next = lines[i + 1]?.trim();
-    if (next && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
+    const after = lines[i + 2]?.trim();
+    // A label printed over two lines with its figures on a third ("Profit / (Loss) for the year (after adjustment for share" / "of associates and
+    // minority interest)" / "(291139.19)  (125676.60)").
+    if (next && after && !splitRow(line) && !splitRow(next) && /^[a-z(&,]/.test(next) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
+      out.push(`${line} ${next} ${after}`);
+      i += 2;
+    } else if (next && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next}`);
       i++;
     } else {
@@ -94,8 +100,11 @@ const KIND_PHRASES: [RegExp, ColKind][] = [
 // last), a full year one.
 const GROUP_SIZE: Record<ColKind, number> = { quarter: 3, nine: 2, half: 2, year: 1, unknown: 1 };
 
+// The first month of a span printed as a column heading ("April 2017 - March 2018", Gammon): the column ends with the second.
+const SPAN_START = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\s*(?:-|\u2013|to)\s*(?=(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b)/gi;
+
 export function readColumns(headerLines: string[], fyStartMonth = 4): Column[] {
-  const text = headerLines.join("\n");
+  const text = headerLines.join("\n").replace(SPAN_START, "");
   const dates = [...findDates(text), ...findFiscalYearRanges(text, fyStartMonth)].sort((a, b) => a.index - b.index);
   if (dates.length === 0) return [];
   const phrases: { index: number; kind: ColKind }[] = [];
@@ -144,14 +153,28 @@ type PageRead = {
   notes: string[];
 };
 
-function inferStatement(lines: string[]): StatementKind {
+function statementCounts(lines: string[]): Record<StatementKind, number> {
   const counts: Record<StatementKind, number> = { pl: 0, bs: 0, cf: 0 };
   for (const l of lines) {
     const row = splitRow(l);
     if (!row) continue;
     for (const kind of ["pl", "bs", "cf"] as StatementKind[]) if (matchLabel(row.label, kind)) counts[kind]++;
   }
+  return counts;
+}
+
+function inferStatement(lines: string[]): StatementKind {
+  const counts = statementCounts(lines);
   return (Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] as StatementKind) ?? "pl";
+}
+
+/** A page with no statement heading usually continues the statement before it, but some reports print the heading only in the margin
+ * ("CONSOLIDATED FINANCIAL STATEMENTS" over a profit and loss page that follows the balance sheet). When the page's own lines are plainly
+ * another statement's (several of them, and hardly any of the previous one's), they win. */
+function continuedStatement(lines: string[], previous: StatementKind): StatementKind {
+  const counts = statementCounts(lines);
+  const [best, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] as [StatementKind, number];
+  return best !== previous && n >= 4 && counts[previous] * 3 <= n ? best : previous;
 }
 
 function previousYear(iso: string): string {
@@ -160,6 +183,7 @@ function previousYear(iso: string): string {
   return `${y - 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
+const NOTE_REF = /^(?:\d{1,3}|\d{1,2}\.\d{1,2})$/;
 const RUNNING_HEAD = /\b(?:annual|integrated)\s+report\b/i;
 const NOTE_REF_TAIL = /\s+\d{1,2}\s?\([a-z]{1,2}\)$/i;
 // A list of dotted note references ("Depreciation and amortization expenses  2.2, 2.4.2 and 2.21  4,902  4,812"): the last
@@ -178,32 +202,116 @@ const PARENTS: Parent[] = [
   { name: "Trade payables", heading: /^trade payables$/i, parts: [{ pattern: /dues of creditors other than/i, targets: ["payables_other"] }, { pattern: /dues of (?:micro|small)/i, targets: ["payables_micro"] }] },
 ];
 
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/** Columns named by a day and month printed once ("year ended 31 March", "As at March 31") and a row of bare, consecutive years ("2021  2020"). */
+export function bareYearColumns(headerLines: string[]): Column[] {
+  const text = headerLines.join(" ");
+  const m = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b(?!,?\s+\d{4})|\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?\b,?(?!\s*\d{4})/i.exec(text);
+  if (!m) return [];
+  const day = Number(m[1] ?? m[4]);
+  const month = MONTHS.indexOf((m[2] ?? m[3]).toLowerCase()) + 1;
+  for (const line of headerLines) {
+    const rest = line.replace(/\b(?:particulars|notes?|no|ref)\b\.?/gi, " ").replace(/\s+/g, " ").trim();
+    if (!/^(?:(?:19|20)\d{2}\s+)+(?:19|20)\d{2}$/.test(rest)) continue;
+    const years = rest.split(/\s+/).map(Number);
+    if (!years.every((y, i) => i === 0 || y === years[i - 1] - 1)) continue;
+    const kind: ColKind = /as\s+(?:at|on|of)/i.test(text) || /year\s+ended|twelve\s+months|for\s+the\s+year/i.test(text) ? "year" : "unknown";
+    return years.map((y) => {
+      const last = new Date(Date.UTC(y, month, 0)).getUTCDate();
+      return { end_date: `${y}-${String(month).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`, kind };
+    });
+  }
+  return [];
+}
+
 function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number): PageRead {
   const rawLines = page.text.split(/\r?\n/);
   const lines = joinWrappedLines(rawLines);
-  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? previous ?? inferStatement(lines);
+  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
   const notes: string[] = [];
 
   // The header is whatever sits between the title and the first line item. The title itself ("... for the year
   // ended 31 March 2026") repeats the first column's date, so it is only used if nothing else carries one.
   const header: string[] = [];
   const titles: string[] = [];
-  for (const l of rawLines.slice(0, 40)) {
+  const top = rawLines.slice(0, 40);
+  for (let i = 0; i < top.length; i++) {
+    const l = top[i];
     // The running head of an annual report ("Integrated Annual Report 2025-26   282") names a fiscal year and is not a column: read as one, it shifts every
     // figure a column to the right and the previous year is lost.
     if (RUNNING_HEAD.test(l)) continue;
+    // The signature block of the page before ("Date: 30th June, 2021"), when the text extraction puts it at the top, names the signing date, not a column.
+    if (/^\s*(?:date|dated|place)\s*[:\-]/i.test(l)) continue;
     const r = splitRow(l);
     if (r && matchLabel(r.label, statement)) break;
-    (statementOfHeading(l) ? titles : header).push(l);
+    // A page that opens with the end of the page before (L&T: the signature block "Mumbai, May 25, 2016" above "Consolidated Statement of Profit and
+    // Loss ..."): what sits above the statement's title is not its header.
+    if (statementOfHeading(l)) {
+      titles.push(l);
+      header.length = 0;
+      // The title's date on the line under it ("... FOR THE YEAR ENDED" / "MARCH 31, 2018  crore", HCC) belongs to the title, not the columns.
+      if (/\b(?:for\s+the(?:\s+(?:year|period)\s+ended)?|as\s+(?:at|on))\s*$/i.test(l) && i + 1 < top.length && findDates(top[i + 1]).length === 1) titles.push(top[++i]);
+      continue;
+    }
+    // A title broken over two lines ("STATEMENT OF" / "PROFIT AND LOSS for the year ended 31st March, 2016", Tata Steel).
+    if (i + 1 < top.length && /^\s*(?:(?:standalone|consolidated)\s+)?statement(?:\s+of)?\s*$/i.test(l) && statementOfHeading(`${l.trim()} ${top[i + 1].trim()}`)) {
+      titles.push(`${l.trim()} ${top[i + 1].trim()}`);
+      header.length = 0;
+      i++;
+      continue;
+    }
+    header.push(l);
   }
   let columns = readColumns(header, fyStart);
   if (columns.length === 0) columns = readColumns(titles, fyStart);
+  // The title and the column heads printed after the table (the order the text extraction gave, Monnet): read the lines under a title found lower down.
+  if (columns.length === 0) {
+    const at = rawLines.findIndex((l) => statementOfHeading(l) != null && !titles.includes(l));
+    if (at >= 0) {
+      const late: string[] = [];
+      for (const l of rawLines.slice(at + 1, at + 9)) {
+        const r = splitRow(l);
+        if (r && matchLabel(r.label, statement)) break;
+        late.push(l);
+      }
+      // The title's own date ("For The Year Ended 31st March 2016") is not a column when the column heads name two.
+      const heads = readColumns(late.filter((l) => !/^\s*for\s+the\s+(?:year|period)\s+ended\b/i.test(l)), fyStart);
+      const found = heads.length >= 2 ? heads : readColumns(late, fyStart);
+      if (found.length >= 2) columns = found;
+    }
+  }
+  // "For the year ended 31 March" over "Particulars  Note No.  2021  2020": the day and month are printed once and each column carries only its year.
+  if (columns.length < 2) {
+    const yearsOnly = bareYearColumns(header);
+    if (yearsOnly.length >= 2) columns = yearsOnly;
+  }
+  // A title printed under the heading ("FOR THE YEAR ENDED 31ST MARCH, 2016") repeats the first column's date: read as a column, it shifts every figure
+  // one column to the right. It is dropped when the lines left still name at least two columns.
+  // The same for a balance sheet's "as at 31 March 2016" printed under its title, over columns headed "31-Mar-16" and "31-Mar-15".
+  const titleDate = (l: string) =>
+    ((/^\s*for\s+the\s+(?:financial\s+)?(?:year|period|twelve\s+months)\s+end(?:ed|ing)\b/i.test(l) || /^\s*as\s+(?:at|on)\s+\S.{0,30}$/i.test(l.trim())) && findDates(l).length === 1) ||
+    // "For the period 1st January, 2016 to 31st March, 2017" (Videocon's fifteen months) names the span, not two columns.
+    (/^\s*for\s+the\s+(?:financial\s+)?(?:year|period)\s+(?:from\s+)?\S.{0,40}\bto\b/i.test(l) && findDates(l).length === 2);
+  if (header.some(titleDate)) {
+    const without = readColumns(header.filter((l) => !titleDate(l)), fyStart);
+    if (without.length >= 2 && without.length < columns.length) columns = without;
+  }
 
   const rows: Row[] = [];
-  for (const line of lines) {
-    const r = splitRow(line);
-    // A lettered note reference ("Property, plant and equipment 8(a) 8,259 8,346") is not an amount, so it is left on the end of the label: take it off.
-    if (r && r.label.length > 1) rows.push({ label: stripNoteRefs(r.label), tokens: r.tokens, text: line });
+  for (let i = 0; i < lines.length; i++) {
+    const r = splitRow(lines[i]);
+    if (!r || r.label.length <= 1) continue;
+    // Each year's figure on a line of its own ("Revenue from operations (net)  102631.69" over "92004.58", L&T): with the header giving the
+    // column count, a row one figure short takes the label-less line under it.
+    const next = i + 1 < lines.length ? splitRow(lines[i + 1]) : null;
+    if (columns.length >= 2 && next && next.label === "" && r.tokens.length >= 1 && r.tokens.length + next.tokens.length === columns.length) {
+      // A lettered note reference ("Property, plant and equipment 8(a) 8,259 8,346") is not an amount, so it is left on the end of the label: take it off.
+      rows.push({ label: stripNoteRefs(r.label), tokens: [...r.tokens, ...next.tokens], text: `${lines[i]} ${lines[i + 1]}` });
+      i++;
+      continue;
+    }
+    rows.push({ label: stripNoteRefs(r.label), tokens: r.tokens, text: lines[i] });
   }
 
   // A note-number column ("Revenue from operations  24  1,000.00  900.00") shows up as one extra small
@@ -217,7 +325,9 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   if (expected > 0) {
     const withExtra = rows.filter((r) => r.tokens.length === expected + 1 && small(r.tokens[0])).length;
     const exact = rows.filter((r) => r.tokens.length === expected).length;
-    noteColumn = withExtra > 0 && withExtra >= exact * 0.4;
+    // A "Note" column headed as such ("Particulars  Note  As at March 31,") counts even where most lines (totals, sub-lines) carry no note.
+    const headedNote = header.some((l) => /\bparticulars\b.*\bnotes?\b|\bnotes?(?:\s+no\.?)?\s+(?:as\s+at|(?:year|period)\s+ended)\b/i.test(l));
+    noteColumn = withExtra > 0 && (withExtra >= exact * 0.4 || headedNote);
     // "As at March 31," over a bare "2026  2025" reads as ONE date, yet the rows carry a note number and two years of figures.
     if (!noteColumn && expected === 1) {
       const noteAndTwo = rows.filter((r) => r.tokens.length === 3 && small(r.tokens[0])).length;
@@ -242,13 +352,36 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     notes.push(`Page ${page.num} names one date but prints two columns; the second was read as the previous year.`);
   }
 
+  const notePageColumns = header.some((l) => /\bnotes?\s+page\b/i.test(l));
   const candidates: Candidate[] = [];
+  // The same, with the net figures on a line of their own under the excise row: "Less : Excise Duty  1,979,156,243  2,498,297,385" / "18,271,084,594  31,856,182,191".
+  if (statement === "pl" && columns.length >= 2) {
+    for (let i = 0; i + 1 < lines.length; i++) {
+      const r = splitRow(lines[i]);
+      if (!r || !/^less excise duty( on sales| recovered on sales| on sale of goods)?$/.test(normaliseLabel(r.label)) || r.tokens.length !== columns.length) continue;
+      const net = splitRow(lines[i + 1]);
+      if (!net || net.label !== "" || net.tokens.length !== columns.length) continue;
+      candidates.push({ target: "revenue_from_operations", weight: 4, sum: false, row: { label: "Revenue from operations, net of excise duty", tokens: net.tokens, text: lines[i + 1] }, page: page.num, values: net.tokens.map(tokenValue), aligned: true });
+    }
+  }
   for (const row of rows) {
+    // Before Ind AS: "Gross revenue from operations 1,312,406.77 1,173,501.72" over "Less: Excise duty 132,143.41 1,180,263.36 108,924.65 1,064,577.07",
+    // where the excise row also prints the net revenue after each year's duty. The net figures are revenue from operations.
+    if (statement === "pl" && columns.length >= 2 && /^less excise duty( on sales| recovered on sales| on sale of goods)?$/.test(normaliseLabel(row.label)) && row.tokens.length === columns.length * 2) {
+      const net = row.tokens.filter((_, i) => i % 2 === 1);
+      candidates.push({ target: "revenue_from_operations", weight: 4, sum: false, row, page: page.num, values: net.map(tokenValue), aligned: true });
+      continue;
+    }
     const match = matchLabel(row.label, statement);
     if (!match) continue;
     let tokens = row.tokens;
     const cols = columns.length;
+    // A note column and a page column ("Note  Page  Year ended ...", Tata Steel): "(b) Other income  22  183  3,890.70  582.78".
+    if (notePageColumns && cols >= 2 && tokens.length === cols + 2 && NOTE_REF.test(tokens[0]) && /^\d{1,3}$/.test(tokens[1])) tokens = tokens.slice(2);
     if (noteColumn && tokens.length >= 2 && small(tokens[0]) && (cols === 0 || tokens.length === cols + 1)) tokens = tokens.slice(1);
+    // A note number on a page where most lines carry none (totals and subtotals have no note), so the page-wide test above did not see a note column:
+    // one figure too many, and the first is a note reference ("26", "2.27") while a figure after it is not.
+    else if (cols >= 2 && tokens.length === cols + 1 && NOTE_REF.test(tokens[0]) && tokens.slice(1).some((t) => !NOTE_REF.test(t))) tokens = tokens.slice(1);
     // "Trade payables 21": a heading that carries only its note number, with the figures on the lines below.
     else if (noteColumn && tokens.length === 1 && small(tokens[0]) && cols !== 1) tokens = [];
     if (tokens.length === 0) continue;

@@ -45,6 +45,8 @@ export function normaliseLabel(raw: string): string {
   // Line enumerators printed in front of a label: "IV. Total expenses", "(a) Cash", "1) Revenue".
   s = s.replace(/^\s*(?:\(?(?:[ivx]{1,4}|[a-f]|\d{1,2})\)|(?:[ivx]{1,4}|[a-f]|\d{1,2})\.)\s+/, "");
   s = s.replace(/\u2019|\u2018|`/g, "'");
+  // A ligature split by the text extraction: "Profi t", "Benefi ts", "infl ows".
+  s = s.replace(/([a-z])(fi|fl) (?=[a-z])/g, "$1$2");
   s = s.replace(/\([^)]*\)/g, " "); // (loss), (net), (refer note 35), (A)
   s = s.replace(/(?:\s+\d{1,2}\.\d{1,2},?)+\s*$/, " "); // trailing dotted note references: "expenses 2.1, 2.3"
   s = s.replace(/\bnote\s*(no\.?)?\s*\d+[a-z]?\b/g, " ");
@@ -60,8 +62,8 @@ export const RULES: Rule[] = [
   // ---- profit and loss -------------------------------------------------------------------------
   R("cost_of_goods_sold", "pl", /^(cost of goods sold|cost of sales|cost of revenue|cost of services)$/, 4),
   R("sga_expense", "pl", /^(selling general and administrative expenses?|selling and distribution expenses|sg and a expenses?)$/, 4),
-  R("revenue_from_operations", "pl", /^total revenue from operations$/, 5),
-  R("revenue_from_operations", "pl", /^revenue from operations$/, 4),
+  R("revenue_from_operations", "pl", /^(total|net) revenue from operations$/, 5), // "Net Revenue from Operations" (Videocon): after excise duty
+  R("revenue_from_operations", "pl", /^revenue from operations?$/, 4),
   R("revenue_from_operations", "pl", /^(total )?income from operations$/, 4),
   R("revenue_from_operations", "pl", /^(net )?sales( and other operating income)?$/, 3),
   R("revenue_from_operations", "pl", /^(total )?revenue$/, 2),
@@ -80,7 +82,12 @@ export const RULES: Rule[] = [
   R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional items?( and (share of .+ and )?tax)?$/, 4),
   R("profit_before_tax", "pl", /^profit before tax$/, 5),
   R("profit_before_tax", "pl", /^(loss|profit) before tax$/, 4),
+  // Before Ind AS, a consolidated statement takes tax before the share of associates and minority interest: "Loss before tax, share of profits of associates and minority interest".
+  R("profit_before_tax", "pl", /^(profit|loss) before tax (and )?share of (profits?|loss(es)?|profit or loss) of associates( and minority interests?)?$/, 3),
+  R("profit_before_tax", "pl", /^(profit|loss) before tax prior period (items|expenses) (and )?share of (profits?|loss(es)?|profit or loss) of associates( and minority interests?)?$/, 2),
+  R("profit_before_tax", "pl", /^profit after exception(al|s)? items and (before )?tax$/, 3), // "Profit/(loss) after exceptions items and tax (V-VI)" (KPI Green): before tax, by its place
   R("profit_before_tax", "pl", /^profit before (income )?tax( from continuing operations)?$/, 3),
+  R("profit_before_tax", "pl", /^total profit before tax$/, 5), // Srei: continuing and discontinued operations, added up
   R("tax_expense", "pl", /^total tax expenses?$/, 5),
   R("tax_expense", "pl", /^(income )?tax expenses?$/, 4),
   R("tax_expense", "pl", /^provision for (income )?tax(ation)?$/, 3),
@@ -88,10 +95,15 @@ export const RULES: Rule[] = [
   // together only when no total line exists (derive.ts), so a printed total is never double counted.
   R("tax_current", "pl", /^current tax$/, 3),
   R("tax_deferred", "pl", /^deferred tax$/, 3),
-  R("profit_after_tax", "pl", /^profit for the (year|period)$/, 5),
+  R("profit_after_tax", "pl", /^profit for the (year|period)( (year|period))?$/, 5), // "Profit/(Loss) for the Period/Year" (Videocon)
   R("profit_after_tax", "pl", /^(net )?profit after tax( for the (year|period))?$/, 5),
-  R("profit_after_tax", "pl", /^net profit for the (year|period)$/, 4),
+  R("profit_after_tax", "pl", /^net profit for the (year|period)( (year|period))?$/, 4), // "Net Profit/(Loss) for the year/period" (Alok)
+  R("profit_after_tax", "pl", /^(net )?loss for the (year|period)$/, 4),
+  R("profit_after_tax", "pl", /^(net )?profit for the (year|period) carried to (the )?balance sheet$/, 4),
   R("profit_after_tax", "pl", /^profit for the (year|period) from continuing operations$/, 2),
+  R("profit_after_tax", "pl", /^profit after tax from continuing operations$/, 2),
+  R("profit_after_tax", "pl", /^total profit after tax$/, 5),
+  R("profit_after_tax", "pl", /^(net )?profit from continuing and discontinued operations$/, 4), // Videocon
 
   // ---- balance sheet ---------------------------------------------------------------------------
   R("total_assets", "bs", /^total assets$/, 5),
@@ -165,9 +177,28 @@ export type LabelMatch = { target: Target; weight: number; sum: boolean };
 
 /** The best rule for a printed label, or null. `statement` is the statement the line sits in, when known. */
 export function matchLabel(label: string, statement: StatementKind | null = null): LabelMatch | null {
-  const norm = normaliseLabel(label);
+  const found = matchNormalised(normaliseLabel(label), statement);
+  if (found) {
+    // "Revenue from operations (gross)" is before excise duty; the net line, or the excise row that prints the net figure, is the one to keep.
+    if (found.target === "revenue_from_operations" && /\(\s*gross\s*\)|^\s*gross\b/i.test(label)) return { ...found, weight: 1 };
+    return found;
+  }
+  // A Roman line number printed without a full stop ("VIII  Profit before tax"), tried only when the label does not match as printed.
+  const bare = label.replace(/^\s*[ivx]{1,4}\s+(?=[a-z(])/i, "");
+  if (bare !== label) return matchNormalised(normaliseLabel(bare), statement);
+  // A line's own letter and formula after the label ("Profit for the period - A = (V) - (VI)", Cholamandalam).
+  const formula = label.replace(/\s+-\s+[A-Z]\s*=.*$/, "");
+  // One step below the same words printed bare: the lettered line can come before the share of associates, and the bare line after it is the full profit.
+  if (formula === label) return null;
+  const sub = matchNormalised(normaliseLabel(formula), statement);
+  return sub ? { ...sub, weight: sub.weight - 1 } : null;
+}
+
+function matchNormalised(norm: string, statement: StatementKind | null): LabelMatch | null {
   if (!norm || norm.length > 140) return null;
-  if (NEVER.test(norm)) return null;
+  // "from continuing and discontinued operations" is the whole profit, not the discontinued part.
+  // Nor is "Loss before tax, share of profits of associates and minority interest" (GVK) a minority-interest line: it is the profit before tax.
+  if (NEVER.test(norm.replace(/\bcontinuing and discontinued operations$/, "").replace(/^((?:profit|loss) before tax\b.*) and minority interests?$/, "$1"))) return null;
   let best: LabelMatch | null = null;
   for (const rule of RULES) {
     if (statement && rule.statement && rule.statement !== statement) continue;
