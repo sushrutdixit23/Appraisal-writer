@@ -161,6 +161,9 @@ export const TABLES: TableSpec[] = [
       { name: "DomesticNet", type: "decimal", format: AMT },
       { name: "Gstr3bTaxable", type: "decimal", format: AMT },
       { name: "Gstr1VsGstr3b", type: "decimal", format: PCT, noSum: true },
+      { name: "AmendedLater", type: "decimal", format: AMT },
+      { name: "AmendedCount", type: "int" },
+      { name: "AmendedGross", type: "decimal", format: AMT, hidden: true },
     ],
   },
   {
@@ -302,6 +305,7 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
   const FactGstr1Monthly: Row[] = (input.gstr1?.rows ?? []).map((m) => ({
     MonthStart: `${m.month}-01`, B2B: rs(m.b2b), B2C: rs(m.b2c), Exports: rs(m.exports), CreditNotes: rs(m.credit_notes), DebitNotes: rs(m.debit_notes),
     DomesticNet: rs(m.domestic_net), Gstr3bTaxable: rs(m.gstr3b_taxable), Gstr1VsGstr3b: round(m.vs_3b),
+    AmendedLater: rs(m.amended_later), AmendedCount: m.amended_later == null ? null : m.amended_count, AmendedGross: rs(m.amended_gross),
   }));
   const FactGstr1Ranked: Row[] = [];
   for (const y of input.gstr1?.years ?? []) {
