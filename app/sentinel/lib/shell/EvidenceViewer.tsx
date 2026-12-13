@@ -30,7 +30,7 @@ export default function EvidenceViewer({ file, page, title, detail }: Props) {
         if (!el || cancelled) return;
         el.width = viewport.width; el.height = viewport.height;
         const ctx = el.getContext("2d")!;
-        await p.render({ canvasContext: ctx, viewport }).promise;
+        await p.render({ canvas: el, canvasContext: ctx, viewport }).promise;
         const text = await p.getTextContent();
         const items = text.items.filter((i): i is typeof i & { str: string; transform: number[]; width: number; height: number } => "str" in i);
         const hits = matchItems(items, figuresIn(`${title} ${detail}`));

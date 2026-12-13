@@ -8,6 +8,13 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Majors that break peer ranges: eslint-config-next 15 takes eslint up to 9,
+    # and unpdf takes @napi-rs/canvas 0.1.x. Lift these when those two catch up.
+    ignore:
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: "@napi-rs/canvas"
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
