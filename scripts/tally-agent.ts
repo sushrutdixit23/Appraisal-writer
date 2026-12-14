@@ -7,7 +7,8 @@
 //   npm run tally:agent -- --dry-run --from 2025-04-01 --to 2026-03-31 --out tb.csv     (read Tally, send nothing)
 //
 // Options: --tally http://localhost:9000   --company "Name as open in Tally"   --link or env SENTINEL_UPLOAD_LINK
-// Schedule it with Windows Task Scheduler or cron; each run sends a fresh draft for an analyst to review.
+// Each run sends a fresh draft for an analyst to review. A link takes one file and runs out after 30 days, so a scheduled
+// run needs the analyst to reopen the request (or open a new one) before each send.
 import { writeFileSync } from "node:fs";
 import { ledgerCollectionRequest, ledgersToCsv, parseLedgerCollection, submitUrl } from "../app/sentinel/lib/tally";
 

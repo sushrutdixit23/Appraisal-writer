@@ -207,7 +207,7 @@ async function ready(page, url, waitFor) {
     assert.match(body, /FY26/);
   }, a);
 
-  await check("Data request: a CA's trial balance, sent through the public link with no login, arrives as a draft and imports after review", async () => {
+  await check("Data request: a CA's trial balance, sent through the public link with no login, arrives as a draft and imports after review; the used link refuses a second file until reopened", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}/import`, '[data-testid="data-requests"]');
     await a.getByLabel("Period ends").fill("2026-08-31");
     await a.getByRole("button", { name: "Create upload link" }).click();
@@ -234,7 +234,11 @@ async function ready(page, url, waitFor) {
     assert.equal(drafts.length, 1);
     const stmts = await db("sentinel_statements", `&workspace_id=eq.${IDS.alpha}&period_end_date=eq.2026-08-31`);
     assert.equal(stmts.length, 0, "a draft must not become a statement until it is imported");
-    // The link stops working once closed.
+    // A used link takes no second file. Reopening lets it take one more; closing stops it.
+    const used = await fetch(`${BASE}/api/sentinel/submit/${token}`, { method: "POST", body: form });
+    assert.equal(used.status, 404);
+    await a.getByRole("button", { name: "Reopen link" }).click();
+    for (let i = 0; i < 40 && (await db("sentinel_data_requests")).every((r) => r.status !== "open"); i++) await a.waitForTimeout(500);
     await a.getByRole("button", { name: "Close link" }).click();
     for (let i = 0; i < 40 && (await db("sentinel_data_requests")).every((r) => r.status !== "closed"); i++) await a.waitForTimeout(500);
     const again = await fetch(`${BASE}/api/sentinel/submit/${token}`, { method: "POST", body: form });

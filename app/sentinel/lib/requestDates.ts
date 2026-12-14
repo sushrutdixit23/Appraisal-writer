@@ -26,7 +26,27 @@ export function defaultDueDate(periodEnd: string): string {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-export type RequestLike = { status: string; due_date: string | null; period_end_date: string };
+export type RequestLike = { status: string; due_date: string | null; period_end_date: string; expires_at?: string | null };
+
+/** Days an upload link takes files after it is opened or reopened. */
+export const LINK_DAYS = 30;
+
+/** When a link opened (or reopened) at `from` stops taking files. */
+export function linkExpiry(from: Date = new Date()): string {
+  return new Date(from.getTime() + LINK_DAYS * 86_400_000).toISOString();
+}
+
+/** The link's end date has passed. A request with no end date (opened before the expiry migration ran) never expires. */
+export function linkExpired(r: { expires_at?: string | null }, now: Date = new Date()): boolean {
+  if (!r.expires_at) return false;
+  const t = Date.parse(r.expires_at);
+  return !Number.isNaN(t) && t <= now.getTime();
+}
+
+/** The link takes a file only while the request is waiting for one and the link has not run out. */
+export function acceptsFiles(r: { status: string; expires_at?: string | null }, now: Date = new Date()): boolean {
+  return r.status === "open" && !linkExpired(r, now);
+}
 
 /** Overdue: still waiting, and the due date (or the default one) is behind us. */
 export function isOverdue(r: RequestLike, today: string): boolean {

@@ -7,11 +7,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { CADENCES, isOverdue } from "./requestDates";
+import { acceptsFiles, CADENCES, isOverdue, LINK_DAYS, linkExpired } from "./requestDates";
 import type { AutofillResult } from "./autofill/types";
 import { SERIF, T } from "./theme";
 
-type RequestRow = { id: string; period_end_date: string; due_date: string | null; cadence: string | null; note: string | null; status: string; submitted_at: string | null };
+type RequestRow = { id: string; period_end_date: string; due_date: string | null; cadence: string | null; note: string | null; status: string; submitted_at: string | null; expires_at?: string | null };
 type DraftRow = { id: string; request_id: string; source_file: string; result: AutofillResult };
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
@@ -90,7 +90,7 @@ export function DataRequests({ workspaceId, onAddDraft }: { workspaceId: string;
           {error && <p role="alert" style={{ fontSize: "0.82rem", color: T.oxblood, margin: "0.6rem 0 0 0" }}>{error}</p>}
           {link && (
             <div role="status" data-testid="request-link" style={{ marginTop: "0.8rem", padding: "0.6rem 0.8rem", background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, fontSize: "0.82rem" }}>
-              Send this link to the CA. It is shown <strong>once</strong>; only a hash of it is kept.
+              Send this link to the CA. It is shown <strong>once</strong>; only a hash of it is kept. It takes one file and runs out after {LINK_DAYS} days; reopen the request below to take another.
               <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", marginTop: "0.4rem" }}>
                 <code style={{ wordBreak: "break-all", flex: 1 }}>{link}</code>
                 <button type="button" style={ghost} onClick={() => navigator.clipboard?.writeText(link)}>Copy</button>
@@ -120,7 +120,9 @@ export function DataRequests({ workspaceId, onAddDraft }: { workspaceId: string;
                   <li key={r.id} style={{ display: "flex", gap: "0.7rem", alignItems: "center", flexWrap: "wrap", padding: "0.4rem 0", borderTop: `1px solid ${T.rule}`, fontSize: "0.82rem" }}>
                     <span>Period to {r.period_end_date}</span>
                     <span style={{ color: isOverdue(r, today) ? T.oxblood : T.inkSoft }}>{r.status}{isOverdue(r, today) ? " - overdue" : ""}{r.cadence ? `, ${r.cadence}` : ""}</span>
-                    {r.status !== "closed" && <button type="button" style={{ ...ghost, marginLeft: "auto" }} onClick={() => settle(r.id, { status: "closed" })}>Close link</button>}
+                    {r.status === "open" && r.expires_at && <span style={{ color: linkExpired(r) ? T.oxblood : T.inkSoft }}>{linkExpired(r) ? "link ran out" : `link open to ${r.expires_at.slice(0, 10)}`}</span>}
+                    {acceptsFiles(r) && <button type="button" style={{ ...ghost, marginLeft: "auto" }} onClick={() => settle(r.id, { status: "closed" })}>Close link</button>}
+                    {!acceptsFiles(r) && <button type="button" style={{ ...ghost, marginLeft: "auto" }} onClick={() => settle(r.id, { status: "open" })} title={`The same link takes one more file for ${LINK_DAYS} days`}>Reopen link</button>}
                   </li>
                 ))}
               </ul>

@@ -37,7 +37,7 @@ function facts(): DocFacts {
     gstr3b: saved(readGstr3b(json(MONTHS.map((m) => json3b(GSTIN_MH, 2026, m, 1_000_000)))).facts, "g3"),
     stock_statement: saved(readStockRows(acrossRows(), "s.csv").facts, "s1"),
     bank_statement: saved(readBankRows(splitLayout(txns()), "b.xlsx").facts, "b1"),
-    gstr1: saved(readGstr1(json(MONTHS.map((m) => json1(GSTIN_MH, 2026, m, { exp: 50_000, cn: 20_000 })))).facts, "g1"),
+    gstr1: saved(readGstr1(json(MONTHS.map((m) => json1(GSTIN_MH, 2026, m, { exp: 50_000, cn: 20_000, amendments: m === 10 ? { b2ba: [{ oidt: "10-08-2026", txval: 100_000 }] } : undefined })))).facts, "g1"),
     store_mis: saved(readStoreRows(longRows(), "mis.xlsx").facts, "m1"),
   };
 }
@@ -98,6 +98,11 @@ test("workbook: the document sheets in order, with live formulas whose results m
   close(fv(g.getCell("I2")).result, set.gstr1!.rows[0].domestic_net / 1e7);
   close(fv(g.getCell("J2")).result, set.gstr1!.rows[0].b2c_share);
   close(g.getCell("L2").value, set.gstr1!.rows[0].vs_3b);
+  // August's invoice amended in the October return: shown against August as a revised value.
+  close(g.getCell("M2").value, 100_000 / 1e7);
+  assert.equal(g.getCell("N2").value, 1);
+  close(g.getCell("O2").value, 100_000 / 1_050_000);
+  close(g.getCell("M3").value, 0);
 
   const k = wb.getWorksheet("Buyers and states")!;
   const fy = set.gstr1!.years.at(-1)!;
@@ -155,6 +160,7 @@ test("power bi: document tables with rows, every MonthStart in DimDate, ratios n
   assert.equal(t.FactBankMonthly.length, set.bank!.rows.length);
   assert.equal(t.FactGstr1Monthly.length, 3);
   assert.ok(t.FactGstr1Ranked.some((r) => r.Kind === "Buyer" && r.Rank === 1));
+  assert.deepEqual(t.FactGstr1Monthly.map((r) => [r.AmendedLater, r.AmendedCount, r.AmendedGross]), [[0.01, 1, 0.01], [0, 0, 0], [0, 0, 0]]);
   assert.deepEqual(t.FactStoreYear.map((r) => [r.Period, r.MonthStart]), [["FY26", "2026-03-01"], ["FY27", "2027-03-01"]]);
   assert.equal(t.FactStoreRank.length, set.stores!.years.reduce((a, y) => a + y.ranking.length, 0));
   // Routing inputs only for the months the screen uses, so the measure gives the screen's figure.

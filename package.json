@@ -15,6 +15,7 @@
     "xbrl:check": "node scripts/xbrl-check.mjs",
     "ocr:bench": "node scripts/ocr-bench.mjs",
     "review:sample": "node scripts/review-sample.mjs",
+    "check:bank-pdf": "node scripts/check-bank-pdf.mjs",
     "score:confidence": "node scripts/score-confidence.mjs",
     "seed:reference": "node scripts/seed-reference-universe.mjs",
     "seed:reports": "node scripts/make-report-seed.cjs",

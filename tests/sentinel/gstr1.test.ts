@@ -36,7 +36,9 @@ test("buyer GSTINs that fail the check digit, amendment tables, and an HSN summa
   const r = readGstr1(file(json1(GSTIN_MH, 2026, 10, { badBuyer: true, amend: true, hsnOff: 0.8 })));
   assert.equal(r.findings.find((f) => f.id === "gstr1.buyer_gstin_check")?.state, "finding");
   assert.equal(r.findings.find((f) => f.id === "gstr1.hsn_total")?.severity, "info");
-  assert.deepEqual(r.coverage.not_read, ["b2ba (amendment table)"]);
+  // An empty b2ba is read (nothing amended), so nothing is left unread.
+  assert.deepEqual(r.coverage.not_read, []);
+  assert.equal(v(r.facts, "gstr1_amend_items"), 0);
 });
 
 test("sniff tells GSTR-1 from GSTR-3B; an array of returns is one read; a bad period is refused", () => {
@@ -85,4 +87,62 @@ test("by year: ten largest buyers, credit notes and B2C share; a later return re
   const m = buildGstr1Monthly([...first, ...revised], [], 4);
   assert.equal(m.rows[0].b2c, 600_000);
   assert.equal(m.years[0].buyers[0].value, 50_000);
+});
+
+// ---- amendments --------------------------------------------------------------------------------------------------
+test("amendment tables: revised values tied to the month they amend, credit notes negative, advances left unread", () => {
+  const r = readGstr1(file(json1(GSTIN_MH, 2026, 10, { amendments: {
+    b2ba: [{ oidt: "12-08-2026", txval: 40_000 }, { oidt: "20-08-2026", txval: 10_000 }],
+    b2csa: [{ omon: "092026", txval: 25_000 }],
+    cdnra: [{ ont_dt: "15-08-2026", txval: 5_000 }, { ont_dt: "bad", txval: 1_000 }],
+    ata: true,
+  } })));
+  assert.equal(r.reader_version, 2);
+  assert.equal(v(r.facts, "gstr1_amend_items"), 5);
+  assert.equal(v(r.facts, "gstr1_amend_taxable", `${GSTIN_MH}:2026-08`), 40_000 + 10_000 - 5_000);
+  assert.equal(v(r.facts, "gstr1_amend_count", `${GSTIN_MH}:2026-08`), 3);
+  assert.equal(v(r.facts, "gstr1_amend_taxable", `${GSTIN_MH}:2026-09`), 25_000);
+  // Stored under this return's month, so "the later save wins" is unchanged.
+  assert.ok(r.facts.filter((f) => f.metric.startsWith("gstr1_amend")).every((f) => f.period_start === "2026-10-01"));
+  // The month's own sales are not changed by its amendments.
+  assert.equal(v(r.facts, "gstr1_domestic_taxable_net"), 1_000_000);
+  assert.deepEqual(r.coverage.not_read, ["ata (amendment table)"]);
+  assert.ok(r.notes.some((x) => /b2ba, b2csa, cdnra\): 5 invoices or notes amended/.test(x)));
+  assert.ok(r.notes.some((x) => /1 amendment has no readable original date/.test(x)));
+});
+
+test("across returns: amended later shown against the month amended, with size and age findings", () => {
+  const months = [
+    ...s1(json1(GSTIN_MH, 2026, 1)), // 1,000,000 of B2B + B2C, amended 10 months later
+    ...s1(json1(GSTIN_MH, 2026, 8)),
+    ...s1(json1(GSTIN_MH, 2026, 9)),
+    ...s1(json1(GSTIN_MH, 2026, 11, { amendments: { b2ba: [{ oidt: "10-08-2026", txval: 200_000 }, { oidt: "10-01-2026", txval: 30_000 }], cdnra: [{ ont_dt: "10-09-2026", txval: 20_000 }] } })),
+  ];
+  const m = buildGstr1Monthly(months, [], 4);
+  const row = (k: string) => m.rows.find((r) => r.month === k)!;
+  assert.equal(row("2026-08").amended_later, 200_000);
+  assert.equal(row("2026-08").amended_count, 1);
+  assert.equal(row("2026-08").amended_share, 0.2);
+  assert.equal(row("2026-09").amended_later, -20_000);
+  assert.equal(row("2026-09").amended_share, 0.02);
+  assert.equal(row("2026-11").amended_later, 0);
+  const size = m.findings.find((f) => f.id === "gstr1.amendments")!;
+  assert.equal(size.state, "finding");
+  assert.equal(size.severity, "high");
+  assert.match(size.detail, /Aug 2026: 1 amended/);
+  assert.doesNotMatch(size.detail, /saved before amendments were read/); // all four were read for amendments
+  const age = m.findings.find((f) => f.id === "gstr1.amend_age")!;
+  assert.equal(age.state, "finding");
+  assert.match(age.title, /^1 amendments changed invoices more than 6 months old/);
+  assert.match(age.detail, /Jan 2026 amended in the Nov 2026 return/);
+});
+
+test("across returns: no return read for amendments says so; none amended is clean", () => {
+  const old = s1(json1(GSTIN_MH, 2026, 8)).filter((f) => !f.metric.startsWith("gstr1_amend"));
+  const a = buildGstr1Monthly(old, [], 4);
+  assert.equal(a.rows[0].amended_later, null);
+  assert.equal(a.findings.find((f) => f.id === "gstr1.amendments")?.state, "not_read");
+  const b = buildGstr1Monthly(s1(json1(GSTIN_MH, 2026, 8)), [], 4);
+  assert.equal(b.findings.find((f) => f.id === "gstr1.amendments")?.state, "clean");
+  assert.equal(b.rows[0].amended_later, 0);
 });

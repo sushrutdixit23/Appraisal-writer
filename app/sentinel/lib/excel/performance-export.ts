@@ -264,8 +264,8 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
 
   if (gstr1) {
     const sh = wb.addWorksheet("GSTR-1");
-    header(sh, ["Month", "Month start", "GSTINs", `B2B (${input.unitLabel})`, `B2C (${input.unitLabel})`, `Exports (${input.unitLabel})`, `Credit notes (${input.unitLabel})`, `Debit notes (${input.unitLabel})`, `Domestic, net (${input.unitLabel})`, "B2C share", `GSTR-3B taxable (${input.unitLabel})`, "GSTR-1 against GSTR-3B"],
-      [10, 12, 9, 13, 13, 13, 13, 13, 14, 10, 15, 12]);
+    header(sh, ["Month", "Month start", "GSTINs", `B2B (${input.unitLabel})`, `B2C (${input.unitLabel})`, `Exports (${input.unitLabel})`, `Credit notes (${input.unitLabel})`, `Debit notes (${input.unitLabel})`, `Domestic, net (${input.unitLabel})`, "B2C share", `GSTR-3B taxable (${input.unitLabel})`, "GSTR-1 against GSTR-3B", `Amended later, revised value (${input.unitLabel})`, "Invoices or notes amended later", "Amended share of sales"],
+      [10, 12, 9, 13, 13, 13, 13, 13, 14, 10, 15, 12, 16, 12, 12]);
     gstr1.rows.forEach((m, i) => {
       const r = i + 2;
       sh.getRow(r).values = [
@@ -276,9 +276,12 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
         blankIfNull(toUnit(m.gstr3b_taxable)),
         // Only GSTINs with both returns that month are compared, so this is not simply column I over column K.
         blankIfNull(m.vs_3b),
+        blankIfNull(toUnit(m.amended_later)), m.amended_later == null ? "" : m.amended_count,
+        // Each amendment counts positive in the share, so credit-note amendments do not cancel sales ones; not M over D+E+F.
+        blankIfNull(m.amended_share),
       ];
     });
-    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: PCT });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: PCT, 13: AMT, 14: "0", 15: PCT });
     const { recent, from, to } = recentRows(gstr1.rows);
     const cats = { ref: rangeRef("GSTR-1", "A", from, to), labels: recent.map((m) => m.label) };
     const n = docCharts.length;
@@ -312,7 +315,7 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
       docTiles.push([`Top 10 buyers' share, ${ly.label}`, blankIfNull(ly.top10_share), PCT]);
       docTiles.push([`B2C share, ${ly.label}`, blankIfNull(ly.b2c_share), PCT]);
     }
-    docNotes.push(["GSTR-1", "Sales the borrower declared by kind (B2B, B2C, exports), with credit and debit notes. Domestic, net = B2B + B2C - credit notes + debit notes. GSTR-1 against GSTR-3B compares only GSTINs and months with both returns on file. Buyers and states lists each year's top 20 buyers and HSN lines and every state, latest year first; a share is of that year's net sales including exports."]);
+    docNotes.push(["GSTR-1", "Sales the borrower declared by kind (B2B, B2C, exports), with credit and debit notes. Domestic, net = B2B + B2C - credit notes + debit notes. GSTR-1 against GSTR-3B compares only GSTINs and months with both returns on file. Amended later is the revised taxable value of the month's invoices and notes that later returns amended (credit notes negative); the return gives no original value, so the month itself is shown as first filed. Blank means no return on file was read for amendments. Buyers and states lists each year's top 20 buyers and HSN lines and every state, latest year first; a share is of that year's net sales including exports."]);
   }
 
   if (stores) {

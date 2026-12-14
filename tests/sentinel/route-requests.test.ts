@@ -7,7 +7,8 @@ import { GET, POST } from "../../app/api/sentinel/requests/route";
 import { PATCH } from "../../app/api/sentinel/requests/[id]/route";
 import { POST as SUBMIT } from "../../app/api/sentinel/submit/[token]/route";
 import { resetRateLimits } from "../../app/sentinel/lib/server";
-import { hashToken, isOverdue, nextPeriodEnd, defaultDueDate } from "../../app/sentinel/lib/requests";
+import { acceptsFiles, hashToken, isOverdue, LINK_DAYS, linkExpired, nextPeriodEnd, defaultDueDate } from "../../app/sentinel/lib/requests";
+import { buildDigest } from "../../app/sentinel/lib/digest";
 import { FakeBackend, useBackend } from "./fake-backend";
 
 const A = randomUUID();
@@ -65,6 +66,19 @@ test("opening a request returns the link once and stores only a hash of its toke
   assert.equal(row.token_hash, hashToken(r.json.token));
   assert.ok(!JSON.stringify(row).includes(r.json.token), "the plain token was stored");
   assert.equal(row.due_date, defaultDueDate("2026-03-31"));
+  const days = (Date.parse(row.expires_at) - Date.now()) / 86_400_000;
+  assert.ok(days > LINK_DAYS - 0.01 && days <= LINK_DAYS, `the link should run out in ${LINK_DAYS} days, got ${days}`);
+  assert.equal(r.json.expires_at, row.expires_at);
+});
+
+test("before the expiry migration is run, a request still opens, with no end date", async () => {
+  backend.failNext = { table: "sentinel_data_requests", method: "POST", status: 400, body: { code: "PGRST204", message: "Could not find the 'expires_at' column of 'sentinel_data_requests' in the schema cache" } };
+  const r = await open();
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  assert.equal(r.json.expires_at, null);
+  const [row] = backend.rowsOf("sentinel_data_requests");
+  assert.equal(row.expires_at, undefined);
+  assert.equal((await submit(r.json.token, csv())).status, 200);
 });
 
 test("only someone who can write to the company may open a request: strangers and reference companies are refused", async () => {
@@ -92,17 +106,41 @@ test("a CA's trial-balance upload becomes a draft for the right period, the requ
   assert.equal(backend.rowsOf("sentinel_statements").length, 0, "a submission must never write a statement");
 });
 
-test("a malformed, unknown or closed token all get the same refusal", async () => {
+test("a malformed, unknown, closed, already-used or expired token all get the same refusal", async () => {
   const { json: opened } = await open();
   const unknown = await submit("A".repeat(32), csv());
   const malformed = await submit("short", csv());
   backend.tables.sentinel_data_requests[0].status = "closed";
   const closed = await submit(opened.token, csv());
-  for (const r of [unknown, malformed, closed]) {
+  const { json: second } = await open({ period_end_date: "2026-06-30" });
+  backend.tables.sentinel_data_requests[1].expires_at = new Date(Date.now() - 1000).toISOString();
+  const expired = await submit(second.token, csv());
+  for (const r of [unknown, malformed, closed, expired]) {
     assert.equal(r.status, 404);
-    assert.equal(r.json.error, "This upload link is not valid or has been closed.");
+    assert.equal(r.json.error, "This upload link is not valid, has already been used, or has run out. Ask the person who sent it to reopen it.");
   }
   assert.equal(backend.rowsOf("sentinel_ingest_drafts").length, 0);
+});
+
+test("a link takes one file; reopening lets the same link take one more and gives it a new end date", async () => {
+  const { json: opened } = await open();
+  assert.equal((await submit(opened.token, csv())).status, 200);
+  assert.equal((await submit(opened.token, csv())).status, 404, "a used link must not keep taking files");
+  assert.equal(backend.rowsOf("sentinel_ingest_drafts").length, 1);
+
+  const row = backend.rowsOf("sentinel_data_requests")[0];
+  row.expires_at = new Date(Date.now() - 1000).toISOString(); // and it has also run out
+  const ctx = { params: Promise.resolve({ id: row.id }) };
+  assert.equal((await PATCH(json("tok-b", "PATCH", { status: "open" }), ctx)).status, 404, "a stranger cannot reopen it");
+  assert.equal((await PATCH(json("tok-a", "PATCH", { status: "open" }), ctx)).status, 200);
+  assert.equal(row.status, "open");
+  assert.ok(Date.parse(row.expires_at) > Date.now() + (LINK_DAYS - 1) * 86_400_000);
+  assert.equal((await submit(opened.token, csv())).status, 200);
+  assert.equal(backend.rowsOf("sentinel_ingest_drafts").length, 2);
+  assert.equal(row.status, "submitted");
+
+  const listed = await (await GET(json("tok-a", "GET", undefined, `http://localhost/api/sentinel/requests?workspace_id=${ws}`))).json() as any;
+  assert.equal(listed.requests[0].expires_at, row.expires_at);
 });
 
 test("no file, an unreadable file and an oversized file are refused with a reason", async () => {
@@ -159,6 +197,29 @@ test("cadence arithmetic lands on month-ends, and a request is overdue only whil
   assert.equal(isOverdue({ status: "open", due_date: "2026-04-10", period_end_date: "2026-03-31" }, "2026-04-11"), true);
   assert.equal(isOverdue({ status: "open", due_date: null, period_end_date: "2026-03-31" }, "2026-04-14"), false); // default is 15 days
   assert.equal(isOverdue({ status: "submitted", due_date: "2026-04-10", period_end_date: "2026-03-31" }, "2026-05-01"), false);
+});
+
+test("a link takes files only while open and before its end date; one with no end date never runs out", () => {
+  const now = new Date("2026-12-14T00:00:00Z");
+  assert.equal(acceptsFiles({ status: "open", expires_at: "2026-12-20T00:00:00Z" }, now), true);
+  assert.equal(acceptsFiles({ status: "open", expires_at: "2026-12-13T23:59:59Z" }, now), false);
+  assert.equal(acceptsFiles({ status: "open", expires_at: null }, now), true);
+  assert.equal(acceptsFiles({ status: "open" }, now), true);
+  assert.equal(acceptsFiles({ status: "submitted", expires_at: "2027-01-01T00:00:00Z" }, now), false);
+  assert.equal(acceptsFiles({ status: "closed", expires_at: null }, now), false);
+  assert.equal(linkExpired({ expires_at: "2026-12-14T00:00:00Z" }, now), true);
+});
+
+test("the digest says when an overdue request's link has run out", () => {
+  const ws1 = randomUUID();
+  const workspaces = [{ id: ws1, owner_id: A, company_name: "Acme Services", sector: "technology", industry: null, fiscal_year_start_month: 4, currency: "INR", comparison_basis: "standalone", currency_unit: "INR_CRORE", is_public_reference: false }] as any;
+  const base = { workspace_id: ws1, status: "open", due_date: "2026-04-10", period_end_date: "2026-03-31" };
+  const detail = (expires_at: string | null) =>
+    buildDigest({ workspaces, statements: [], investigations: [], recommendations: [], requests: [{ ...base, expires_at }], userId: A, today: "2026-05-01" } as any)
+      .sections.find((sec) => sec.id === "requests")!.items[0].detail;
+  assert.match(detail("2026-04-20T00:00:00Z"), /run out; reopen/);
+  assert.match(detail("2026-06-01T00:00:00Z"), /still open/);
+  assert.match(detail(null), /still open/);
 });
 
 test("an impossible calendar date is refused (2026-02-30 is not 2 March)", async () => {
