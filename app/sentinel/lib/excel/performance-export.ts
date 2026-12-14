@@ -252,8 +252,9 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
 
   if (bank) {
     const sh = wb.addWorksheet("Bank");
-    header(sh, ["Month", "Month start", "Accounts", `Credits (${input.unitLabel})`, `From customers (${input.unitLabel})`, `From lenders (${input.unitLabel})`, `Own transfers in (${input.unitLabel})`, `Cash deposits (${input.unitLabel})`, `Debits (${input.unitLabel})`, `Cash withdrawals (${input.unitLabel})`, "Cash share of debits", `Closing balance (${input.unitLabel})`, "Returned, own", "Returned, customers'", "Part month", `GST sales incl. tax (${input.unitLabel})`, "Sales routing"],
-      [10, 12, 9, 13, 14, 13, 13, 13, 13, 14, 11, 14, 9, 11, 8, 14, 10]);
+    header(sh, ["Month", "Month start", "Accounts", `Credits (${input.unitLabel})`, `From customers (${input.unitLabel})`, `From lenders (${input.unitLabel})`, `Own transfers in (${input.unitLabel})`, `Cash deposits (${input.unitLabel})`, `Debits (${input.unitLabel})`, `Cash withdrawals (${input.unitLabel})`, "Cash share of debits", `Closing balance (${input.unitLabel})`, "Returned, own", "Returned, customers'", "Part month", `GST sales incl. tax (${input.unitLabel})`, "Sales routing",
+      `Peak drawn (${input.unitLabel})`, `Limit or DP, lower (${input.unitLabel})`, "Days above it", "Longest run above it", `Interest charged (${input.unitLabel})`, "Conduct status"],
+      [10, 12, 9, 13, 14, 13, 13, 13, 13, 14, 11, 14, 9, 11, 8, 14, 10, 13, 14, 9, 10, 13, 12]);
     bank.rows.forEach((m, i) => {
       const r = i + 2;
       sh.getRow(r).values = [
@@ -265,9 +266,10 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
         blankIfNull(toUnit(m.gst_sales_incl_tax)),
         // A part month is left blank: routing on part of a month against a whole month of GST sales would read low.
         f(`IF(AND(ISNUMBER(E${r}),ISNUMBER(P${r}),P${r}>0),E${r}/P${r},"")`, m.routing),
+        blankIfNull(toUnit(m.peak_drawn)), blankIfNull(toUnit(m.conduct_line)), m.days_over_line, m.longest_over_line, blankIfNull(toUnit(m.interest_charged)), m.conduct_status,
       ];
     });
-    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: AMT, 11: PCT, 12: AMT, 13: "0", 14: "0", 16: AMT, 17: PCT });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: "0", 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: AMT, 11: PCT, 12: AMT, 13: "0", 14: "0", 16: AMT, 17: PCT, 18: AMT, 19: AMT, 20: "0", 21: "0", 22: AMT });
     const { recent, from, to } = recentRows(bank.rows);
     const cats = { ref: rangeRef("Bank", "A", from, to), labels: recent.map((m) => m.label) };
     const n = docCharts.length;
@@ -286,7 +288,7 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
       docTiles.push([`Sales routing, ${routed.length} whole month${routed.length === 1 ? "" : "s"}`, sales > 0 ? cust / sales : null, PCT]);
     }
     if (lastYear?.cash_pct != null) docTiles.push([`Cash share of debits, ${lastYear.label}`, lastYear.cash_pct, PCT]);
-    docNotes.push(["Bank", "From the bank statements on file, all accounts added together. Sales routing = receipts from customers / GST sales including tax, for whole months only; it sees only the accounts on file, so a low figure may mean another account rather than missing sales. Cash share = cash withdrawals / debits."]);
+    docNotes.push(["Bank", "From the bank statements on file, all accounts added together. Sales routing = receipts from customers / GST sales including tax, for whole months only; it sees only the accounts on file, so a low figure may mean another account rather than missing sales. Cash share = cash withdrawals / debits. Conduct columns: the accounts that run in debit, added together, day by day against the lower of the working capital limits and drawing power from the previous month's stock statement; days above it run as RBI's IRACP directions para 31 counts them, SMA-1 from 30 and SMA-2 from 60 (stressed assets directions para 15), out of order at 90, or after 90 days with no credits or with credits short of the interest charged (IRACP para 5(7)). Read from the statements on file, not the bank's own day-end run."]);
   }
 
   if (gstr1) {

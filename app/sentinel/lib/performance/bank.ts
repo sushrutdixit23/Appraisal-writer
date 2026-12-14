@@ -1,10 +1,12 @@
 // Sentinel - bank statements over time: credits and debits per month across every account on file, sales routing
 // (receipts from customers against GST sales including tax) and cash withdrawals, from docs/performance/METRICS.md
 // "Cash and routing". Routing can only see the accounts on file, so a low ratio may mean another account, not
-// missing sales; the finding says so.
+// missing sales; the finding says so. With the statements' daily balances and the facility terms, each month also carries
+// the account conduct status from conduct.ts (SMA and out of order).
 
 import { fiscalYearOfMonth, monthLabel } from "../docs/facts";
 import type { DocFinding } from "../docs/types";
+import { buildConduct, type Conduct, type ConductInput, type ConductStatus } from "./conduct";
 import type { StoredFact } from "./monthly";
 import type { Monthly } from "./series";
 import { PERF_THRESHOLDS as T, STARTING_ASSUMPTION } from "./thresholds";
@@ -27,16 +29,24 @@ export type BankRow = {
   part_month: boolean;
   gst_sales_incl_tax: number | null;
   routing: number | null; // customer credits / GST sales incl. tax
+  // Account conduct (conduct.ts), null when not worked out for the month.
+  peak_drawn: number | null; // rupees, the drawn accounts added together
+  conduct_line: number | null; // the lower of the limits and drawing power on the month's last day
+  days_over_line: number | null;
+  longest_over_line: number | null; // days running, as RBI counts them
+  interest_charged: number | null;
+  conduct_status: ConductStatus | null;
 };
 
 export type BankYear = { fy: number; label: string; months: number; debits: number; cash_withdrawals: number; cash_pct: number | null };
-export type BankMonthly = { rows: BankRow[]; years: BankYear[]; accounts: { key: string; first: string; last: string; gaps: string[] }[]; findings: DocFinding[] };
+export type BankMonthly = { rows: BankRow[]; years: BankYear[]; accounts: { key: string; first: string; last: string; gaps: string[] }[]; findings: DocFinding[]; conduct: Conduct | null };
 
 const rs = (v: number) => `Rs ${Math.round(v).toLocaleString("en-IN")}`;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const addMonth = (key: string, n: number) => { const d = new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1 + n, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
 
-export function buildBankMonthly(facts: StoredFact[], fyStartMonth: number, gstSalesInclTax: Monthly | null): BankMonthly {
+/** `conduct` adds the account conduct checks: the statements' daily balances, the facility terms and drawing power. */
+export function buildBankMonthly(facts: StoredFact[], fyStartMonth: number, gstSalesInclTax: Monthly | null, conductInput: ConductInput | null = null): BankMonthly {
   // Per account and month, the later save wins (a fresh export replaces an older one for the same months).
   const cell = new Map<string, Map<string, Map<string, { value: number | null; saved: string; confidence: string }>>>(); // month -> account -> metric
   for (const f of facts) {
@@ -68,8 +78,15 @@ export function buildBankMonthly(facts: StoredFact[], fyStartMonth: number, gstS
       cash_deposits: total("bank_cash_deposits"), debits, cash_withdrawals: cashOut, cash_pct: debits && cashOut != null && debits > 0 ? cashOut / debits : null,
       closing_balance: total("bank_closing_balance"), bounces_own: total("bank_bounces_own") ?? 0, bounces_customer: total("bank_bounces_customer") ?? 0,
       part_month: part, gst_sales_incl_tax: gst, routing: !part && cust != null && gst && gst > 0 ? cust / gst : null,
+      peak_drawn: null, conduct_line: null, days_over_line: null, longest_over_line: null, interest_charged: null, conduct_status: null,
     };
   });
+  const conduct = conductInput ? buildConduct(conductInput) : null;
+  for (const c of conduct?.months ?? []) {
+    const r = rows.find((x) => x.month === c.month);
+    if (!r || !c.days_known) continue;
+    Object.assign(r, { peak_drawn: c.peak_drawn, conduct_line: c.line_at_end, days_over_line: c.line_at_end == null ? null : c.days_over, longest_over_line: c.line_at_end == null ? null : c.longest_over, interest_charged: c.interest, conduct_status: c.status });
+  }
 
   // Accounts and the months missing between each one's first and last.
   const accounts = [...new Set(rows.flatMap((r) => r.accounts))].sort().map((key) => {
@@ -128,5 +145,6 @@ export function buildBankMonthly(facts: StoredFact[], fyStartMonth: number, gstS
   }
   const lender = rows.filter((r) => (r.lender_credits ?? 0) > 0);
   if (lender.length) findings.push({ id: "bank.lender_credits", state: "finding", severity: "medium", title: `Credits read as from lenders in ${lender.length} month${lender.length > 1 ? "s" : ""}`, detail: `${rs(lender.reduce((s, r) => s + r.lender_credits!, 0))} in all. Check them against the borrowings on record.`, source_ref: "bank statements" });
-  return { rows, years, accounts, findings };
+  findings.push(...(conduct?.findings ?? []));
+  return { rows, years, accounts, findings, conduct };
 }

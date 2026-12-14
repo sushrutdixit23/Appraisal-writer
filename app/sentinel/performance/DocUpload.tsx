@@ -10,7 +10,7 @@ import type { DocFinding, PeriodFact } from "../lib/docs/types";
 import type { StoredFact } from "../lib/performance/monthly";
 import { T, SERIF } from "../lib/theme";
 
-export type SavedDoc = { id: string; file_name: string; doc_type: string; period_start: string | null; period_end: string | null; created_at: string };
+export type SavedDoc = { id: string; file_name: string; doc_type: string; period_start: string | null; period_end: string | null; created_at: string; read_summary?: { summary?: unknown } | null };
 export type DocPreview = { file: string; ok: boolean; error?: string; body?: Record<string, unknown> & { facts: PeriodFact[]; findings: DocFinding[]; summary: Record<string, unknown>; notes?: string[]; coverage?: { periods?: string[] } } };
 
 async function token() {
@@ -28,7 +28,7 @@ export function useDocuments(workspaceId: string, docType: string) {
 
   const load = useCallback(async () => {
     setError(null);
-    const d = await supabase.from("sentinel_documents").select("id, file_name, doc_type, period_start, period_end, created_at").eq("workspace_id", workspaceId).eq("doc_type", docType).order("period_start");
+    const d = await supabase.from("sentinel_documents").select("id, file_name, doc_type, period_start, period_end, created_at, read_summary").eq("workspace_id", workspaceId).eq("doc_type", docType).order("period_start");
     if (d.error) {
       if (/sentinel_documents|PGRST205|42P01/.test(`${d.error.code} ${d.error.message}`)) setSetUp(false);
       else setError(d.error.message);

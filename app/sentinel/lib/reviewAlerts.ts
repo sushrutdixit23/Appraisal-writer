@@ -73,8 +73,9 @@ export function candidatesFromDocuments(set: DocSet, today: string): Candidate[]
   for (const [view, findings] of views) {
     for (const f of findings) {
       if (f.state !== "finding" || f.severity === "info") continue;
-      // The age finding is keyed by its band as well, so a late statement that then passes three months is raised again as high.
-      const band = f.id === "stock.age" ? `|${f.severity}` : "";
+      // The age and conduct status findings are keyed by their band as well, so a late statement that then passes three months, or an
+      // account that moves from SMA-1 to SMA-2 or out of order, is raised again as high.
+      const band = f.id === "stock.age" ? `|${f.severity}` : f.id === "bank.conduct.status" ? `|${f.title.split(" by ")[0]}` : "";
       out.push({
         alert_key: `doc|${f.id}|${latest[view] ?? "-"}${band}`, source: "document", check_id: `doc:${f.id}`, title: f.title.slice(0, 400),
         detail: [f.detail, f.source_ref ? `Source: ${f.source_ref}.` : "", f.threshold_note ?? ""].filter(Boolean).join(" ").slice(0, 2000),

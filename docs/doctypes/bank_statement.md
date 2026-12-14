@@ -45,12 +45,24 @@ Monthly, per account, in rupees unless noted. A month the statement covers only 
 
 The narration split is a reading of words, so every split figure is medium confidence and every finding lists its rows.
 
+From reader version 3 the document's summary also keeps `daily`: one row per day with a transaction, `[date, balance after the day's last transaction (minus = drawn, null with no balance column), credits that day, interest charged that day]`. Interest charged is a debit whose narration names interest (`int`, `intt`, `interest`). Statements saved by an earlier version have no `daily`; delete and add them again to include them in the conduct checks.
+
 ## Checks
 
 - On one statement: the running balance against the previous balance plus credits less debits (a break is high; rows reordered within one day are allowed); own returns (high); customers' returns (medium); credits from lenders (medium); cash withdrawals as a share of debits (above 10% medium, above 25% high).
 - Across statements: months missing between an account's first and last statement; sales routing, receipts from customers against GSTR-3B sales including tax in whole months (below 70% for 3 months running medium, below 50% high, RBI early warning list); cash withdrawals by financial year; own returns by month. Thresholds are starting assumptions in `lib/performance/thresholds.ts`.
 
 Routing sees only the accounts on file, so a low ratio may mean sales go to another account. The finding says so.
+
+## Account conduct (`lib/performance/conduct.ts`)
+
+The accounts whose balance runs in debit on some day are taken as the cash credit or overdraft accounts and added together, day by day, against the lower of the working capital limits in force and the drawing power Sentinel works out from the previous month's stock statement (the limit alone when there is none). Balances carry over days with no transaction inside a statement's dates; a day with no statement for an account breaks every count.
+
+- SMA-1 after 30 days continuously above that line, SMA-2 after 60: RBI (Commercial Banks - Resolution of Stressed Assets) Directions, 2025, para 15.
+- Out of order: above it for 90 days, or within it but no credits for 90 days, or credits short of the interest charged over the previous 90 days including the day: RBI (Commercial Banks - Income Recognition, Asset Classification and Provisioning) Directions, 2025, para 5(7). Para 42(2) makes an account that remains out of order an NPA.
+- Days are counted as para 31's Illustration I counts overdue days: over on 31 March gives SMA-1 on 30 April, SMA-2 on 30 May and out of order on 29 June.
+
+Findings: `bank.conduct.status` (the last day on file; SMA-1 medium, SMA-2 and out of order high, raised on the alert desk with the status in its key), `bank.conduct.over_line` (the longest run), `bank.conduct.no_credits`, `bank.conduct.interest_cover`. The bank months carry peak drawn, the line, days above it, the longest run, interest charged and the status, on the Cash and routing tab, the workbook's Bank sheet and Power BI's FactBankMonthly. This reads the statements on file, not the bank's own day-end run, and it cannot tell which facility an account belongs to.
 
 ## Not yet proved on real statements
 

@@ -2,6 +2,7 @@
 // company. Returns set_up false when the documents migration has not been run, so an export can still be made without them.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { statementDays, type StatementDays } from "./conduct";
 import type { StoredFact } from "./monthly";
 
 export async function loadDocFacts(admin: SupabaseClient, workspaceId: string, docType: string): Promise<{ set_up: boolean; facts: StoredFact[] }> {
@@ -19,4 +20,16 @@ export async function loadDocFacts(admin: SupabaseClient, workspaceId: string, d
     if (rows.length < 1000) break;
   }
   return { set_up: true, facts: out };
+}
+
+/** The daily balances each saved bank statement keeps in its summary (reader version 3 on), for the account conduct checks. */
+export async function loadBankDays(admin: SupabaseClient, workspaceId: string): Promise<StatementDays[]> {
+  const docs = await admin.from("sentinel_documents").select("id, created_at, read_summary").eq("workspace_id", workspaceId).eq("doc_type", "bank_statement");
+  if (docs.error) return [];
+  const out: StatementDays[] = [];
+  for (const d of (docs.data ?? []) as { created_at: string; read_summary: { summary?: unknown } | null }[]) {
+    const s = statementDays(d.read_summary?.summary, d.created_at);
+    if (s) out.push(s);
+  }
+  return out;
 }
