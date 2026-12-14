@@ -23,7 +23,10 @@ export type HelperKey =
   | "payables_micro"
   | "payables_other"
   | "tax_current"
-  | "tax_deferred";
+  | "tax_deferred"
+  | "debt_securities"
+  | "lender_deposits"
+  | "subordinated_liabilities";
 
 export type Target = NumericField | HelperKey;
 
@@ -133,6 +136,12 @@ export const RULES: Rule[] = [
   R("payables_micro", "bs", /^total outstanding dues of micro( and small)?( enterprises)?( and small( enterprises)?)?$/, 4),
   R("payables_other", "bs", /^total outstanding dues of creditors other than micro( and small)?( enterprises)?( and small( enterprises)?)?$/, 4),
   R("borrowings", "bs", /^(short term |long term )?borrowings$/, 3, true),
+  // A lender's balance sheet (Schedule III Division III) splits its debt into four lines; "Borrowings (other than debt securities)" is only one
+  // of them. Summed into total debt in derive.ts; deposits only when the page is plainly a lender's (debt securities or subordinated
+  // liabilities printed too), since a manufacturer can print a "Deposits" line that is not debt.
+  R("debt_securities", "bs", /^debt securities$/, 3, true),
+  R("lender_deposits", "bs", /^deposits$/, 3, true),
+  R("subordinated_liabilities", "bs", /^subordinated (liabilities|debt)$/, 3, true),
 
   // ---- cash flow -------------------------------------------------------------------------------
   R("cash_from_operations", "cf", /^net cash( flows?)?( .*)? operating activities$/, 5),
@@ -227,7 +236,7 @@ export function matchFieldHeader(header: string): NumericField | null {
   return null;
 }
 
-const HELPERS = new Set<string>(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred"]);
+const HELPERS = new Set<string>(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 export const isHelper = (t: Target): t is HelperKey => HELPERS.has(t);
 
 const KEY_ALIASES: Record<string, NumericField> = {

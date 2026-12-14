@@ -519,13 +519,20 @@ export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {
   for (const key of order) {
     const slot = byPeriod.get(key)!;
     const raw: Raw = {};
-    for (const [target, hits] of slot.raw) {
-      const pick = (hs: typeof hits) => hs.reduce((best, h) => (h.cand.weight > best.cand.weight ? h : best), hs[0]);
-      if (hits[0].cand.sum) {
+    type Hits = NonNullable<ReturnType<typeof slot.raw.get>>;
+    const pick = (hs: Hits) => hs.reduce((best, h) => (h.cand.weight > best.cand.weight ? h : best), hs[0]);
+    // A line printed twice is added up (non-current and current borrowings), but only on the balance sheet whose totals were used: with the
+    // standalone and the consolidated balance sheet both selected, Future Retail's borrowings were added across the two and came out doubled.
+    const anchorHits = slot.raw.get("total_equity_and_liabilities") ?? slot.raw.get("total_assets");
+    const anchor = anchorHits ? pick(anchorHits).cand.page : null;
+    for (const [target, allHits] of slot.raw) {
+      if (allHits[0].cand.sum) {
+        const onSheet = anchor == null ? allHits : allHits.filter((h) => Math.abs(h.cand.page - anchor) <= 1);
+        const hits = onSheet.length > 0 ? onSheet : allHits;
         const total = hits.reduce((n, h) => n + h.cand.values[h.col], 0);
         raw[target] = { value: round2(total), source: hits.map((h) => sourceOf(h.cand)).join(" ; "), confidence: "low" };
       } else {
-        const best = pick(hits);
+        const best = pick(allHits);
         raw[target] = { value: best.cand.values[best.col], source: sourceOf(best.cand), confidence: confidenceOf(best.cand) };
       }
     }

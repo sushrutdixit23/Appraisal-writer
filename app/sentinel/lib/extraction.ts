@@ -220,18 +220,28 @@ export function selectStatementPages(
     }
   }
   // Annual reports carry both a standalone and a consolidated set. Keep the basis the company is
-  // compared on, when the pages say which is which.
+  // compared on, when the pages say which is which. A statement's own title counts even when only one page of a set is titled (Future Retail
+  // FY21: with no running head on either set, both balance sheets were read for "consolidated" and its borrowings were added across the two).
+  const titledBasis = new Map<number, Basis>();
+  for (const x of primaries) if (x.basis) titledBasis.set(x.p.num, x.basis);
+  const basisOf = (p: { num: number; basis: Basis | null }): Basis | null => p.basis ?? titledBasis.get(p.num) ?? null;
+  chosen = chosen.map((p) => ({ ...p, basis: basisOf(p) }));
   if (opts.preferredBasis) {
     const wanted = chosen.filter((p) => p.basis === opts.preferredBasis);
     const other = chosen.filter((p) => p.basis != null && p.basis !== opts.preferredBasis);
     if (wanted.length > 0 && other.length > 0) {
       chosen = chosen.filter((p) => p.basis === opts.preferredBasis || p.basis == null);
-      notes.push(`Pages for the other basis were left out; only ${opts.preferredBasis} pages were read.`);
+      if (!notes.some((n) => n.startsWith("Pages for the other basis"))) notes.push(`Pages for the other basis were left out; only ${opts.preferredBasis} pages were read.`);
     } else if (wanted.length === 0 && other.length > 0) {
       notes.push(
         `No ${opts.preferredBasis} statement pages were identified; the ${other[0].basis} pages were read instead - check the basis.`
       );
     }
+  }
+  // Two balance sheets that nothing labels as standalone or consolidated cannot be told apart: say so rather than read them as one.
+  const sheets = chosen.filter((p) => p.basis == null && /total (?:equity and liabilities|liabilities and equity)/i.test(p.text)).map((p) => p.num).sort((x, y) => x - y);
+  if (sheets.length >= 2 && sheets[sheets.length - 1] - sheets[0] > 2) {
+    notes.push(`Balance sheets on p.${sheets.join(", ")} do not say whether they are standalone or consolidated; the figures may come from either - check the basis before relying on them.`);
   }
 
   // Highest-scoring pages first until the budget is spent, then back into page order.
