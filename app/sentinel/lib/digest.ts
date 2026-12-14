@@ -11,7 +11,7 @@ import { buildPeerTable } from "./engine";
 import { isRiskKind, KIND_LABEL } from "./filings";
 import { buildPortfolio, exposureLines, type HoldingRow } from "./portfolio";
 import { buildResultsCalendar, describeRow } from "./resultsCalendar";
-import { isOverdue, type RequestLike } from "./requestDates";
+import { isOverdue, linkExpired, type RequestLike } from "./requestDates";
 import type { AnomalyFlag, FinancialStatement, Investigation, Recommendation, Workspace } from "./types";
 
 export type DigestItem = {
@@ -196,7 +196,7 @@ export function buildDigest(input: DigestInput): Digest {
       workspace_id: r.workspace_id,
       company_name: name(r.workspace_id),
       title: `${name(r.workspace_id)} - figures for ${r.period_end_date} not received`,
-      detail: `Due ${r.due_date ?? "15 days after the period end"}. The upload link is still open.`,
+      detail: `Due ${r.due_date ?? "15 days after the period end"}. ${linkExpired(r, new Date(`${today}T00:00:00Z`)) ? "The upload link has run out; reopen the request to send it again." : "The upload link is still open."}`,
       href: `/sentinel/projects/${r.workspace_id}/import`,
     }));
 
