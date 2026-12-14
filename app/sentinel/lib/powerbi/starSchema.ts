@@ -289,7 +289,6 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
   const { retail, gst, bridge } = input;
   const cr = (v: number | null) => (v == null ? null : round(input.fromCrore(v)));
   const rs = (v: number | null) => (v == null ? null : round(input.fromCrore(v / 1e7)));
-  const fyEnd = (y: number, m: number) => (m >= input.fyStartMonth ? y + (input.fyStartMonth === 1 ? 0 : 1) : y);
 
   const FactAnnual: Row[] = retail.annual.map((a) => ({
     MonthStart: monthStart(a.period_end), PeriodEnd: a.period_end, Period: a.label, Basis: retail.basis,
@@ -357,16 +356,23 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
 
   // The date table covers every month any fact row points at, so every relationship finds its date.
   const keys = [...FactAnnual, ...FactQuarterly, ...FactGstMonthly, ...FactGstYear, ...FactStockMonthly, ...FactBankMonthly, ...FactGstr1Monthly, ...FactGstr1Ranked, ...FactStoreYear, ...FactStoreRank, ...FactCovenantTest].map((r) => String(r.MonthStart)).sort();
+  const DimDate = dimDateRows(keys, input.fyStartMonth);
+  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactStockMonthly, FactBankMonthly, FactGstr1Monthly, FactGstr1Ranked, FactStoreYear, FactStoreRank, FactCovenantTest, FactFindings };
+}
+
+/** One row per month from the fiscal year holding the first key to the end of the fiscal year holding the last. `keys` are sorted month starts. */
+export function dimDateRows(keys: string[], fyStartMonth: number): Row[] {
+  const fyEnd = (y: number, m: number) => (m >= fyStartMonth ? y + (fyStartMonth === 1 ? 0 : 1) : y);
   const DimDate: Row[] = [];
   if (keys.length) {
     let y = Number(keys[0].slice(0, 4)), m = Number(keys[0].slice(5, 7));
     // Start at the first month of that fiscal year, so a year's figures sit beside whole fiscal years.
-    while (m !== input.fyStartMonth) { m -= 1; if (m === 0) { m = 12; y -= 1; } }
+    while (m !== fyStartMonth) { m -= 1; if (m === 0) { m = 12; y -= 1; } }
     const last = keys[keys.length - 1];
     for (;;) {
       const key = `${y}-${String(m).padStart(2, "0")}-01`;
       const fy = fyEnd(y, m);
-      const fm = ((m - input.fyStartMonth + 12) % 12) + 1;
+      const fm = ((m - fyStartMonth + 12) % 12) + 1;
       DimDate.push({
         Date: key, Year: y, MonthNo: m, Month: MONTHS[m - 1], MonthLabel: `${MONTHS[m - 1]} ${y}`, MonthIndex: y * 12 + m - 1,
         FiscalYear: fy, FiscalYearLabel: `FY${String(fy % 100).padStart(2, "0")}`, FiscalMonthNo: fm, FiscalQuarter: `Q${Math.ceil(fm / 3)}`, IsFestive: m === 10 || m === 11,
@@ -376,7 +382,7 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
       if (m === 13) { m = 1; y += 1; }
     }
   }
-  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactStockMonthly, FactBankMonthly, FactGstr1Monthly, FactGstr1Ranked, FactStoreYear, FactStoreRank, FactCovenantTest, FactFindings };
+  return DimDate;
 }
 
 const csvCell = (v: string | number | boolean | null | undefined) => {

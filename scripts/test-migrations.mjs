@@ -616,6 +616,56 @@ await assert.rejects(raise("d3", "rumour"), /check constraint/, "an unknown sour
 console.log("ok  document alerts migration: a fourth source on the alert desk");
 }
 
+async function reportViewsMigration() {
+// Reporting views: made on a database with facilities (and the alert desk when it exists), runs twice, works out is_current, the review day
+// count and overdue alerts, and is closed to the browser's roles.
+const stub = `
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create role anon;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid, company_name text);
+  grant usage on schema auth to authenticated;
+`;
+const U1 = "11111111-1111-1111-1111-111111111111";
+const sql = fs.readFileSync(root + "20261217000000_sentinel_report_views.sql", "utf8");
+const bare = new PGlite();
+await bare.exec(stub);
+await bare.exec(fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8"));
+await bare.exec(sql);
+assert.equal((await bare.query(`select to_regclass('public.sentinel_report_alerts') as t`)).rows[0].t, null, "no alerts view without the alert desk");
+const db = new PGlite();
+await db.exec(stub);
+await db.exec(fs.readFileSync(root + "20261116000000_sentinel_alerts.sql", "utf8"));
+await db.exec(fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8"));
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id, company_name) values ('${U1}', 'Alpha Traders') returning id`)).rows[0].id;
+const fac = (from, due) => db.query(`insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit, effective_from, review_due_date) values ('${ws}','${U1}','Cash credit','working_capital',50000000,${from},${due})`);
+await fac("current_date - 400", "current_date - 35");
+await fac("current_date - 30", "current_date + 335");
+await fac("current_date + 30", "null"); // a renewal that has not taken effect yet
+const rows = (await db.query(`select company_name, is_current, days_to_review from sentinel_report_facilities order by effective_from`)).rows;
+assert.deepEqual(rows.map((r) => r.is_current), [false, true, false], "only the version in force today is current");
+assert.equal(rows[0].company_name, "Alpha Traders");
+assert.equal(rows[0].days_to_review, -35);
+assert.equal(rows[1].days_to_review, 335);
+const alert = (key, status, due) => db.query(`insert into sentinel_alerts (workspace_id, owner_id, alert_key, source, check_id, title, severity, status, raised_at, due_at) values ('${ws}', '${U1}', '${key}', 'manual', 'm', 'Check', 'high', '${status}', now() - interval '40 days', ${due})`);
+await alert("a1", "open", "now() - interval '10 days'");
+await alert("a2", "open", "now() + interval '10 days'");
+await alert("a3", "closed", "now() - interval '10 days'");
+const al = (await db.query(`select alert_key, is_overdue, days_open from sentinel_report_alerts v join sentinel_alerts a using (id) order by alert_key`)).rows;
+assert.deepEqual(al.map((r) => r.is_overdue), [true, false, false], "a closed alert is never overdue");
+assert.equal(al[0].days_open, 40);
+for (const role of ["anon", "authenticated"]) {
+  for (const v of ["sentinel_report_facilities", "sentinel_report_alerts"]) {
+    const can = (await db.query(`select has_table_privilege('${role}', '${v}', 'select') as ok`)).rows[0].ok;
+    assert.equal(can, false, `${role} cannot read ${v}`);
+  }
+}
+console.log("ok  report views migration: facilities and alerts views, closed to the browser");
+}
+
 async function statementChecksMigration() {
 // The data checks on a saved period: a true negative net worth saves, the other refusals still hold, and the file runs twice.
 const db = new PGlite();
@@ -649,5 +699,6 @@ await alertsMigration();
 await statementChecksMigration();
 await facilitiesMigration();
 await documentAlertsMigration();
+await reportViewsMigration();
 await bundleMigration();
 await schemaCheckFile();
