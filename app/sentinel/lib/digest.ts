@@ -12,6 +12,8 @@ import { isRiskKind, KIND_LABEL } from "./filings";
 import { buildPortfolio, exposureLines, type HoldingRow } from "./portfolio";
 import { buildResultsCalendar, describeRow } from "./resultsCalendar";
 import { isOverdue, type RequestLike } from "./requestDates";
+import { reviewLines, reviewText } from "./reviewAlerts";
+import type { FacilityRow } from "./facilities";
 import type { AnomalyFlag, FinancialStatement, Investigation, Recommendation, Workspace } from "./types";
 
 export type DigestItem = {
@@ -22,7 +24,7 @@ export type DigestItem = {
   href: string;
 };
 
-export type DigestSection = { id: "exposures" | "alerts" | "filings" | "results" | "audit" | "notes" | "covenants" | "decide" | "discussion" | "investigate" | "recommendations" | "requests" | "data"; title: string; empty: string; items: DigestItem[] };
+export type DigestSection = { id: "exposures" | "alerts" | "filings" | "results" | "audit" | "notes" | "covenants" | "reviews" | "decide" | "discussion" | "investigate" | "recommendations" | "requests" | "data"; title: string; empty: string; items: DigestItem[] };
 
 export type Digest = { sections: DigestSection[]; total: number };
 
@@ -38,6 +40,8 @@ export type DigestInput = {
   alerts?: DigestAlert[];
   /** The owner's covenant limits (see covenants.ts); tested here against the latest annual statement on file. */
   covenants?: CovenantRow[];
+  /** The owner's facility terms (see facilities.ts): working capital limits due for review, past due, or past the 180 days of para 42(5). */
+  facilities?: FacilityRow[];
   /** The caller's holdings (see portfolio.ts). With them the digest opens with the findings that sit under the biggest positions. */
   holdings?: HoldingRow[];
   /** Reviewer comments the owner has not read yet, one row per investigation. */
@@ -127,6 +131,13 @@ export function buildDigest(input: DigestInput): Digest {
       const state = r.status === "breach" ? "covenant breached" : r.status === "tight" ? "covenant tight" : r.status === "unknown" ? "covenant cannot be tested" : "covenant test coming up";
       return [{ workspace_id: r.covenant.workspace_id, company_name: name(r.covenant.workspace_id), title: `${name(r.covenant.workspace_id)} - ${r.covenant.name}: ${state}`, detail: line, href: `/sentinel/covenants?workspace=${r.covenant.workspace_id}` }];
     });
+
+  // 0e. A working capital limit due for review, past due, or past the point where the account is an NPA (see reviewAlerts.ts).
+  const reviewItems = reviewLines((input.facilities ?? []).filter((f) => f.workspace_id && own.has(f.workspace_id)), today).map<DigestItem>((r) => {
+    const id = r.facility.workspace_id as string;
+    const state = r.state === "soon" ? "review due" : r.state === "overdue" ? "review past due" : "review lapsed";
+    return { workspace_id: id, company_name: name(id), title: `${name(id)} - ${r.facility.name}: ${state}`, detail: reviewText(r), href: "/sentinel/performance" };
+  });
 
   // 1. Drafts waiting for a decision, the most confident first.
   const decide = investigations
@@ -246,6 +257,7 @@ export function buildDigest(input: DigestInput): Digest {
     { id: "audit", title: "Auditor's report", empty: "No qualification, emphasis of matter or going-concern paragraph on file.", items: audit },
     { id: "notes", title: "From the notes to the accounts", empty: "Nothing high or medium in the notes read.", items: noteItems },
     { id: "covenants", title: "Covenants", empty: "No covenant is breached, tight or about to be tested.", items: covenantItems },
+    ...(input.facilities && input.facilities.length ? [{ id: "reviews" as const, title: "Limits due for review", empty: "No working capital limit is due for review in the next 60 days or past due.", items: reviewItems }] : []),
     { id: "decide", title: "Waiting for your decision", empty: "No drafts waiting.", items: decide },
     { id: "discussion", title: "Reviewer comments", empty: "No unread comments.", items: discussion },
     { id: "investigate", title: "Flagged, not yet investigated", empty: "Every flag has been investigated.", items: investigate },

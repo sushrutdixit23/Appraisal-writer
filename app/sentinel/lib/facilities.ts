@@ -32,7 +32,11 @@ export const DP_GAP = { medium: 0.05, high: 0.15 } as const;
 
 /** The terms in force for a month: for each facility name, the version with the latest effective_from on or before the month's end. */
 export function termsFor(month: string, facilities: FacilityRow[]): FacilityRow[] {
-  const end = monthEnd(month);
+  return termsOn(monthEnd(month), facilities);
+}
+
+/** The terms in force on a day (YYYY-MM-DD): for each facility name, the version with the latest effective_from on or before it. */
+export function termsOn(end: string, facilities: FacilityRow[]): FacilityRow[] {
   const latest = new Map<string, FacilityRow>();
   for (const f of facilities) {
     if (f.effective_from > end) continue;
@@ -43,7 +47,7 @@ export function termsFor(month: string, facilities: FacilityRow[]): FacilityRow[
   return [...latest.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const monthEnd = (month: string) => {
+export const monthEnd = (month: string) => {
   const d = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0));
   return d.toISOString().slice(0, 10);
 };

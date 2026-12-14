@@ -116,7 +116,7 @@ function CompanySetup({ c, onRaised }: { c: Company; onRaised: () => void }) {
   useEffect(() => { load(); }, [load]);
   const raise = async () => {
     const r = await call("/api/sentinel/alerts", { method: "POST", body: JSON.stringify({ workspace_id: c.id, action: "raise" }) });
-    setMsg(r.ok ? `${r.body.raised} new alert(s) raised; ${r.body.already} already on the desk.` : String(r.body.error ?? "Could not raise alerts."));
+    setMsg(r.ok ? `${r.body.raised} new alert(s) raised; ${r.body.already} already on the desk.${r.body.documents_note ? ` ${String(r.body.documents_note)}` : ""}` : String(r.body.error ?? "Could not raise alerts."));
     onRaised();
   };
   const add = async () => {
@@ -132,7 +132,7 @@ function CompanySetup({ c, onRaised }: { c: Company; onRaised: () => void }) {
     <li style={{ padding: "0.6rem 0", borderTop: `1px solid ${T.rule}`, fontSize: "0.84rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: "0.6rem", flexWrap: "wrap" }}>
         <strong>{c.company_name}</strong>
-        <button style={quiet} onClick={raise}>Raise alerts from latest annual report</button>
+        <button style={quiet} onClick={raise}>Raise alerts from the annual report and monthly documents</button>
       </div>
       <p style={{ margin: "0.3rem 0", color: T.inkSoft }}>
         Checkers: {checkers.length === 0 ? "none yet - an alert cannot close until someone else checks it." : checkers.map((k) => `${k.email}${k.signed_in ? "" : " (not signed in yet)"}`).join(", ")}
