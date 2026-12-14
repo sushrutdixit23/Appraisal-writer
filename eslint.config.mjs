@@ -6,7 +6,8 @@ import { FlatCompat } from "@eslint/eslintrc";
 const compat = new FlatCompat({ baseDirectory: dirname(fileURLToPath(import.meta.url)) });
 
 const eslintConfig = [
-  { ignores: [".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**"] },
+  // public/pdf.worker.min.mjs is pdf.js's own minified worker, copied in as is.
+  { ignores: [".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**", "public/**/*.min.*"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {

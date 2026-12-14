@@ -5,8 +5,11 @@ const PANS = ["AAACB0001A", "AAACB0002B", "AAACB0003C", "AAACB0004D", "AAACB0005
 export const BUYERS = PANS.map((p, i) => makeGstin(i % 2 ? "29" : "27", p));
 const item = (txval: number, rt = 18, inter = false) => ({ num: 1, itm_det: { rt, txval, iamt: inter ? (txval * rt) / 100 : 0, camt: inter ? 0 : (txval * rt) / 200, samt: inter ? 0 : (txval * rt) / 200, csamt: 0 } });
 
+/** Amended invoices and notes as later returns file them: revised values with the original date. */
+export type Amendments = { b2ba?: { oidt: string; txval: number }[]; b2csa?: { omon: string; txval: number }[]; cdnra?: { ont_dt: string; txval: number; ntty?: "C" | "D" }[]; ata?: boolean };
+
 /** One month. `b2b` is spread over the buyers by `weights` (largest first); B2C small and large; optional exports and notes. */
-export function json1(gstin: string, year: number, month: number, o: { b2b?: number; weights?: number[]; b2cs?: number; b2cl?: number; exp?: number; cn?: number; dn?: number; badBuyer?: boolean; amend?: boolean; hsnOff?: number } = {}) {
+export function json1(gstin: string, year: number, month: number, o: { b2b?: number; weights?: number[]; b2cs?: number; b2cl?: number; exp?: number; cn?: number; dn?: number; badBuyer?: boolean; amend?: boolean; hsnOff?: number; amendments?: Amendments } = {}) {
   const b2b = o.b2b ?? 600_000;
   const w = o.weights ?? BUYERS.map(() => 1);
   const ws = w.reduce((s, x) => s + x, 0);
@@ -30,5 +33,10 @@ export function json1(gstin: string, year: number, month: number, o: { b2b?: num
     ] },
   };
   if (o.amend) ret.b2ba = [{ ctin: ctins[0], inv: [] }];
+  const a = o.amendments;
+  if (a?.b2ba) ret.b2ba = [{ ctin: ctins[0], inv: a.b2ba.map((x, i) => ({ oinum: `INV${i}`, oidt: x.oidt, inum: `INV${i}A`, idt: x.oidt, val: 0, pos: ctins[0].slice(0, 2), rchrg: "N", inv_typ: "R", itms: [item(x.txval)] })) }];
+  if (a?.b2csa) ret.b2csa = a.b2csa.map((x) => ({ omon: x.omon, sply_ty: "INTRA", typ: "OE", pos: gstin.slice(0, 2), itms: [{ rt: 18, txval: x.txval, iamt: 0, camt: x.txval * 0.09, samt: x.txval * 0.09, csamt: 0 }] }));
+  if (a?.cdnra) ret.cdnra = [{ ctin: ctins[1], nt: a.cdnra.map((x, i) => ({ ont_num: `CN${i}`, ont_dt: x.ont_dt, nt_num: `CN${i}A`, nt_dt: x.ont_dt, ntty: x.ntty ?? "C", val: 0, itms: [item(x.txval)] })) }];
+  if (a?.ata) ret.ata = [{ omon: "092026", pos: gstin.slice(0, 2), itms: [{ rt: 18, ad_amt: 10_000 }] }];
   return ret;
 }

@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-async function validateToken(supabase: any, token: string) {
+async function validateToken(supabase: SupabaseClient, token: string) {
   const { data: rt } = await supabase
     .from("review_tokens")
     .select("client_id, expires_at, is_revoked")

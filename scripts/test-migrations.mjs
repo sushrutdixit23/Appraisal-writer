@@ -684,6 +684,26 @@ assert.equal((await db.query(`select count(*)::int n from sentinel_statements`))
 console.log("ok  statement checks migration: negative equity saves, the other checks still refuse");
 }
 
+async function requestExpiryMigration() {
+// Upload links that end: the column is added, links already out get at least a week, used or closed ones are left alone, and the file runs twice.
+const db = new PGlite();
+await db.exec(`create table sentinel_data_requests (id uuid primary key default gen_random_uuid(), status text not null default 'open', created_at timestamptz not null default now());`);
+await db.exec(`insert into sentinel_data_requests (status, created_at) values ('open', now() - interval '90 days'), ('open', now() - interval '2 days'), ('submitted', now() - interval '90 days'), ('closed', now());`);
+const sql = fs.readFileSync(root + "20261214000000_sentinel_request_expiry.sql", "utf8");
+await db.exec(sql);
+const rows = (await db.query(`select status, extract(epoch from (expires_at - now())) / 86400 as days_left from sentinel_data_requests order by created_at, status`)).rows;
+const [oldOpen, oldSubmitted, recentOpen, closed] = rows;
+assert.ok(oldOpen.days_left >= 6.99 && oldOpen.days_left <= 7.01, `an old open link gets 7 days, got ${oldOpen.days_left}`);
+assert.ok(recentOpen.days_left >= 27.9 && recentOpen.days_left <= 28.1, `a recent open link keeps 30 days from when it was opened, got ${recentOpen.days_left}`);
+assert.equal(oldSubmitted.days_left, null, "a used link is not given a date");
+assert.equal(closed.days_left, null, "a closed link is not given a date");
+await db.exec(`update sentinel_data_requests set expires_at = now() + interval '1 day' where status = 'open'`);
+await db.exec(sql); // idempotent: dates already set are not moved
+const again = (await db.query(`select count(*)::int n from sentinel_data_requests where status = 'open' and expires_at < now() + interval '2 days'`)).rows[0].n;
+assert.equal(again, 2, "running the file again must not move dates already set");
+console.log("ok  request expiry migration: links already out get at least a week, used and closed ones are left alone");
+}
+
 await auditMigration();
 await otherMigrations();
 await filingsAndDiscussionMigration();
@@ -697,6 +717,7 @@ await rateLimitMigration();
 await decisionsMigration();
 await alertsMigration();
 await statementChecksMigration();
+await requestExpiryMigration();
 await facilitiesMigration();
 await documentAlertsMigration();
 await reportViewsMigration();

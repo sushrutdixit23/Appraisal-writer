@@ -6,7 +6,7 @@
 import { NextResponse } from "next/server";
 import { readFileToResult, ReadFileError } from "../../../../sentinel/lib/autofill/readFile";
 import { getAdmin, isFailure, rateLimitShared } from "../../../../sentinel/lib/server";
-import { hashToken, looksLikeToken, MAX_SUBMISSION_BYTES } from "../../../../sentinel/lib/requests";
+import { acceptsFiles, hashToken, looksLikeToken, MAX_SUBMISSION_BYTES } from "../../../../sentinel/lib/requests";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -15,8 +15,8 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 
 export async function POST(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
-  // Same answer for a malformed, unknown or closed token: a guesser learns nothing about which exist.
-  const invalid = () => fail("This upload link is not valid or has been closed.", 404);
+  // Same answer for a malformed, unknown, closed, already-used or expired token: a guesser learns nothing about which exist.
+  const invalid = () => fail("This upload link is not valid, has already been used, or has run out. Ask the person who sent it to reopen it.", 404);
   if (!looksLikeToken(token)) return invalid();
   const a = getAdmin();
   if (isFailure(a)) return a.error;
@@ -25,8 +25,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   const limited = await rateLimitShared(a.admin, hash, "submit", 10, 10 * 60_000);
   if (limited) return limited.error;
 
-  const { data: request } = await a.admin.from("sentinel_data_requests").select("id,workspace_id,period_end_date,status").eq("token_hash", hash).maybeSingle();
-  if (!request || request.status === "closed") return invalid();
+  const find = (columns: string) => a.admin.from("sentinel_data_requests").select(columns).eq("token_hash", hash).maybeSingle<{ id: string; workspace_id: string; period_end_date: string; status: string; expires_at?: string | null }>();
+  let found = await find("id,workspace_id,period_end_date,status,expires_at");
+  // Before the expiry migration (20261214000000) there is no end date; the one-file rule still holds.
+  if (found.error && /expires_at/i.test(found.error.message ?? "")) found = await find("id,workspace_id,period_end_date,status");
+  const request = found.data;
+  // A link takes one file, while it is open and before it runs out. Once a file is in, the analyst reopens the request to take another.
+  if (!request || !acceptsFiles(request)) return invalid();
 
   let file: File | null = null;
   try {

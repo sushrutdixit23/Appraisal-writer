@@ -24,9 +24,14 @@ How it was checked:
 | Autofill | inside Add period, Edit periods and Import | Rules, no model: see section 7. |
 | Seed script | `scripts/seed_sentinel.py` | Loads the five reference tyre companies. |
 
-There is **no image input and no OCR**. A scanned PDF is refused with a message. If you remember
-scanning, it was not in this codebase. Adding it (send the pages to Claude as images or a PDF
-document block) is a decision for you; see section 6.
+There was **no image input and no OCR** when this audit was written. A scanned PDF was refused with a
+message. Adding it was left as a decision; see section 6.
+
+> Update, 14 December 2026: OCR is now built. `app/api/sentinel/ocr/route.ts` renders the pages you
+> name, reads them with Tesseract (`app/sentinel/lib/ocr.ts`, or a remote reader set in
+> `ocrRemote.ts`), and reads the text with the same rules as a text PDF. Every figure it returns is
+> marked low confidence. The notes below that say scanned PDFs are refused describe the code as it
+> was then.
 
 ## 2. What the AI extraction does (now an opt-in button, not the default)
 
@@ -129,7 +134,7 @@ Not verified (needs your Supabase, API key or Vercel):
 
 Decisions (1 is still open; 2 to 5 were answered "ok", "ok", "lakh switch", "link it"):
 
-1. **Image or scanned-PDF input.** Not built. Doing it means sending page images or the PDF itself to
+1. **Image or scanned-PDF input.** Not built at the time (built since: see the update in section 1). Doing it means sending page images or the PDF itself to
    Claude, which conflicts with "no explicit use of Claude" for the default path. Say if you want it as
    another opt-in button.
 2. **Peer outlier detector** fires where it never could. Expect new "peer_outlier" flags on the
@@ -164,7 +169,7 @@ time, costs nothing, and every figure carries the line it was read from ("p.5 | 
   figures. Derived and low-confidence figures are written into the saved period's notes, because an import has
   no form to show the per-field captions in.
 
-Known limits: scanned or image-only PDFs have no text and are refused with a message. Layouts were
+Known limits: scanned or image-only PDFs have no text and were refused with a message (OCR is built since; see section 1). Layouts were
 tested on synthetic filings built to mimic real traps (contents pages, standalone next to consolidated,
 note columns, wrapped labels, two year columns); **not on real filings, none of which I could reach from
 here**. Try a real one and send me whatever it gets wrong; the label table (`labels.ts`) is built to be
@@ -232,7 +237,7 @@ In order of value for the effort:
   statements and the project. A crash between the two steps is handled by the put-back, but a concurrent
   edit of a period during a conversion could be overwritten. Fine for one person, worth a database
   function if several people edit the same project.
-- A scanned PDF is refused; there is no OCR.
+- A scanned PDF is refused; there is no OCR. (Built since; see the update in section 1.)
 
 ## 12. Added after the rating: credit ratios and production basics
 

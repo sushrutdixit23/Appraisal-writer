@@ -52,12 +52,12 @@ export async function POST(req: Request) {
           retrievalCode = code;
         }
       }
-    } catch (snapErr: any) {
-      console.error("PDF verify: snapshot storage failed:", snapErr?.message || snapErr);
+    } catch (snapErr: unknown) {
+      console.error("PDF verify: snapshot storage failed:", (snapErr as Error)?.message || snapErr);
     }
 
     return NextResponse.json({ token, retrievalCode });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import SiteNav from "../components/SiteNav";
 
@@ -32,7 +33,7 @@ export default function ManifestoPage() {
               Everywhere we look, AI is being sold as a replacement. Replace the writer. Replace the analyst. Replace the person. Hand over the work and step back.
             </p>
             <p className="text-[19px] text-slate leading-relaxed">
-              The cost of that is real — people losing jobs to systems that cannot be trusted to do them, models that hallucinate with confidence, black boxes with no explanation, tools quietly training on your data and your clients' with no one asking if that is okay.
+              The cost of that is real — people losing jobs to systems that cannot be trusted to do them, models that hallucinate with confidence, black boxes with no explanation, tools quietly training on your data and your clients&apos; with no one asking if that is okay.
             </p>
             <p className="text-[19px] text-slate leading-relaxed">
               The ask keeps growing. The trust is not.
@@ -186,7 +187,7 @@ export default function ManifestoPage() {
             <div className="flex items-center justify-between flex-wrap gap-3.5 pt-6 border-t border-line">
               <small className="text-slate text-[13px]">© 2026 Zyntask</small>
               <div className="flex gap-6">
-                <a href="/" className="text-slate text-[13px] hover:text-indigo transition-colors">Home</a>
+                <Link href="/" className="text-slate text-[13px] hover:text-indigo transition-colors">Home</Link>
                 <a href="/engage" className="text-slate text-[13px] hover:text-indigo transition-colors">Engage</a>
                 <a href="mailto:hello@zyntask.in" className="text-slate text-[13px] hover:text-indigo transition-colors">Contact</a>
               </div>

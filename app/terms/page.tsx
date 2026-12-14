@@ -33,7 +33,7 @@ export default function TermsPage() {
                 You must connect a LinkedIn account that belongs to you and is in good standing. You are responsible for everything sent from your account, since every send requires your approval.
               </p>
               <p className="text-[16px] text-slate leading-relaxed">
-                Zyntask applies a daily send cap to protect your account's standing on LinkedIn. This cap exists for your protection and is not adjustable beyond what keeps your account inside normal usage patterns.
+                Zyntask applies a daily send cap to protect your account&apos;s standing on LinkedIn. This cap exists for your protection and is not adjustable beyond what keeps your account inside normal usage patterns.
               </p>
             </div>
 
@@ -47,7 +47,7 @@ export default function TermsPage() {
             <div>
               <h2 className="font-display font-bold text-[20px] text-ink mb-3">Acceptable use</h2>
               <p className="text-[16px] text-slate leading-relaxed">
-                You agree to use Zyntask in compliance with LinkedIn's own terms of service. You will not use Zyntask to send spam, harassment, or content that violates LinkedIn's policies. Zyntask reserves the right to suspend accounts that put shared infrastructure or other users at risk.
+                You agree to use Zyntask in compliance with LinkedIn&apos;s own terms of service. You will not use Zyntask to send spam, harassment, or content that violates LinkedIn&apos;s policies. Zyntask reserves the right to suspend accounts that put shared infrastructure or other users at risk.
               </p>
             </div>
 
@@ -68,7 +68,7 @@ export default function TermsPage() {
             <div>
               <h2 className="font-display font-bold text-[20px] text-ink mb-3">Termination</h2>
               <p className="text-[16px] text-slate leading-relaxed">
-                You can cancel your account at any time. We may suspend or terminate accounts that violate these terms or LinkedIn's own policies. On termination, your data is handled per our Privacy Policy.
+                You can cancel your account at any time. We may suspend or terminate accounts that violate these terms or LinkedIn&apos;s own policies. On termination, your data is handled per our Privacy Policy.
               </p>
             </div>
 

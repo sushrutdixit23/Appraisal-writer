@@ -75,6 +75,17 @@ function StrengthBar({ profile }: { profile: VoiceProfile }) {
   );
 }
 
+// What /api/voice-stats returns, as far as this page reads it.
+type VoiceStats = {
+  hasEnoughData: boolean;
+  totalSent: number;
+  repliesSent: number;
+  postsSent: number;
+  daysActive: number | null;
+  editRate: number | null;
+  insights: { summary: string; tone_patterns?: string[]; themes?: string[] } | null;
+};
+
 export default function VoicePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<VoiceProfile | null>(null);
@@ -82,7 +93,7 @@ export default function VoicePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<VoiceStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -177,8 +188,8 @@ export default function VoicePage() {
       setProfile(form);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch (e: any) {
-      setError(e.message || "Failed to save.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Failed to save.");
     } finally {
       setSaving(false);
     }
@@ -312,7 +323,7 @@ export default function VoicePage() {
               </div>
               <div>
                 <label className="text-[12px] font-semibold text-ink-soft block mb-1.5">Voice rules</label>
-                <p className="text-[11.5px] text-slate mb-2">Instructions your agents always follow. e.g. "Keep replies under 3 sentences. Never sound salesy."</p>
+                <p className="text-[11.5px] text-slate mb-2">Instructions your agents always follow. e.g. &quot;Keep replies under 3 sentences. Never sound salesy.&quot;</p>
                 <textarea value={form.voice_rules} onChange={e => set("voice_rules", e.target.value)}
                   rows={4} placeholder="e.g. Keep replies to 2-3 sentences. Ask a question to continue the conversation. Never use buzzwords."
                   className="w-full bg-mist border border-line rounded-xl px-4 py-3 text-[14px] text-ink placeholder-slate-light resize-y focus:outline-none focus:border-indigo/40 transition-colors" />
@@ -355,7 +366,7 @@ export default function VoicePage() {
               </div>
               <div>
                 <label className="text-[12px] font-semibold text-ink-soft block mb-1.5">Post rules</label>
-                <p className="text-[11.5px] text-slate mb-2">Instructions that only apply to posts. e.g. "More opinionated than my replies. Always take a clear stance."</p>
+                <p className="text-[11.5px] text-slate mb-2">Instructions that only apply to posts. e.g. &quot;More opinionated than my replies. Always take a clear stance.&quot;</p>
                 <textarea value={form.post_rules} onChange={e => set("post_rules", e.target.value)}
                   rows={4} placeholder="e.g. Longer and more considered than my DM replies. Open with a bold claim."
                   className="w-full bg-mist border border-line rounded-xl px-4 py-3 text-[14px] text-ink placeholder-slate-light resize-y focus:outline-none focus:border-indigo/40 transition-colors" />

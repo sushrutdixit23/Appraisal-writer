@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
     const postsData = await postsRes.json();
     const recentPosts = (postsData.items || [])
-      .map((p: any) => p.text)
+      .map((p: { text?: string }) => p.text)
       .filter((t: string) => t && t.trim().length > 0)
       .slice(0, 3);
 
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
       .eq("id", client.id);
 
     return NextResponse.json({ about, recentPosts });
-  } catch (e: any) {
-    return NextResponse.json({ error: `Could not reach LinkedIn: ${e.message}` }, { status: 500 });
+  } catch (e: unknown) {
+    return NextResponse.json({ error: `Could not reach LinkedIn: ${(e as Error).message}` }, { status: 500 });
   }
 }

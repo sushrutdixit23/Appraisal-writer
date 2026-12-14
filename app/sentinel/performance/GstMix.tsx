@@ -101,6 +101,8 @@ export function GstMix({ workspace, canWrite }: { workspace: Workspace; canWrite
               { key: "n", header: "Domestic, net", unit, value: (r) => amt(r.domestic_net), format: fmt },
               { key: "g3", header: "GSTR-3B 3.1 (a)", unit, value: (r) => amt(r.gstr3b_taxable), format: fmt },
               { key: "d", header: "GSTR-1 vs 3B", value: (r) => r.vs_3b, format: (v) => `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%` },
+              { key: "am", header: "Amended later (revised value)", unit, value: (r) => (r.amended_later == null ? null : amt(r.amended_later)), format: fmt },
+              { key: "ams", header: "Amended share", value: (r) => r.amended_share, format: (v) => `${(v * 100).toFixed(1)}%` },
             ]}
             rows={m.rows}
             rowKey={(r) => r.month}

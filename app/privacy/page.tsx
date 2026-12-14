@@ -56,7 +56,7 @@ export default function PrivacyPage() {
             <div>
               <h2 className="font-display font-bold text-[20px] text-ink mb-3">Your control over your data</h2>
               <p className="text-[16px] text-slate leading-relaxed mb-3">
-                You can disconnect your LinkedIn account at any time. You can request an export of your data, including your voice profile and writing samples, by emailing hello@zyntask.in. You can request deletion of your account and all associated data at any time, and we will confirm once it's done.
+                You can disconnect your LinkedIn account at any time. You can request an export of your data, including your voice profile and writing samples, by emailing hello@zyntask.in. You can request deletion of your account and all associated data at any time, and we will confirm once it&apos;s done.
               </p>
             </div>
 

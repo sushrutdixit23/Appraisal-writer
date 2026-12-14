@@ -46,8 +46,8 @@ export function BankStatements({ workspace, canWrite }: { workspace: Workspace; 
       {canWrite && (
         <DocUploader
           state={bank}
-          label="Add bank statements (Excel or CSV export from net banking)"
-          accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+          label="Add bank statements (Excel, CSV or text PDF from net banking)"
+          accept=".xlsx,.csv,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/pdf"
           testid="bank"
           noun="statement"
           describe={(d) => `${String(d.summary.bank ?? "Bank not named")}, account ${String(d.summary.account ?? "")}, ${String(d.summary.from ?? "")} to ${String(d.summary.to ?? "")}, ${String(d.summary.transactions ?? 0)} transactions${d.findings.some((f) => f.state === "finding") ? ", with findings" : ""}`}

@@ -1,16 +1,18 @@
-// Sentinel - a bank account statement exported as Excel or CSV: one row per transaction with a date, the narration,
+// Sentinel - a bank account statement exported as Excel or CSV, or downloaded as a text PDF (bankPdf.ts turns its
+// lines into the same rows): one row per transaction with a date, the narration,
 // debit and credit (or one amount with Dr/Cr) and the running balance. The reader checks that the balance follows from
 // the transactions, sorts each credit and debit by its narration (customer receipts, money from lenders, own transfers,
 // cash, interest, reversals), counts returned cheques and mandates, and stores month totals per account. Narrations are
 // read by rules, so the split is medium confidence and every finding lists the rows it rests on. See
 // docs/doctypes/bank_statement.md.
 
+import { bankPdfToRows, sniffBankPdf } from "./bankPdf";
 import { monthBounds } from "./facts";
 import { parseAmount, parseDayCell, unitFactor } from "./sheet";
 import { DocReadError, type DocFinding, type DocRead, type DocType, type PeriodFact, type RawFile } from "./types";
 import { PERF_THRESHOLDS as T, STARTING_ASSUMPTION } from "../performance/thresholds";
 
-export const BANK_VERSION = 1;
+export const BANK_VERSION = 2;
 
 export const BANK_METRICS = [
   "bank_credits_total", "bank_credits_customers", "bank_credits_lender", "bank_credits_own", "bank_credits_other",
@@ -228,6 +230,7 @@ export function readBankRows(rows: string[][], filename: string): DocRead {
 }
 
 export function sniffBank(file: RawFile): number {
+  if (file.kind === "pdf") return file.pages?.length ? sniffBankPdf(file.pages) : 0;
   if (!file.rows?.length) return 0;
   const h = findHeader(file.rows);
   const text = file.rows.slice(0, 20).map((r) => r.join(" ")).join(" ").toLowerCase();
@@ -239,11 +242,16 @@ export function sniffBank(file: RawFile): number {
 
 export const bankStatementType: DocType = {
   id: "bank_statement",
-  label: "Bank account statement (Excel or CSV export)",
+  label: "Bank account statement (Excel, CSV or text PDF)",
   version: BANK_VERSION,
-  accepts: ["xlsx", "csv"],
+  accepts: ["xlsx", "csv", "pdf"],
   sniff: sniffBank,
   read: (file) => {
+    if (file.kind === "pdf") {
+      const pdf = bankPdfToRows(file.pages ?? []);
+      const read = readBankRows(pdf.rows, file.filename);
+      return { ...read, notes: [...pdf.notes, ...read.notes] };
+    }
     if (!file.rows?.length) throw new DocReadError("The bank statement has no rows to read.");
     return readBankRows(file.rows, file.filename);
   },

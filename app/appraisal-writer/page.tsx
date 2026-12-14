@@ -204,8 +204,8 @@ export default function AppraisalWriter() {
       setEditedGrowth(parsed.growth);
       setPhase("output");
 
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       setPhase("conversation");
     }
   };

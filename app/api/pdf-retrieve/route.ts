@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     const sig = crypto.createHmac("sha256", keySecret).update(payload).digest("hex");
 
     return NextResponse.json({ resume: data.payload, token: `${payload}.${sig}` });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
