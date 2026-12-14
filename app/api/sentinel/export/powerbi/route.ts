@@ -3,12 +3,11 @@
 // made, with empty GST tables.
 
 import { NextResponse } from "next/server";
-import { covenantHistory, isAmountMetric, METRIC_INFO } from "../../../../sentinel/lib/covenants";
 import { loadOwnCovenants, loadOwnFacilities } from "../../../../sentinel/lib/exportLoad";
-import { toCrore } from "../../../../sentinel/lib/units";
 import { ownFromCrore } from "../../../../sentinel/lib/performance/display";
 import { loadDocSet } from "../../../../sentinel/lib/performance/docSet";
 import { buildRetailPerformance } from "../../../../sentinel/lib/performance/retail";
+import { covenantTestsFor } from "../../../../sentinel/lib/powerbi/covenantTests";
 import { buildPowerBiKit } from "../../../../sentinel/lib/powerbi/kit";
 import { getAdmin, isFailure, loadExportContext, safeFilename } from "../../../../sentinel/lib/server";
 
@@ -29,16 +28,7 @@ export async function POST(req: Request) {
     const { gst, bridge, stock, bank, gstr1, stores } = await loadDocSet(a.admin, workspace, statements, fac.facilities);
     const cov = await loadOwnCovenants(a.admin, ctx.userId, workspace.id);
     if ("error" in cov) return NextResponse.json({ error: cov.error }, { status: 500 });
-    const today = new Date().toISOString().slice(0, 10);
-    const ends = new Map(statements.filter((s) => s.workspace_id === workspace.id && s.period_type === "FY").map((s) => [s.period_label, s.period_end_date]));
-    const covenantTests = cov.covenants.flatMap((c) => {
-      const amount = isAmountMetric(c.metric);
-      const crore = (v: number | null) => (v == null ? null : amount ? toCrore(v, unit) : v);
-      return covenantHistory({ ...c, workspace_id: workspace.id }, statements, workspace, today).map((r) => ({
-        period_end: ends.get(r.period_label ?? "") ?? today, period: r.period_label ?? "", covenant: c.name, metric: METRIC_INFO[c.metric].label, comparator: c.comparator, amount,
-        limit: crore(c.limit_value)!, value: crore(r.value), headroom: r.headroom, status: r.status === "ok" ? "Within limit" : r.status === "tight" ? "Tight" : r.status === "breach" ? "Breach" : "Not tested",
-      }));
-    });
+    const covenantTests = covenantTestsFor(cov.covenants, statements, workspace, new Date().toISOString().slice(0, 10));
     const { zip } = await buildPowerBiKit({
       company: workspace.company_name,
       unitLabel: du.ownLabel(unit),
