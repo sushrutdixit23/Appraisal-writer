@@ -1,6 +1,6 @@
 # Bank statement
 
-Reader: `app/sentinel/lib/docs/bankStatement.ts` (type id `bank_statement`, version 1). Across statements: `app/sentinel/lib/performance/bank.ts`. Tab: Retail performance, "Cash and routing".
+Reader: `app/sentinel/lib/docs/bankStatement.ts` (type id `bank_statement`, version 2). Text PDFs: `app/sentinel/lib/docs/bankPdf.ts`. Across statements: `app/sentinel/lib/performance/bank.ts`. Tab: Retail performance, "Cash and routing".
 
 ## Files it takes
 
@@ -11,7 +11,19 @@ The Excel or CSV export from net banking. The reader finds the header row in the
 - a narration carried onto the next line;
 - an "Opening Balance" row, and balances marked `Cr` or `Dr`.
 
-PDF statements are not read yet; ask for the Excel or CSV export.
+### Text PDFs (version 2)
+
+A statement downloaded as a PDF from net banking is read when it has a text layer. A scanned PDF has none and is refused with the same message as other scans; ask for the download or the Excel export. Password-protected PDFs are refused too: open it, print to PDF without the password, and upload that.
+
+`bankPdf.ts` turns the PDF's lines into the same rows an export gives, then the reader above does the rest. It:
+
+- keeps the lines above the first column heading (bank name, account number, unit) for the account name and unit;
+- skips the letterhead and heading the bank repeats on each later page, page numbers, "computer generated" footers, page totals and carried-forward lines, and stops at a closing summary;
+- reads a line as a transaction when it starts with a date (`05/08/2026`, `05-08-26`, `05-Aug-2026`, `05 Aug 2026`, ISO) and ends in amounts printed with two decimals; a value date before the amounts is dropped, a cheque number without decimals stays in the narration;
+- joins a narration carried onto the next line, and a dated line whose amounts are printed on the line below;
+- takes the opening balance from a summary line ("Opening Balance : 2,00,000.00"), a dated "Opening Balance" line, or a "Balance B/F" line, with Dr making it negative.
+
+**Debit or credit.** A PDF's text drops empty cells, so "date, narration, 3,00,000.00, 5,00,000.00" does not say which column the amount sat in. The reader compares each balance with the one before it (in date order, so newest-first statements work): up by the amount is a credit, down is a debit. When that cannot decide, a Dr or Cr printed beside the amount is used. When debit, credit and balance are all printed (one of them 0.00), they are taken as printed. A first line with no opening balance before it and no Dr or Cr is left out, with a note naming its date and page. Where the balance breaks (a missing row or an edited figure), the nearer side is taken and the balance check reports the break as usual. The read notes say how many lines were sided which way.
 
 The account is named by the last four digits of the account number printed above the header ("ending 1234"), else from digits in the file name. Facts are stored per account (dimension `account`), so several accounts can be added up.
 
@@ -42,4 +54,4 @@ Routing sees only the accounts on file, so a low ratio may mean sales go to anot
 
 ## Not yet proved on real statements
 
-Tested on made-up exports only (`tests/sentinel/fixtures/bank/make.ts`). Before relying on it, read real exports from the borrower's banks and check the header match, the narration split and the balance check against the bank's own PDF.
+Tested on made-up exports and PDFs only (`tests/sentinel/fixtures/bank/make.ts`, `makePdf.ts`: an HDFC-like, an SBI-like newest-first and a Dr/Cr-column layout). PDF layouts differ more between banks than exports do; `scripts/sentinel-check-bank-pdf.ts` reads real statements on your own computer and prints what it found, without uploading anything. Before relying on it, read real exports from the borrower's banks and check the header match, the narration split and the balance check against the bank's own PDF.

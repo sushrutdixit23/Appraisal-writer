@@ -1,6 +1,7 @@
 // Sentinel - GSTR-1 over time: sales by kind (B2B, B2C, exports), credit notes, buyers, places of supply and HSN lines,
 // from docs/performance/METRICS.md "Mix and buyers", and GSTR-1 against GSTR-3B for the same GSTIN and month. Where
-// two GSTR-1 files give the same GSTIN and month, the later save wins whole.
+// two GSTR-1 files give the same GSTIN and month, the later save wins whole. Amendments filed in later returns are
+// shown against the month they amend, as revised values: the original values are not in the amendment.
 
 import { fiscalYearOfMonth, monthLabel } from "../docs/facts";
 import { STATES } from "../docs/gstin";
@@ -17,6 +18,10 @@ export type Gstr1Row = {
   b2c_share: number | null;
   gstr3b_taxable: number | null; // 3.1 (a), same GSTINs and month
   vs_3b: number | null; // GSTR-1 / GSTR-3B - 1
+  amended_later: number | null; // revised taxable value of this month's invoices and notes that later returns amended; null when no return on file was read for amendments
+  amended_count: number;
+  amended_gross: number | null; // revised values amended later, each counted positive
+  amended_share: number | null; // revised values amended later, each counted positive, / (B2B + B2C + exports) of this month
 };
 export type Ranked = { key: string; label: string; value: number; share: number | null };
 export type Gstr1Year = { fy: number; label: string; months: number; total: number; top10_share: number | null; b2c_share: number | null; credit_note_pct: number | null; buyers: Ranked[]; hsn: Ranked[]; states: Ranked[] };
@@ -48,6 +53,19 @@ export function buildGstr1Monthly(facts1: StoredFact[], facts3b: StoredFact[], f
   }
 
   const months = [...new Set(live.map((f) => f.period_start.slice(0, 7)))].sort();
+
+  // Amendments, from returns read with their amendment tables: revised value per original month, and how late each was filed.
+  const checked = live.filter((f) => f.metric === "gstr1_amend_items");
+  type Amend = { orig: string; filed: string; gstin: string; value: number; count: number };
+  const amends: Amend[] = [];
+  for (const f of live) {
+    if (f.metric !== "gstr1_amend_taxable") continue;
+    const [gstin, orig] = f.dimension_key.split(":");
+    const filed = f.period_start.slice(0, 7);
+    const count = live.find((c) => c.metric === "gstr1_amend_count" && c.document_id === f.document_id && c.dimension_key === f.dimension_key)?.value ?? 0;
+    amends.push({ orig, filed, gstin, value: f.value ?? 0, count });
+  }
+  const monthsApart = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
   const findings: DocFinding[] = [];
   const gaps: { month: string; gstin: string; g1: number; g3: number; gap: number }[] = [];
   const rows: Gstr1Row[] = months.map((month) => {
@@ -63,12 +81,45 @@ export function buildGstr1Monthly(facts1: StoredFact[], facts3b: StoredFact[], f
       if (three > 0) gaps.push({ month, gstin: g, g1: one, g3: three, gap: one / three - 1 });
     }
     const b2b = sum("gstr1_b2b_taxable"), b2c = sum("gstr1_b2cl_taxable") + sum("gstr1_b2cs_taxable");
+    const exports = sum("gstr1_export_taxable");
+    const mine = amends.filter((a) => a.orig === month);
+    const amendedLater = checked.length ? mine.reduce((s, a) => s + a.value, 0) : null;
     return {
-      month, label: monthLabel(month), gstins, b2b, b2c, exports: sum("gstr1_export_taxable"), credit_notes: sum("gstr1_cn_taxable"), debit_notes: sum("gstr1_dn_taxable"),
+      month, label: monthLabel(month), gstins, b2b, b2c, exports, credit_notes: sum("gstr1_cn_taxable"), debit_notes: sum("gstr1_dn_taxable"),
       domestic_net: sum("gstr1_domestic_taxable_net"), b2c_share: b2b + b2c > 0 ? b2c / (b2b + b2c) : null,
       gstr3b_taxable: g3any ? g3sum : null, vs_3b: g3any && g3sum > 0 ? g1matched / g3sum - 1 : null,
+      amended_later: amendedLater, amended_count: mine.reduce((s, a) => s + a.count, 0),
+      amended_gross: amendedLater == null ? null : mine.reduce((s, a) => s + Math.abs(a.value), 0),
+      amended_share: amendedLater != null && b2b + b2c + exports > 0 ? mine.reduce((s, a) => s + Math.abs(a.value), 0) / (b2b + b2c + exports) : null,
     };
   });
+
+  // Amendments filed in later returns.
+  const noteAmend = `${STARTING_ASSUMPTION}: revised value above ${pct(T.gstr1Amend.medium)} of the month's sales medium, above ${pct(T.gstr1Amend.high)} high`;
+  if (rows.length && !checked.length) {
+    findings.push({ id: "gstr1.amendments", state: "not_read", severity: "info", title: "GSTR-1 amendments not read", detail: "The returns on file were saved before Sentinel read amendment tables. Delete and add them again to read amendments.", source_ref: null });
+  } else if (checked.length) {
+    const total = amends.reduce((s, a) => s + a.count, 0);
+    const byMonth = rows.filter((r) => r.amended_share != null && r.amended_count > 0);
+    const flagged = byMonth.filter((r) => level(r.amended_share!, T.gstr1Amend));
+    const notOnFile = [...new Set(amends.filter((a) => !months.includes(a.orig)).map((a) => a.orig))].sort();
+    const oldNote = checked.length < months.length ? ` ${months.length - checked.length} of ${months.length} returns on file were saved before amendments were read, so later amendments to their months may be missing.` : "";
+    if (!total) {
+      findings.push({ id: "gstr1.amendments", state: "clean", severity: "info", title: "No amendments in the GSTR-1 returns read", detail: `None of the ${checked.length} returns read for amendments changed an earlier invoice or note.${oldNote}`, source_ref: "GSTR-1 b2ba, b2cla, b2csa, cdnra, cdnura, expa", threshold_note: noteAmend });
+    } else {
+      const worst = flagged.some((r) => r.amended_share! > T.gstr1Amend.high) ? "high" : "medium";
+      const list = (flagged.length ? flagged : byMonth).slice(0, 6).map((r) => `${r.label}: ${r.amended_count} amended, revised value ${rs(r.amended_later!)} (${pct(r.amended_share!)} of that month's sales)`).join("; ");
+      const detail = `${list || "The months amended are not on file"}.${notOnFile.length ? ` Months amended but not on file: ${notOnFile.slice(0, 6).map(monthLabel).join(", ")}.` : ""} The amendment gives the revised value, not the original, so the change itself is not known; the earlier month's own figures are as first filed.${oldNote}`;
+      findings.push(flagged.length
+        ? { id: "gstr1.amendments", state: "finding", severity: worst, title: `Later returns amended a large share of sales in ${flagged.length} month${flagged.length > 1 ? "s" : ""}`, detail, source_ref: "GSTR-1 b2ba, b2cla, b2csa, cdnra, cdnura, expa", threshold_note: noteAmend }
+        : { id: "gstr1.amendments", state: "clean", severity: "info", title: `${total} invoice${total > 1 ? "s or notes" : " or note"} amended later, none above ${pct(T.gstr1Amend.medium)} of a month's sales`, detail, source_ref: "GSTR-1 b2ba, b2cla, b2csa, cdnra, cdnura, expa", threshold_note: noteAmend });
+      const late = amends.filter((a) => monthsApart(a.orig, a.filed) > T.gstr1AmendAgeMonths);
+      const noteAge = `${STARTING_ASSUMPTION}: amending a month more than ${T.gstr1AmendAgeMonths} months later`;
+      findings.push(late.length
+        ? { id: "gstr1.amend_age", state: "finding", severity: "medium", title: `${late.reduce((s, a) => s + a.count, 0)} amendments changed invoices more than ${T.gstr1AmendAgeMonths} months old`, detail: late.slice(0, 6).map((a) => `${monthLabel(a.orig)} amended in the ${monthLabel(a.filed)} return, revised value ${rs(a.value)}`).join("; ") + ". Old invoices rewritten long after the sale are worth asking about: they can move sales between years or between buyers.", source_ref: "GSTR-1 amendment tables, original dates", threshold_note: noteAge }
+        : { id: "gstr1.amend_age", state: "clean", severity: "info", title: `No amendment reached back more than ${T.gstr1AmendAgeMonths} months`, detail: `Every amendment changed an invoice or note from the ${T.gstr1AmendAgeMonths} months before its return.`, source_ref: "GSTR-1 amendment tables, original dates", threshold_note: noteAge });
+    }
+  }
 
   // GSTR-1 against GSTR-3B.
   const note3b = `${STARTING_ASSUMPTION}: more than ${pct(T.gstr1Vs3b.medium)} apart medium, more than ${pct(T.gstr1Vs3b.high)} high`;

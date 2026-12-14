@@ -1,13 +1,15 @@
 // Sentinel - GSTR-1, the monthly return of outward supplies, from the JSON the GST portal or offline tool gives. One
 // return is one GSTIN for one month (fp as MMYYYY). It splits sales by kind (B2B, large B2C, small B2C, exports, nil),
 // by buyer GSTIN, by place of supply and by HSN, and nets off credit and debit notes. See docs/doctypes/gstr1.md.
-// Amendment tables (b2ba, cdnra and so on) are listed as not read; their effect shows only in later returns.
+// Amendment tables (b2ba, b2cla, b2csa, cdnra, cdnura, expa) are read as their own figures: each amended invoice or
+// note gives its revised taxable value, tied to the month it amends. The original value is not in the amendment, and
+// Sentinel keeps monthly totals rather than invoices, so the earlier month is not restated. ata and txpda stay unread.
 
 import { monthBounds } from "./facts";
 import { checkGstin } from "./gstin";
 import { DocReadError, type DocFinding, type DocRead, type DocType, type PeriodFact, type RawFile } from "./types";
 
-export const GSTR1_VERSION = 1;
+export const GSTR1_VERSION = 2;
 
 type Item = { txval?: unknown; iamt?: unknown; camt?: unknown; samt?: unknown; csamt?: unknown; rt?: unknown };
 type Inv = { inum?: unknown; val?: unknown; pos?: unknown; itms?: { itm_det?: Item }[] | Item[] };
@@ -33,12 +35,53 @@ const taxable = (inv: Inv) => items(inv).reduce((s, i) => s + num(i.txval), 0);
 const tax = (inv: Inv | Item) => ("itms" in inv ? items(inv as Inv) : [inv as Item]).reduce((s, i) => s + num(i.iamt) + num(i.camt) + num(i.samt) + num(i.csamt), 0);
 const isJson1 = (j: unknown): j is Json1 => !!j && typeof j === "object" && typeof (j as Json1).gstin === "string" && typeof (j as Json1).fp === "string" && ["b2b", "b2cs", "b2cl", "hsn", "cdnr", "exp", "nil"].some((k) => k in (j as object));
 const AMENDMENTS = ["b2ba", "b2cla", "b2csa", "cdnra", "cdnura", "expa", "ata", "txpda"];
+const UNREAD_AMENDMENTS = ["ata", "txpda"];
+type AmendInv = Inv & { oinum?: unknown; oidt?: unknown; ont_num?: unknown; ont_dt?: unknown; ntty?: unknown };
+type AmendTables = {
+  b2ba?: { ctin?: unknown; inv?: AmendInv[] }[];
+  b2cla?: { pos?: unknown; inv?: AmendInv[] }[];
+  b2csa?: (Item & { omon?: unknown; pos?: unknown; itms?: Item[] })[];
+  expa?: { inv?: AmendInv[] }[];
+  cdnra?: { ctin?: unknown; nt?: AmendInv[] }[];
+  cdnura?: AmendInv[];
+};
+/** "dd-mm-yyyy" (or dd/mm/yyyy) or "MMYYYY" to "YYYY-MM"; null when it is neither. */
+export function originalMonth(raw: unknown): string | null {
+  const t = String(raw ?? "").trim();
+  let m = t.match(/^\d{1,2}[-/](\d{1,2})[-/](20\d\d)$/);
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12) return `${m[2]}-${m[1].padStart(2, "0")}`;
+  m = t.match(/^(0[1-9]|1[0-2])(20\d\d)$/);
+  return m ? `${m[2]}-${m[1]}` : null;
+}
+
+/** Revised taxable value per original month from the amendment tables. Credit notes count negative. */
+export function readAmendments(j: AmendTables): { byMonth: Map<string, { value: number; count: number; tables: Set<string> }>; count: number; unknown: number } {
+  const byMonth = new Map<string, { value: number; count: number; tables: Set<string> }>();
+  let count = 0, unknown = 0;
+  const add = (table: string, orig: unknown, v: number) => {
+    count++;
+    const k = originalMonth(orig);
+    if (!k) { unknown++; return; }
+    const cur = byMonth.get(k) ?? { value: 0, count: 0, tables: new Set<string>() };
+    cur.value += v; cur.count++; cur.tables.add(table);
+    byMonth.set(k, cur);
+  };
+  for (const g of j.b2ba ?? []) for (const inv of g.inv ?? []) add("b2ba", inv.oidt, taxable(inv));
+  for (const g of j.b2cla ?? []) for (const inv of g.inv ?? []) add("b2cla", inv.oidt, taxable(inv));
+  for (const r of j.b2csa ?? []) add("b2csa", r.omon, (r.itms?.length ? r.itms : [r]).reduce((s, i) => s + num(i.txval), 0));
+  for (const g of j.expa ?? []) for (const inv of g.inv ?? []) add("expa", inv.oidt, taxable(inv));
+  const note = (table: string, n: AmendInv) => add(table, n.ont_dt, (String(n.ntty ?? "C").toUpperCase() === "D" ? 1 : -1) * taxable(n));
+  for (const g of j.cdnra ?? []) for (const n of g.nt ?? []) note("cdnra", n);
+  for (const n of j.cdnura ?? []) note("cdnura", n);
+  return { byMonth, count, unknown };
+}
 const TOP = 25;
 
 export const GSTR1_METRICS = [
   "gstr1_b2b_taxable", "gstr1_b2cl_taxable", "gstr1_b2cs_taxable", "gstr1_export_taxable", "gstr1_nil_exempt",
   "gstr1_cn_taxable", "gstr1_dn_taxable", "gstr1_domestic_taxable_net", "gstr1_tax_total", "gstr1_b2b_buyers",
   "gstr1_buyer_taxable", "gstr1_state_taxable", "gstr1_hsn_taxable",
+  "gstr1_amend_items", "gstr1_amend_taxable", "gstr1_amend_count",
 ];
 
 export function returnToRead(j: Json1, filename: string): DocRead {
@@ -106,6 +149,16 @@ export function returnToRead(j: Json1, filename: string): DocRead {
   hsnRanked.slice(0, TOP).forEach(([k, h]) => put("gstr1_hsn_taxable", h.v, `hsn ${k}${h.desc ? ` (${h.desc.slice(0, 40)})` : ""}`, { type: "hsn", key: `${own.gstin}:${k}` }));
   if (hsnRanked.length > TOP) put("gstr1_hsn_taxable", hsnRanked.slice(TOP).reduce((s, [, h]) => s + h.v, 0), `${hsnRanked.length - TOP} other HSN codes`, { type: "hsn", key: `${own.gstin}:others` });
 
+  // Amendments: a count for the return (0 included, so a later reader knows this return was checked), then the revised
+  // value per month amended, keyed GSTIN:YYYY-MM. Stored under this return's month so "the later save wins" still holds.
+  const am = readAmendments(j as AmendTables);
+  put("gstr1_amend_items", am.count, "b2ba, b2cla, b2csa, cdnra, cdnura, expa", undefined, "count");
+  for (const [orig, a] of [...am.byMonth].sort()) {
+    const ref = `${[...a.tables].join(", ")} amending ${orig}`;
+    put("gstr1_amend_taxable", a.value, ref, { type: "segment", key: `${own.gstin}:${orig}` });
+    put("gstr1_amend_count", a.count, ref, { type: "segment", key: `${own.gstin}:${orig}` }, "count");
+  }
+
   const label = new Date(Date.UTC(year, month - 1, 1)).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const findings: DocFinding[] = [];
   if (!own.check_ok) findings.push({ id: "gstr1.gstin_check", state: "finding", severity: "medium", title: `GSTIN ${own.gstin} fails its check digit`, detail: "Check it against the registration certificate before relying on this return.", source_ref: "JSON gstin" });
@@ -114,6 +167,8 @@ export function returnToRead(j: Json1, filename: string): DocRead {
   const salesTotal = b2b + b2cl + b2cs + exp - cn + dn;
   if (hsnRows.length && salesTotal > 0 && Math.abs(hsnTotal / salesTotal - 1) > 0.05) findings.push({ id: "gstr1.hsn_total", state: "finding", severity: "info", title: `${label}: HSN summary differs from the invoice tables by ${(Math.abs(hsnTotal / salesTotal - 1) * 100).toFixed(1)}%`, detail: `HSN summary Rs ${Math.round(hsnTotal).toLocaleString("en-IN")}; invoices less notes Rs ${Math.round(salesTotal).toLocaleString("en-IN")}. The HSN table is a summary the business fills in; a gap is a filing quality point, not a sales figure.`, source_ref: "hsn" });
   const amend = AMENDMENTS.filter((k) => Array.isArray(j[k]) && (j[k] as unknown[]).length);
+  const unread = amend.filter((k) => UNREAD_AMENDMENTS.includes(k));
+  const read = amend.filter((k) => !UNREAD_AMENDMENTS.includes(k));
   return {
     doc_type: "gstr1",
     reader_version: GSTR1_VERSION,
@@ -121,9 +176,11 @@ export function returnToRead(j: Json1, filename: string): DocRead {
     period_end: b.period_end,
     facts,
     findings,
-    coverage: { periods: [b.period_start.slice(0, 7)], not_read: amend.map((k) => `${k} (amendment table)`) },
+    coverage: { periods: [b.period_start.slice(0, 7)], not_read: unread.map((k) => `${k} (amendment table)`) },
     notes: [
-      ...(amend.length ? [`Amendment tables (${amend.join(", ")}) change earlier months and are not read.`] : []),
+      ...(read.length ? [`Amendment tables (${read.join(", ")}): ${am.count} invoice${am.count === 1 ? "" : "s"} or note${am.count === 1 ? "" : "s"} amended, read as revised values for the months they change. The original values are not in the return, so those months are not restated.`] : []),
+      ...(am.unknown ? [`${am.unknown} amendment${am.unknown > 1 ? "s have" : " has"} no readable original date and ${am.unknown > 1 ? "are" : "is"} counted but not tied to a month.`] : []),
+      ...(unread.length ? [`Advance tables (${unread.join(", ")}) are not read.`] : []),
       ...(!hsnRows.length ? ["No HSN summary in this return."] : []),
     ],
     summary: { gstin: own.gstin, state: own.state, month: b.period_start.slice(0, 7), b2b_buyers: buyers.size, taxable_net: Math.round(domesticNet), file: filename },

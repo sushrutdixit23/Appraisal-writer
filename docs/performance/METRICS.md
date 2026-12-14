@@ -72,3 +72,4 @@ April 2025 to March 2026. A year that is not complete is labelled YTD with its m
 | `top10_b2b_share` | Top ten B2B buyers | taxable value to the ten largest B2B GSTINs / total taxable value | GSTR-1 |
 | `b2c_share` | B2C share | B2C taxable value / total taxable value | GSTR-1 |
 | `credit_note_pct` | Credit notes | credit note taxable value / gross taxable value | GSTR-1 |
+| `amended_later_pct` | Amended later | revised value of a month's invoices and notes that later returns amended, each counted positive / that month's B2B + B2C + exports. The original value is not in the amendment, so this measures how much was rewritten, not by how much | GSTR-1 amendment tables |

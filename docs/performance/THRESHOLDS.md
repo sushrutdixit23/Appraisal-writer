@@ -16,6 +16,8 @@ by a pull request that says why.
 | Sales routing (bank credits / GST sales incl. tax) | below 70% for 3 months running | below 50% for 3 months running | RBI early warning item 41 |
 | Cash withdrawals | above 10% of debits in a month | above 25% | RBI early warning item 44 |
 | GSTR-1 against GSTR-3B taxable supplies, same GSTIN and month | more than 2% apart | more than 10% apart | The two returns report the same sales; small gaps come from amendments and timing, a large one from tax declared in GSTR-1 but not paid in GSTR-3B (added in P8) |
+| GSTR-1 amendments: revised value of a month's invoices and notes amended in later returns / that month's sales | above 5% | above 15% | Some amendments are routine corrections; rewriting a large part of a month's sales after filing changes the record a lender relied on (added with amendment reading) |
+| GSTR-1 amendments to invoices or notes more than 6 months old | any | (medium only) | Late rewrites can move sales between years or between buyers |
 | Ten largest B2B buyers' share of taxable value, in a year | above 50% | above 75% | A few buyers leaving would take most of the sales with them (added in P8) |
 | Credit notes as % of gross taxable value, in a year | above 5% | above 10% | Heavy returns or discounts after the sale, or sales booked and reversed (added in P8) |
 | Same-store sales growth from the store MIS, in a year | below 0% | below -5% | Like-for-like stores selling less than a year earlier means growth is coming only from new stores (added in P9) |
