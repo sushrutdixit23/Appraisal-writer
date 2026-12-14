@@ -43,7 +43,7 @@ export default function TrustPage() {
           <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-indigo mb-4">Account safety</p>
           <div className="space-y-6 mb-16">
             <p className="text-[17px] text-slate leading-relaxed">
-              A daily send cap is built in and always on. It exists specifically to keep your activity inside what LinkedIn treats as normal usage, protecting your account's standing, not just managing load on our end.
+              A daily send cap is built in and always on. It exists specifically to keep your activity inside what LinkedIn treats as normal usage, protecting your account&apos;s standing, not just managing load on our end.
             </p>
           </div>
 

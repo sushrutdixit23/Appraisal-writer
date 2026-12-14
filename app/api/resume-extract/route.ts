@@ -60,7 +60,7 @@ export async function POST(req: Request) {
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: userMessage }],
       });
-      const textBlock = message.content.find((block: any) => block.type === "text") as any;
+      const textBlock = message.content.find((block): block is Anthropic.TextBlock => block.type === "text");
       raw = textBlock?.text ?? "";
       if (message.stop_reason === "max_tokens") {
         console.error("Resume extract: response was TRUNCATED (hit max_tokens). Raw so far:", raw);
@@ -68,8 +68,8 @@ export async function POST(req: Request) {
       if (!raw) {
         console.error("Resume extract: no text block in Claude response. Content:", JSON.stringify(message.content));
       }
-    } catch (claudeError: any) {
-      console.error("Resume extract: Claude API call failed:", claudeError?.message || claudeError, claudeError?.status ? `(status ${claudeError.status})` : "");
+    } catch (claudeError: unknown) {
+      console.error("Resume extract: Claude API call failed:", (claudeError as Error)?.message || claudeError, (claudeError as { status?: number })?.status ? `(status ${(claudeError as { status?: number }).status})` : "");
       return NextResponse.json({ error: "Extraction failed. Please try again." }, { status: 500 });
     }
 
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(parsed);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }

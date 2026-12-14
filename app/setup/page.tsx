@@ -158,8 +158,8 @@ export default function SetupWizard() {
           }
         };
         poll();
-      } catch (e: any) {
-        if (!cancelled) setCalibrationError(e.message || "Something went wrong while saving.");
+      } catch (e: unknown) {
+        if (!cancelled) setCalibrationError((e as Error).message || "Something went wrong while saving.");
       }
     };
     run();
@@ -187,8 +187,8 @@ export default function SetupWizard() {
       });
       if (insertError) throw new Error(insertError.message);
       setStep(2);
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
     } finally {
       setSaving(false);
     }
@@ -206,8 +206,8 @@ export default function SetupWizard() {
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Could not start connection.");
       window.location.href = result.url;
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
       setConnecting(false);
     }
   };

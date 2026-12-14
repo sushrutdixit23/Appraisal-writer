@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from "react";
 import SiteNav from "../components/SiteNav";
+import { razorpay, type RazorpayPayment } from "../lib/razorpay";
 
 const ACCENT = "linear-gradient(115deg,#5B4BFF,#8a6ff0)";
 
+// What /api/ats-check returns, as far as this page reads it.
+type AtsScore = { score: number; verdict: string; formatting: { issue: string }[] };
 type Contact = { phone: string; email: string; location: string; linkedin: string };
 type SkillRow = { category: string; items: string };
 type ExperienceEntry = { title: string; company: string; dates: string; bullets: string[] };
@@ -201,7 +204,7 @@ export default function ResumeFormBuilder() {
   const [downloading, setDownloading] = useState(false);
   const [payToken, setPayToken] = useState<string | null>(null);
   const [retrievalCode, setRetrievalCode] = useState<string | null>(null);
-  const [inlineScore, setInlineScore] = useState<any | null>(null);
+  const [inlineScore, setInlineScore] = useState<AtsScore | null>(null);
   const [scoring, setScoring] = useState(false);
 
   useEffect(() => {
@@ -259,7 +262,7 @@ export default function ResumeFormBuilder() {
         summary: extractData.summary || "",
         skills: extractData.skills?.length ? extractData.skills : [{ category: "", items: "" }],
         experience: extractData.experience?.length
-          ? extractData.experience.map((ex: any) => ({ ...ex, bullets: ex.bullets?.length ? ex.bullets : [""] }))
+          ? extractData.experience.map((ex: ExperienceEntry) => ({ ...ex, bullets: ex.bullets?.length ? ex.bullets : [""] }))
           : [{ title: "", company: "", dates: "", bullets: [""] }],
         education: extractData.education?.length ? extractData.education : [{ degree: "", institution: "", dates: "" }],
         certifications: extractData.certifications || [],
@@ -348,7 +351,7 @@ export default function ResumeFormBuilder() {
     if (payToken) return payToken;
     try {
       await new Promise<void>((resolve, reject) => {
-        if ((window as any).Razorpay) { resolve(); return; }
+        if (razorpay()) { resolve(); return; }
         const s = document.createElement("script");
         s.src = "https://checkout.razorpay.com/v1/checkout.js";
         s.onload = () => resolve();
@@ -362,14 +365,16 @@ export default function ResumeFormBuilder() {
         return null;
       }
       const token = await new Promise<string | null>((resolve) => {
-        const rzp = new (window as any).Razorpay({
+        const Checkout = razorpay();
+        if (!Checkout) throw new Error("Could not load the payment window.");
+        const rzp = new Checkout({
           key: orderData.keyId,
           amount: orderData.amount,
           currency: "INR",
           name: "Zyntask",
           description: "ATS-optimized resume PDF",
           order_id: orderData.orderId,
-          handler: async (resp: any) => {
+          handler: async (resp: RazorpayPayment) => {
             try {
               const vRes = await fetch("/api/pdf-verify", {
                 method: "POST",
@@ -396,8 +401,8 @@ export default function ResumeFormBuilder() {
         try { localStorage.setItem("zyntask_pdf_token", `${token}|${Date.now() + 2 * 60 * 60 * 1000}`); } catch {}
       }
       return token;
-    } catch (e: any) {
-      setError(e.message || "Payment failed to start.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Payment failed to start.");
       return null;
     }
   };
@@ -434,8 +439,8 @@ export default function ResumeFormBuilder() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch (e: any) {
-      setError(e.message || "Download failed.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Download failed.");
     } finally {
       setDownloading(false);
     }
@@ -619,7 +624,7 @@ export default function ResumeFormBuilder() {
             </div>
             {inlineScore.formatting?.length > 0 && (
               <div className="mt-2.5 pt-2.5 border-t border-line">
-                {inlineScore.formatting.slice(0, 3).map((f: any, i: number) => (
+                {inlineScore.formatting.slice(0, 3).map((f, i: number) => (
                   <p key={i} className="text-[12px] text-ink leading-relaxed mb-1">- {f.issue}</p>
                 ))}
               </div>

@@ -50,8 +50,8 @@ export default function RetrievePage() {
       a.remove();
       URL.revokeObjectURL(url);
       setDone(true);
-    } catch (e: any) {
-      setError(e.message || "Something went wrong.");
+    } catch (e: unknown) {
+      setError((e as Error).message || "Something went wrong.");
     } finally {
       setWorking(false);
     }

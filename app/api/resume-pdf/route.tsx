@@ -29,13 +29,13 @@ function sanitizeText(s: string): string {
     .replace(/\u00A0/g, " ");
 }
 
-function sanitizeForPdf(value: any): any {
-  if (typeof value === "string") return sanitizeText(value);
-  if (Array.isArray(value)) return value.map(sanitizeForPdf);
+function sanitizeForPdf<T>(value: T): T {
+  if (typeof value === "string") return sanitizeText(value) as T;
+  if (Array.isArray(value)) return value.map(sanitizeForPdf) as T;
   if (value && typeof value === "object") {
-    const out: any = {};
-    for (const k of Object.keys(value)) out[k] = sanitizeForPdf(value[k]);
-    return out;
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(value)) out[k] = sanitizeForPdf((value as Record<string, unknown>)[k]);
+    return out as T;
   }
   return value;
 }
@@ -168,8 +168,8 @@ export async function POST(req: Request) {
         "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
-  } catch (err: any) {
-    console.error("Resume PDF generation failed:", err?.message || err);
+  } catch (err: unknown) {
+    console.error("Resume PDF generation failed:", (err as Error)?.message || err);
     return NextResponse.json({ error: "Could not generate PDF. Please try again." }, { status: 500 });
   }
 }

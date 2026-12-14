@@ -1,4 +1,5 @@
 ﻿"use client";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "../lib/supabase";
@@ -125,10 +126,10 @@ export default function SiteNav() {
       <nav className={`sticky top-0 z-50 transition-all duration-300 relative ${scrolled ? "backdrop-blur-xl bg-white/70 shadow-[0_8px_28px_rgba(13,13,13,0.08)]" : "backdrop-blur-md bg-white/45"}`}>
         <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-indigo/35 to-transparent pointer-events-none" />
         <div className="max-w-6xl mx-auto px-6 h-[70px] flex items-center justify-between">
-          <a href="/" className="group flex items-center gap-2.5 font-display font-bold text-xl text-ink">
+          <Link href="/" className="group flex items-center gap-2.5 font-display font-bold text-xl text-ink">
             <ZyntaskMark size={52} />
             Zyntask
-          </a>
+          </Link>
           <div className="hidden md:flex items-center gap-8">
             {links.map((l) => (
               l.label === "Agents" ? (

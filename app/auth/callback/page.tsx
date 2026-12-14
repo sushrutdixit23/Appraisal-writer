@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 import ZyntaskLoader from "../../components/ZyntaskLoader";
 
@@ -15,7 +16,7 @@ async function findClient(userId: string) {
   return result.data;
 }
 
-async function routeUser(session: any, router: any) {
+async function routeUser(session: Session, router: ReturnType<typeof useRouter>) {
   let profile = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     profile = await findProfile(session.user.id);
