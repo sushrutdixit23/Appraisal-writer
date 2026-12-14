@@ -2,7 +2,7 @@
 // "Get data from Excel" finds SentinelFacts and SentinelFindings by name. A "Read me" sheet says what each column means and how to load them.
 
 import ExcelJS from "exceljs";
-import { FACT_COLUMNS, FINDING_COLUMNS, type TidyFact, type TidyFinding } from "../tidy";
+import { COVENANT_TEST_COLUMNS, FACILITY_TERM_COLUMNS, FACT_COLUMNS, FINDING_COLUMNS, type TidyCovenant, type TidyFacility, type TidyFact, type TidyFinding } from "../tidy";
 import { OFFICE_FONTS, OOXML, SEVERITY, TAGLINE } from "../exportBrand";
 
 // Brand colours as ARGB, the form exceljs takes.
@@ -36,6 +36,10 @@ const GUIDE: [string, string][] = [
   ["Power BI", "Get data > Excel workbook > tick SentinelFacts and SentinelFindings > Load. Set period_end_date as a date; format value by unit."],
   ["SQL", "Use the .sql export for CREATE TABLE and INSERT statements that run on any engine, or load the .csv export."],
 ];
+
+// Shown only when the analyst has entered covenants or facility terms, since the sheets are only added then.
+const GUIDE_COVENANTS: [string, string] = ["SentinelCovenants", "One row per covenant per annual statement it was tested on: the limit, the figure, the headroom (a fraction of the limit) and the status, worked out as on the Covenants page. A net worth limit is in the unit column; a ratio limit is a multiple."];
+const GUIDE_FACILITIES: [string, string] = ["SentinelFacilities", "Every version of each facility's terms as you entered them, oldest first: the sanctioned limit in rupees, the margins as fractions (0.25 is 25%), the review due date and whether creditors are deducted before the stock margin."];
 
 function addTable(workbook: ExcelJS.Workbook, sheetName: string, tableName: string, columns: readonly string[], rows: (string | number | null)[][], widths: number[]) {
   const sheet = workbook.addWorksheet(sheetName, { views: [{ state: "frozen", ySplit: 1 }] });
@@ -130,7 +134,9 @@ function addCrossCheck(workbook: ExcelJS.Workbook, facts: TidyFact[]) {
   }
 }
 
-export async function buildDataWorkbook(opts: { company: string; unitLabel: string; facts: TidyFact[]; findings: TidyFinding[] }): Promise<Buffer> {
+export async function buildDataWorkbook(opts: { company: string; unitLabel: string; facts: TidyFact[]; findings: TidyFinding[]; covenants?: TidyCovenant[]; facilities?: TidyFacility[] }): Promise<Buffer> {
+  const covenants = opts.covenants ?? [], facilities = opts.facilities ?? [];
+  const guide: [string, string][] = [...GUIDE, ...(covenants.length ? [GUIDE_COVENANTS] : []), ...(facilities.length ? [GUIDE_FACILITIES] : [])];
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Sentinel";
   workbook.created = new Date();
@@ -160,7 +166,7 @@ export async function buildDataWorkbook(opts: { company: string; unitLabel: stri
     cell.font = { name: BODY_FONT, size: 9, bold: true, color: { argb: INK_SOFT } };
     cell.border = { bottom: { style: "medium", color: { argb: INK } } };
   }
-  GUIDE.forEach(([k, v], i) => {
+  guide.forEach(([k, v], i) => {
     const row = read.getRow(8 + i);
     row.getCell(2).value = k;
     row.getCell(3).value = v;
@@ -171,7 +177,7 @@ export async function buildDataWorkbook(opts: { company: string; unitLabel: stri
     for (const c of [2, 3]) row.getCell(c).border = { bottom: { style: "thin", color: { argb: RULE } } };
     row.height = Math.max(20, Math.ceil(v.length / 110) * 16 + 6);
   });
-  const noteCell = read.getCell(`B${9 + GUIDE.length}`);
+  const noteCell = read.getCell(`B${9 + guide.length}`);
   noteCell.value = "Draft for analyst review. A finding is a reason to read the page it names, not a conclusion about the company.";
   noteCell.font = { name: BODY_FONT, size: 9, italic: true, color: { argb: INK_SOFT } };
 
@@ -198,5 +204,15 @@ export async function buildDataWorkbook(opts: { company: string; unitLabel: stri
     });
   }
 
+  if (covenants.length) {
+    const sheet = addTable(workbook, "Covenants", "SentinelCovenants", COVENANT_TEST_COLUMNS, covenants.map((r) => COVENANT_TEST_COLUMNS.map((c) => r[c])), [22, 24, 24, 10, 12, 14, 12, 12, 10, 14, 80]);
+    sheet.getColumn(COVENANT_TEST_COLUMNS.indexOf("headroom") + 1).numFmt = "0.0%;[Red]-0.0%";
+    sheet.getColumn(COVENANT_TEST_COLUMNS.indexOf("note") + 1).alignment = { wrapText: true, vertical: "top" };
+  }
+  if (facilities.length) {
+    const sheet = addTable(workbook, "Facilities", "SentinelFacilities", FACILITY_TERM_COLUMNS, facilities.map((r) => FACILITY_TERM_COLUMNS.map((c) => r[c])), [22, 24, 20, 26, 16, 14, 14, 12, 12, 12, 8, 40]);
+    sheet.getColumn(FACILITY_TERM_COLUMNS.indexOf("sanctioned_limit") + 1).numFmt = "#,##0";
+    for (const c of ["margin_stock", "margin_receivables"] as const) sheet.getColumn(FACILITY_TERM_COLUMNS.indexOf(c) + 1).numFmt = "0%";
+  }
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
