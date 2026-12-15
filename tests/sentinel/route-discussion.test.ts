@@ -22,6 +22,7 @@ after(() => backend.stop());
 beforeEach(() => {
   resetRateLimits();
   backend.tables = {};
+  backend.rateHitFunction = true; // the public review link needs the shared limit (see rateLimitPublic)
   ws = randomUUID(); inv = randomUUID();
   backend.tables.sentinel_workspaces = [{ id: ws, owner_id: A, company_name: "Acme Services", is_public_reference: false, sector: "technology", currency_unit: "INR_CRORE", comparison_basis: "standalone", fiscal_year_start_month: 4, currency: "INR" }];
   backend.tables.sentinel_investigations = [{
@@ -136,6 +137,17 @@ test("limits: empty and over-long comments are refused, a flooded thread is clos
   resetRateLimits();
   for (let i = 0; i < 300; i++) backend.tables.sentinel_comments.push({ id: randomUUID(), investigation_id: inv, workspace_id: ws, author_kind: "owner", author_label: "Analyst", body: "x", read_at: null, created_at: new Date().toISOString() });
   assert.equal((await say(made.token, { body: "one more" })).status, 429);
+});
+
+test("without the shared request limit, a review link refuses with 503 rather than counting per server instance", async () => {
+  const { json: made } = await share();
+  backend.rateHitFunction = false;
+  const v = await view(made.token);
+  assert.equal(v.status, 503);
+  assert.ok(!JSON.stringify(v.json).includes("PRIVATE"), "nothing of the finding leaks on refusal");
+  assert.equal((await say(made.token, { body: "hello" })).status, 503);
+  backend.rateHitFunction = true;
+  assert.equal((await view(made.token)).status, 200);
 });
 
 test("a database without the discussion tables says how to set it up instead of failing", async () => {

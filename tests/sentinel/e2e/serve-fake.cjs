@@ -9,6 +9,7 @@ const { FakeBackend } = require(path.join(root, "node_modules/.cache/sentinel-te
 const port = Number(process.argv[2] || 4010);
 const b = new FakeBackend();
 b.rls = true;
+b.rateHitFunction = true; // the public link routes refuse (503) without the shared request limit
 
 const IDS = {
   A: "00000000-0000-4000-8000-00000000000a",
