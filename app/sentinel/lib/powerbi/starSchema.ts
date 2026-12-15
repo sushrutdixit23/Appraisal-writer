@@ -124,6 +124,13 @@ export const TABLES: TableSpec[] = [
       { name: "Outstanding", type: "decimal", format: AMT },
       { name: "StockDaysOfSales", type: "decimal", format: "0.0", noSum: true },
       { name: "GstTurnover", type: "decimal", format: AMT },
+      // Sentinel's drawing power working from the facility terms entered (blank without them): see lib/facilities.ts.
+      { name: "StockMargin", type: "decimal", format: PCT, noSum: true },
+      { name: "DebtorsMargin", type: "decimal", format: PCT, noSum: true },
+      { name: "PaidStock", type: "decimal", format: AMT },
+      { name: "DrawingPowerWorked", type: "decimal", format: AMT },
+      { name: "WorkingCapitalLimit", type: "decimal", format: AMT },
+      { name: "DrawingPowerToUse", type: "decimal", format: AMT },
     ],
   },
   {
@@ -216,6 +223,21 @@ export const TABLES: TableSpec[] = [
     ],
   },
   {
+    name: "FactCovenantTest",
+    description: "Each covenant the analyst entered, tested on every annual statement on file (the company's comparison basis). A ratio is a multiple; Net worth is an amount in the kit's unit.",
+    columns: [
+      { name: "MonthStart", type: "date", hidden: true },
+      { name: "Period", type: "text" },
+      { name: "Covenant", type: "text" },
+      { name: "Metric", type: "text" },
+      { name: "Comparator", type: "text" },
+      { name: "Limit", type: "decimal", format: "#,##0.00", noSum: true },
+      { name: "Value", type: "decimal", format: "#,##0.00", noSum: true },
+      { name: "Headroom", type: "decimal", format: PCT, noSum: true },
+      { name: "Status", type: "text" },
+    ],
+  },
+  {
     name: "FactFindings",
     description: "Every finding from the performance checks, with its state, threshold and source.",
     columns: [
@@ -241,6 +263,7 @@ export const RELATIONSHIPS: { from: string; to: string }[] = [
   { from: "FactGstr1Ranked.MonthStart", to: "DimDate.Date" },
   { from: "FactStoreYear.MonthStart", to: "DimDate.Date" },
   { from: "FactStoreRank.MonthStart", to: "DimDate.Date" },
+  { from: "FactCovenantTest.MonthStart", to: "DimDate.Date" },
   { from: "FactGstMonthly.GSTIN", to: "DimGstin.GSTIN" },
 ];
 
@@ -255,7 +278,11 @@ export type StarInput = {
   bank?: BankMonthly | null;
   gstr1?: Gstr1Monthly | null;
   stores?: StoreMis | null;
+  /** Covenant tests by year. An amount (net worth) comes in crore with `amount` true and is put in the kit's unit; a ratio is as is. */
+  covenantTests?: CovenantTest[];
 };
+
+export type CovenantTest = { period_end: string; period: string; covenant: string; metric: string; comparator: "max" | "min"; amount: boolean; limit: number; value: number | null; headroom: number | null; status: string };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;
@@ -265,7 +292,6 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
   const { retail, gst, bridge } = input;
   const cr = (v: number | null) => (v == null ? null : round(input.fromCrore(v)));
   const rs = (v: number | null) => (v == null ? null : round(input.fromCrore(v / 1e7)));
-  const fyEnd = (y: number, m: number) => (m >= input.fyStartMonth ? y + (input.fyStartMonth === 1 ? 0 : 1) : y);
 
   const FactAnnual: Row[] = retail.annual.map((a) => ({
     MonthStart: monthStart(a.period_end), PeriodEnd: a.period_end, Period: a.label, Basis: retail.basis,
@@ -294,6 +320,8 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
     MonthStart: `${m.month}-01`, Stock: rs(m.stock_total), Receivables: rs(m.receivables), ReceivablesOver90: rs(m.receivables_over_90), Creditors: rs(m.creditors),
     StatementSales: rs(m.sales), Purchases: rs(m.purchases), DrawingPower: rs(m.drawing_power), Limit: rs(m.limit), Outstanding: rs(m.outstanding),
     StockDaysOfSales: m.stock_days_of_sales, GstTurnover: rs(m.gst_turnover),
+    StockMargin: round(m.margin_stock), DebtorsMargin: round(m.margin_receivables), PaidStock: rs(m.paid_stock), DrawingPowerWorked: rs(m.dp_worked),
+    WorkingCapitalLimit: rs(m.sanctioned_limit), DrawingPowerToUse: rs(m.dp_to_use),
   }));
   const FactBankMonthly: Row[] = (input.bank?.rows ?? []).map((m) => ({
     MonthStart: `${m.month}-01`, Accounts: m.accounts.length, Credits: rs(m.credits), CustomerCredits: rs(m.customer_credits), LenderCredits: rs(m.lender_credits),
@@ -322,21 +350,33 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
     SalesPerSqftRupees: round(x.per_sqft, 2), LikeForLike: x.lfl, Share: round(x.share),
   })));
 
+  const FactCovenantTest: Row[] = (input.covenantTests ?? []).map((t) => ({
+    MonthStart: monthStart(t.period_end), Period: t.period, Covenant: t.covenant, Metric: t.metric, Comparator: t.comparator === "max" ? "at most" : "at least",
+    Limit: t.amount ? cr(t.limit) : round(t.limit), Value: t.amount ? cr(t.value) : round(t.value), Headroom: round(t.headroom), Status: t.status,
+  }));
+
   const findings = [...retail.findings, ...(gst?.findings ?? []), ...(bridge?.findings ?? []), ...(input.stock?.findings ?? []), ...(input.bank?.findings ?? []), ...(input.gstr1?.findings ?? []), ...(input.stores?.findings ?? [])];
   const FactFindings: Row[] = findings.map((f) => ({ FindingId: f.id, State: f.state, Severity: f.state === "finding" ? f.severity : null, Title: f.title, Detail: f.detail, Threshold: f.threshold_note ?? null, Source: f.source_ref }));
 
   // The date table covers every month any fact row points at, so every relationship finds its date.
-  const keys = [...FactAnnual, ...FactQuarterly, ...FactGstMonthly, ...FactGstYear, ...FactStockMonthly, ...FactBankMonthly, ...FactGstr1Monthly, ...FactGstr1Ranked, ...FactStoreYear, ...FactStoreRank].map((r) => String(r.MonthStart)).sort();
+  const keys = [...FactAnnual, ...FactQuarterly, ...FactGstMonthly, ...FactGstYear, ...FactStockMonthly, ...FactBankMonthly, ...FactGstr1Monthly, ...FactGstr1Ranked, ...FactStoreYear, ...FactStoreRank, ...FactCovenantTest].map((r) => String(r.MonthStart)).sort();
+  const DimDate = dimDateRows(keys, input.fyStartMonth);
+  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactStockMonthly, FactBankMonthly, FactGstr1Monthly, FactGstr1Ranked, FactStoreYear, FactStoreRank, FactCovenantTest, FactFindings };
+}
+
+/** One row per month from the fiscal year holding the first key to the end of the fiscal year holding the last. `keys` are sorted month starts. */
+export function dimDateRows(keys: string[], fyStartMonth: number): Row[] {
+  const fyEnd = (y: number, m: number) => (m >= fyStartMonth ? y + (fyStartMonth === 1 ? 0 : 1) : y);
   const DimDate: Row[] = [];
   if (keys.length) {
     let y = Number(keys[0].slice(0, 4)), m = Number(keys[0].slice(5, 7));
     // Start at the first month of that fiscal year, so a year's figures sit beside whole fiscal years.
-    while (m !== input.fyStartMonth) { m -= 1; if (m === 0) { m = 12; y -= 1; } }
+    while (m !== fyStartMonth) { m -= 1; if (m === 0) { m = 12; y -= 1; } }
     const last = keys[keys.length - 1];
     for (;;) {
       const key = `${y}-${String(m).padStart(2, "0")}-01`;
       const fy = fyEnd(y, m);
-      const fm = ((m - input.fyStartMonth + 12) % 12) + 1;
+      const fm = ((m - fyStartMonth + 12) % 12) + 1;
       DimDate.push({
         Date: key, Year: y, MonthNo: m, Month: MONTHS[m - 1], MonthLabel: `${MONTHS[m - 1]} ${y}`, MonthIndex: y * 12 + m - 1,
         FiscalYear: fy, FiscalYearLabel: `FY${String(fy % 100).padStart(2, "0")}`, FiscalMonthNo: fm, FiscalQuarter: `Q${Math.ceil(fm / 3)}`, IsFestive: m === 10 || m === 11,
@@ -346,7 +386,7 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
       if (m === 13) { m = 1; y += 1; }
     }
   }
-  return { DimDate, DimGstin, FactAnnual, FactQuarterly, FactGstMonthly, FactGstYear, FactStockMonthly, FactBankMonthly, FactGstr1Monthly, FactGstr1Ranked, FactStoreYear, FactStoreRank, FactFindings };
+  return DimDate;
 }
 
 const csvCell = (v: string | number | boolean | null | undefined) => {

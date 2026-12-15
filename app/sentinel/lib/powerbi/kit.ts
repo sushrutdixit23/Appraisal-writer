@@ -71,6 +71,15 @@ export const MEASURES: Measure[] = [
     "VAR lastMonth = MAXX ( t, FactStockMonthly[MonthStart] )",
     "RETURN IF ( NOT ISBLANK ( lastMonth ), SUMX ( FILTER ( t, FactStockMonthly[MonthStart] = lastMonth ), FactStockMonthly[DrawingPower] - FactStockMonthly[Outstanding] ) )",
   ].join("\n") },
+  { table: "FactStockMonthly", name: "DP Used (Worked) %", format: "0.0%", description: "Outstanding / drawing power to use (Sentinel's working from the facility terms, capped at the limit), over the months that have both. Above 100% the account is drawn beyond it.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPowerToUse] ) && NOT ISBLANK ( FactStockMonthly[Outstanding] ) )",
+    "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[Outstanding] ), SUMX ( t, FactStockMonthly[DrawingPowerToUse] ) )",
+  ].join("\n") },
+  { table: "FactStockMonthly", name: "Borrower DP over Working %", format: "0.0%", description: "The borrower's drawing power / Sentinel's working - 1, over the months that have both. Above zero the borrower claims more than the terms give.", expression: [
+    "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[DrawingPower] ) && FactStockMonthly[DrawingPowerWorked] > 0 )",
+    "VAR w = SUMX ( t, FactStockMonthly[DrawingPowerWorked] )",
+    "RETURN IF ( w > 0, DIVIDE ( SUMX ( t, FactStockMonthly[DrawingPower] ), w ) - 1 )",
+  ].join("\n") },
   { table: "FactStockMonthly", name: "Debtors over 90 Days %", format: "0.0%", description: "Receivables over 90 days / receivables, over the months that have both.", expression: [
     "VAR t = FILTER ( FactStockMonthly, NOT ISBLANK ( FactStockMonthly[Receivables] ) && NOT ISBLANK ( FactStockMonthly[ReceivablesOver90] ) )",
     "RETURN DIVIDE ( SUMX ( t, FactStockMonthly[ReceivablesOver90] ), SUMX ( t, FactStockMonthly[Receivables] ) )",
@@ -84,6 +93,8 @@ export const MEASURES: Measure[] = [
   { table: "FactGstr1Monthly", name: "Credit Notes %", format: "0.0%", description: "Credit notes / (B2B + B2C + exports + debit notes), from GSTR-1.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[CreditNotes] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) + SUM ( FactGstr1Monthly[Exports] ) + SUM ( FactGstr1Monthly[DebitNotes] ) )" },
   { table: "FactGstr1Monthly", name: "Amended Later %", format: "0.0%", description: "Revised value of invoices and notes that later GSTR-1 returns amended, each counted positive, / (B2B + B2C + exports) of the months amended. Blank where no return was read for amendments.", expression: "DIVIDE ( SUM ( FactGstr1Monthly[AmendedGross] ), SUM ( FactGstr1Monthly[B2B] ) + SUM ( FactGstr1Monthly[B2C] ) + SUM ( FactGstr1Monthly[Exports] ) )" },
   { table: "FactGstr1Ranked", name: "Top-10 Buyer Share %", format: "0.0%", description: "The ten largest buyers' share of the year's GSTR-1 sales. Blank unless one financial year is in the filter.", expression: "IF ( HASONEVALUE ( FactGstr1Ranked[Period] ), CALCULATE ( SUM ( FactGstr1Ranked[Share] ), FactGstr1Ranked[Kind] = \"Buyer\", FactGstr1Ranked[Rank] <= 10 ) )" },
+  { table: "FactCovenantTest", name: "Covenants Breached", format: "0", description: "Covenant tests in the filter whose status is Breach. With one year in the filter, the covenants breached that year.", expression: "CALCULATE ( COUNTROWS ( FactCovenantTest ), FactCovenantTest[Status] = \"Breach\" )" },
+  { table: "FactCovenantTest", name: "Tightest Headroom %", format: "0.0%", description: "The least room left on any covenant test in the filter; negative once a covenant is breached.", expression: "MINX ( FILTER ( FactCovenantTest, NOT ISBLANK ( FactCovenantTest[Headroom] ) ), FactCovenantTest[Headroom] )" },
   { table: "FactStoreYear", name: "Same-store Growth %", format: "0.0%", description: "Like-for-like sales / the same stores a year before - 1, from the store MIS.", expression: [
     "VAR t = FILTER ( FactStoreYear, NOT ISBLANK ( FactStoreYear[LikeForLikeSales] ) && FactStoreYear[LikeForLikePrior] > 0 )",
     "RETURN IF ( COUNTROWS ( t ) > 0, DIVIDE ( SUMX ( t, FactStoreYear[LikeForLikeSales] ), SUMX ( t, FactStoreYear[LikeForLikePrior] ) ) - 1 )",
@@ -101,9 +112,9 @@ const M_TYPE: Record<ColType, string> = { text: "type text", date: "type date", 
 const q = (name: string) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`);
 const tabs = (n: number) => "\t".repeat(n);
 
-function tableTmdl(spec: TableSpec): string {
+export function tableTmdl(spec: TableSpec, measures: Measure[] = MEASURES): string {
   const out: string[] = [`${tabs(1)}table ${q(spec.name)}`, `${tabs(2)}description: ${spec.description}`, ""];
-  for (const m of MEASURES.filter((x) => x.table === spec.name)) {
+  for (const m of measures.filter((x) => x.table === spec.name)) {
     const lines = m.expression.split("\n");
     if (lines.length === 1) out.push(`${tabs(2)}measure ${q(m.name)} = ${lines[0]}`);
     else out.push(`${tabs(2)}measure ${q(m.name)} =`, ...lines.map((l) => `${tabs(4)}${l}`));
@@ -133,23 +144,23 @@ function tableTmdl(spec: TableSpec): string {
   return out.join("\n");
 }
 
-/** The whole model as one TMDL script, for Power BI Desktop's TMDL view (paste, then Apply). */
-export function modelTmdl(): string {
+/** The whole model as one TMDL script, for Power BI Desktop's TMDL view (paste, then Apply). The portfolio kit passes its own tables. */
+export function modelTmdl(tables: TableSpec[] = TABLES, relationships: { from: string; to: string }[] = RELATIONSHIPS, measures: Measure[] = MEASURES): string {
   const parts = [
     "createOrReplace",
     "",
     `${tabs(1)}expression DataFolder = "C:\\Sentinel\\data\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]`,
     `${tabs(2)}description: The folder holding the Sentinel CSV files, ending in a backslash.`,
     "",
-    ...TABLES.map(tableTmdl),
-    ...RELATIONSHIPS.map((r, i) => [`${tabs(1)}relationship sentinel_rel_${i + 1}`, `${tabs(2)}fromColumn: ${r.from}`, `${tabs(2)}toColumn: ${r.to}`, ""].join("\n")),
+    ...tables.map((t) => tableTmdl(t, measures)),
+    ...relationships.map((r, i) => [`${tabs(1)}relationship sentinel_rel_${i + 1}`, `${tabs(2)}fromColumn: ${r.from}`, `${tabs(2)}toColumn: ${r.to}`, ""].join("\n")),
   ];
   return parts.join("\n");
 }
 
 /** The measures as plain DAX, to paste one at a time with New measure. */
-export function measuresDax(): string {
-  return MEASURES.map((m) => `-- ${m.table}: ${m.description}\n-- Format: ${m.format}\n${m.name} =\n${m.expression}\n`).join("\n");
+export function measuresDax(measures: Measure[] = MEASURES): string {
+  return measures.map((m) => `-- ${m.table}: ${m.description}\n-- Format: ${m.format}\n${m.name} =\n${m.expression}\n`).join("\n");
 }
 
 export type KitInput = StarInput & { company: string; unitLabel: string; generatedOn: string };

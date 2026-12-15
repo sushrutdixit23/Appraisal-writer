@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { DocFinding } from "../docs/types";
+import type { FacilityRow } from "../facilities";
 import type { FinancialStatement, Workspace } from "../types";
 import { buildBankMonthly, type BankMonthly } from "./bank";
 import { buildGstBridge, type GstYear } from "./gstBridge";
@@ -28,13 +29,14 @@ export type DocSet = {
 
 type Ws = Pick<Workspace, "id" | "currency_unit" | "fiscal_year_start_month" | "comparison_basis">;
 
-export function buildDocSet(facts: DocFacts, workspace: Ws, statements: FinancialStatement[]): DocSet {
+/** `facilities` are the caller's own facility terms: with them the stock view also works out drawing power (lib/facilities.ts). */
+export function buildDocSet(facts: DocFacts, workspace: Ws, statements: FinancialStatement[], facilities: FacilityRow[] = []): DocSet {
   const fyStart = workspace.fiscal_year_start_month ?? 4;
   const g3 = facts.gstr3b ?? [];
   const gst = g3.length ? buildGstMonthly(g3, fyStart) : null;
   const bridge = gst ? buildGstBridge(workspace, statements, gst.series) : null;
   const stockFacts = facts.stock_statement ?? [];
-  const stock = stockFacts.length ? buildStockMonthly(stockFacts, workspace, statements, gst?.series ?? null) : null;
+  const stock = stockFacts.length ? buildStockMonthly(stockFacts, workspace, statements, gst?.series ?? null, facilities) : null;
   const bankFacts = facts.bank_statement ?? [];
   const bank = bankFacts.length ? buildBankMonthly(bankFacts, fyStart, gst ? new Map(gst.rows.map((r) => [r.month, r.sales_incl_tax])) : null) : null;
   const g1 = facts.gstr1 ?? [];
@@ -44,8 +46,8 @@ export function buildDocSet(facts: DocFacts, workspace: Ws, statements: Financia
   return { gst, bridge, stock, bank, gstr1, stores };
 }
 
-export async function loadDocSet(admin: SupabaseClient, workspace: Ws, statements: FinancialStatement[]): Promise<DocSet> {
+export async function loadDocSet(admin: SupabaseClient, workspace: Ws, statements: FinancialStatement[], facilities: FacilityRow[] = []): Promise<DocSet> {
   const loaded = await Promise.all(DOC_TYPES.map((t) => loadDocFacts(admin, workspace.id, t)));
   const facts: DocFacts = Object.fromEntries(DOC_TYPES.map((t, i) => [t, loaded[i].facts]));
-  return buildDocSet(facts, workspace, statements);
+  return buildDocSet(facts, workspace, statements, facilities);
 }

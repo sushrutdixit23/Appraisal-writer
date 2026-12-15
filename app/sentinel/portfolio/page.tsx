@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { useShell } from "../lib/shell/ShellData";
+import { runExport } from "../lib/exportClient";
 import { buildPortfolio, pctOf, type HoldingRow } from "../lib/portfolio";
 import type { CovenantRow } from "../lib/covenants";
 import { SERIF, T } from "../lib/theme";
@@ -35,6 +36,17 @@ export default function PortfolioPage() {
   const [form, setForm] = useState({ workspace_id: "", quantity: "", avg_cost: "" });
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const exportKit = async () => {
+    setExporting(true);
+    try {
+      await runExport({ id: "export-portfolio-powerbi", path: "/api/sentinel/export/portfolio", body: {}, filename: "Sentinel_portfolio_Power_BI_kit.zip" });
+    } catch (e) {
+      setMessage({ kind: "error", text: e instanceof Error ? e.message : "The export failed." });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const call = useCallback(async (method: string, body?: unknown, query = "") => {
     const { data } = await supabase.auth.getSession();
@@ -113,6 +125,10 @@ export default function PortfolioPage() {
       <p style={{ fontSize: "0.9rem", color: T.inkSoft, margin: "0.5rem 0 1.2rem 0", lineHeight: 1.6, maxWidth: "70ch" }}>
         What you hold, ordered by how much of your book sits under a finding: a position&apos;s weight times what the notes to its latest annual report, the auditor&apos;s
         report and any covenant say. It orders your reading; it is not a measure of risk. Your holdings are private to you.
+      </p>
+      <p style={{ margin: "0 0 1.2rem 0", display: "flex", gap: "0.8rem", alignItems: "center", flexWrap: "wrap" }}>
+        <button type="button" data-testid="export-portfolio-powerbi" style={ghost} disabled={exporting} onClick={exportKit}>{exporting ? "Building the kit..." : "Power BI kit for your book (zip)"}</button>
+        <span style={{ fontSize: "0.8rem", color: T.inkSoft }}>Every company you own, with facility terms, covenant tests and the alert desk, in one model. Amounts in Rs crore.</span>
       </p>
 
       {!setUp && (

@@ -191,7 +191,7 @@ test("power bi: the kit zips the document tables and the Read me suggests pages 
   const { zip, counts } = await buildPowerBiKit({ company: "Made-up Retail", unitLabel: "Rs crore", fromCrore: (v) => v, fyStartMonth: 4, retail: buildRetailPerformance(ws, statements), ...set, generatedOn: "2026-12-13" });
   const z = await JSZip.loadAsync(zip);
   const stock = await z.file("data/FactStockMonthly.csv")!.async("string");
-  assert.equal(stock.split("\r\n")[0], "MonthStart,Stock,Receivables,ReceivablesOver90,Creditors,StatementSales,Purchases,DrawingPower,Limit,Outstanding,StockDaysOfSales,GstTurnover");
+  assert.equal(stock.split("\r\n")[0], "MonthStart,Stock,Receivables,ReceivablesOver90,Creditors,StatementSales,Purchases,DrawingPower,Limit,Outstanding,StockDaysOfSales,GstTurnover,StockMargin,DebtorsMargin,PaidStock,DrawingPowerWorked,WorkingCapitalLimit,DrawingPowerToUse");
   assert.equal(counts.FactStoreYear, 2);
   const readme = await z.file("README.md")!.async("string");
   assert.match(readme, /Working capital/);

@@ -8,7 +8,7 @@
 import { interestCover } from "./ratios";
 import type { FinancialStatement, Workspace } from "./types";
 
-export const COVENANT_METRICS = ["net_debt_ebitda", "debt_equity", "interest_cover", "current_ratio"] as const;
+export const COVENANT_METRICS = ["net_debt_ebitda", "debt_equity", "interest_cover", "current_ratio", "tol_tnw", "min_net_worth"] as const;
 export type CovenantMetric = (typeof COVENANT_METRICS)[number];
 export type Comparator = "max" | "min";
 
@@ -17,7 +17,13 @@ export const METRIC_INFO: Record<CovenantMetric, { label: string; comparator: Co
   debt_equity: { label: "Debt / equity", comparator: "max", formula: "total debt / total equity" },
   interest_cover: { label: "Interest cover", comparator: "min", formula: "(profit before tax + finance costs) / finance costs" },
   current_ratio: { label: "Current ratio", comparator: "min", formula: "current assets / current liabilities" },
+  // Filed data has no split of intangibles, so net worth here is total equity; a sanction letter that deducts intangibles will read lower.
+  tol_tnw: { label: "TOL / net worth", comparator: "max", formula: "total liabilities / total equity (intangibles not deducted)" },
+  min_net_worth: { label: "Net worth", comparator: "min", formula: "total equity, in the company's currency unit (intangibles not deducted)" },
 };
+
+/** A covenant whose limit is an amount (in the company's currency unit), not a ratio. */
+export const isAmountMetric = (m: CovenantMetric) => m === "min_net_worth";
 
 export type CovenantRow = {
   id?: string;
@@ -89,15 +95,37 @@ function compute(metric: CovenantMetric, limit: number, s: FinancialStatement): 
       if (s.current_assets == null || s.current_liabilities == null || s.current_liabilities <= 0) return { value: null };
       return { value: s.current_assets / s.current_liabilities };
     }
+    case "tol_tnw": {
+      if (s.total_liabilities == null || s.total_equity == null) return { value: null };
+      if (s.total_equity <= 0) return { value: null, breach: "Net worth is zero or negative, so a TOL / net worth cap cannot be met." };
+      return { value: s.total_liabilities / s.total_equity };
+    }
+    case "min_net_worth": {
+      return { value: s.total_equity ?? null };
+    }
   }
 }
 
-const fmt = (v: number) => `${v.toFixed(2)}x`;
+/** A covenant figure as the page shows it: 2.40x for a ratio, 1,250 for an amount. */
+export const covenantFigure = (metric: CovenantMetric, v: number) => fmtFor(metric)(v);
+const fmtFor = (metric: CovenantMetric) => (v: number) => (isAmountMetric(metric) ? v.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : `${v.toFixed(2)}x`);
+
+/** Every annual statement the covenant can be tested on, oldest first, on the company's comparison basis where it has one. */
+export function testableYears(workspace: Workspace | undefined, statements: FinancialStatement[], workspaceId: string): FinancialStatement[] {
+  const years = statements.filter((s) => s.workspace_id === workspaceId && s.period_type === "FY");
+  const preferred = workspace ? years.filter((s) => s.basis === workspace.comparison_basis) : [];
+  const pool = preferred.length > 0 ? preferred : years;
+  return [...pool].sort((a, b) => a.period_end_date.localeCompare(b.period_end_date));
+}
 
 export function evaluateCovenant(covenant: CovenantRow, statements: FinancialStatement[], workspace: Workspace | undefined, today: string): CovenantResult {
+  return evaluateOn(covenant, statementFor(workspace, statements, covenant.workspace_id ?? workspace?.id ?? ""), today);
+}
+
+/** The covenant tested on one annual statement (null: none on file). */
+export function evaluateOn(covenant: CovenantRow, stmt: FinancialStatement | null, today: string): CovenantResult {
   const days_to_test = covenant.next_test_date ? days(today, covenant.next_test_date) : null;
   const base = { covenant, value: null, period_label: null, headroom: null, ebitda_cushion: null, days_to_test };
-  const stmt = statementFor(workspace, statements, covenant.workspace_id ?? workspace?.id ?? "");
   if (!stmt) return { ...base, status: "unknown", reason: "No annual statement is on file to test this against." };
 
   const c = compute(covenant.metric, covenant.limit_value, stmt);
@@ -121,8 +149,14 @@ export function evaluateCovenant(covenant: CovenantRow, statements: FinancialSta
   const status: CovenantStatus = breached ? "breach" : headroom < TIGHT_HEADROOM ? "tight" : "ok";
   const side = covenant.comparator === "max" ? "at most" : "at least";
   const room = breached ? `${Math.abs(headroom * 100).toFixed(0)}% past the limit` : `${(headroom * 100).toFixed(0)}% of room`;
+  const fmt = fmtFor(covenant.metric);
   const reason = `${stmt.period_label} (${stmt.basis}): ${label} ${fmt(v)} against ${side} ${fmt(limit)} - ${room}.${c.note ? ` ${c.note}` : ""}`;
   return { ...base, period_label: stmt.period_label, value: v, status, headroom, ebitda_cushion: c.ebitdaCushion ?? null, reason };
+}
+
+/** The covenant tested on every annual statement on file, oldest first: the trend a renewal note asks for. */
+export function covenantHistory(covenant: CovenantRow, statements: FinancialStatement[], workspace: Workspace | undefined, today: string): CovenantResult[] {
+  return testableYears(workspace, statements, covenant.workspace_id ?? workspace?.id ?? "").map((s) => evaluateOn(covenant, s, today));
 }
 
 export function evaluateAll(covenants: CovenantRow[], statements: FinancialStatement[], workspaces: Workspace[], today: string): CovenantResult[] {
@@ -151,7 +185,9 @@ export function validateCovenant(input: Record<string, unknown>): { ok: true; ro
   const metric = input.metric as CovenantMetric;
   const comparator = input.comparator === "max" || input.comparator === "min" ? input.comparator : METRIC_INFO[metric].comparator;
   const limit = typeof input.limit_value === "number" ? input.limit_value : NaN;
-  if (!Number.isFinite(limit) || limit <= 0 || limit > 1000) return { ok: false, error: "The limit must be a positive number, such as 3 for 3.0x." };
+  if (isAmountMetric(metric)) {
+    if (!Number.isFinite(limit) || limit <= 0 || limit > 1e13) return { ok: false, error: "The minimum net worth must be a positive amount in the company's currency unit." };
+  } else if (!Number.isFinite(limit) || limit <= 0 || limit > 1000) return { ok: false, error: "The limit must be a positive number, such as 3 for 3.0x." };
   const date = input.next_test_date;
   if (date != null && date !== "" && !(typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date)) {
     return { ok: false, error: "The next test date must be a real date as YYYY-MM-DD." };

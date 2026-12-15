@@ -38,6 +38,7 @@ const FONT = OFFICE_FONTS.text;
 const AMT = "#,##0.00";
 const PCT = "0.0%";
 const TIMES = '0.00"x"';
+const INPUT_FILL = "FFFFF2B3";
 
 type Cell = ExcelJS.CellValue;
 const blankIfNull = (v: number | null | undefined): Cell => (v == null || !Number.isFinite(v) ? null : v);
@@ -185,8 +186,13 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
 
   if (stock) {
     const sh = wb.addWorksheet("Stock and DP");
-    header(sh, ["Month", "Month start", `Stock (${input.unitLabel})`, `Raw material (${input.unitLabel})`, `Work in progress (${input.unitLabel})`, `Finished goods (${input.unitLabel})`, `Stock in trade (${input.unitLabel})`, `Receivables (${input.unitLabel})`, `Over 90 days (${input.unitLabel})`, "Over-90 share", `Creditors (${input.unitLabel})`, `Sales (${input.unitLabel})`, `Purchases (${input.unitLabel})`, "Stock days of sales", `Drawing power (${input.unitLabel})`, `Limit (${input.unitLabel})`, `Outstanding (${input.unitLabel})`, "Drawing power used", `Headroom (${input.unitLabel})`, `GST turnover (${input.unitLabel})`],
-      [10, 12, 13, 13, 13, 13, 13, 13, 13, 10, 13, 13, 13, 10, 14, 13, 14, 11, 13, 14]);
+    // With facility terms entered, columns U to AD work drawing power out in the cell: the yellow margins are the terms in force that month,
+    // and changing one recalculates the working. Appended after T so the borrower's own columns, and the charts on them, keep their letters.
+    const terms = stock.rows.some((m) => m.sanctioned_limit != null);
+    const u = input.unitLabel;
+    header(sh, ["Month", "Month start", `Stock (${u})`, `Raw material (${u})`, `Work in progress (${u})`, `Finished goods (${u})`, `Stock in trade (${u})`, `Receivables (${u})`, `Over 90 days (${u})`, "Over-90 share", `Creditors (${u})`, `Sales (${u})`, `Purchases (${u})`, "Stock days of sales", `Drawing power (${u})`, `Limit (${u})`, `Outstanding (${u})`, "Drawing power used", `Headroom (${u})`, `GST turnover (${u})`,
+      ...(terms ? [`Debtors up to 90 days (${u})`, "Stock margin (terms)", "Debtors margin (terms; blank = not counted)", "Deduct creditors (1 yes, 0 no)", `Paid stock (${u})`, `Drawing power worked out (${u})`, `Working capital limit (${u})`, `Drawing power to use (${u})`, "Borrower's DP over working", `Outstanding over DP to use (${u})`] : [])],
+      [10, 12, 13, 13, 13, 13, 13, 13, 13, 10, 13, 13, 13, 10, 14, 13, 14, 11, 13, 14, ...(terms ? [14, 11, 14, 12, 13, 15, 14, 14, 12, 15] : [])]);
     stock.rows.forEach((m, i) => {
       const r = i + 2;
       const head = m.drawing_power != null && m.outstanding != null ? toUnit(m.drawing_power - m.outstanding) : null;
@@ -200,9 +206,29 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
         f(`IF(AND(ISNUMBER(Q${r}),ISNUMBER(O${r}),O${r}>0),Q${r}/O${r},"")`, m.dp_used),
         f(`IF(AND(ISNUMBER(O${r}),ISNUMBER(Q${r})),O${r}-Q${r},"")`, head),
         blankIfNull(toUnit(m.gst_turnover)),
+        ...(terms ? [
+          blankIfNull(toUnit(m.receivables_upto_90)), blankIfNull(m.margin_stock), blankIfNull(m.margin_receivables), m.deduct_creditors == null ? null : m.deduct_creditors ? 1 : 0,
+          f(`IF(AND(ISNUMBER(C${r}),OR(X${r}=0,ISNUMBER(K${r}))),MAX(0,C${r}-IF(X${r}=1,K${r},0)),"")`, toUnit(m.paid_stock)),
+          f(`IF(AND(ISNUMBER(Y${r}),ISNUMBER(V${r}),OR(NOT(ISNUMBER(W${r})),ISNUMBER(U${r}))),Y${r}*(1-V${r})+IF(ISNUMBER(W${r}),U${r}*(1-W${r}),0),"")`, toUnit(m.dp_worked)),
+          blankIfNull(toUnit(m.sanctioned_limit)),
+          f(`IF(AND(ISNUMBER(Z${r}),ISNUMBER(AA${r})),MIN(Z${r},AA${r}),"")`, toUnit(m.dp_to_use)),
+          f(`IF(AND(ISNUMBER(O${r}),ISNUMBER(Z${r}),Z${r}>0),O${r}/Z${r}-1,"")`, m.dp_gap),
+          f(`IF(AND(ISNUMBER(Q${r}),ISNUMBER(AB${r})),Q${r}-AB${r},"")`, toUnit(m.over_dp_to_use)),
+        ] : []),
       ];
+      if (terms) {
+        for (const c of ["V", "W"]) {
+          const cell = sh.getCell(`${c}${r}`);
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: INPUT_FILL } };
+          cell.dataValidation = { type: "decimal", operator: "between", allowBlank: true, formulae: [0, 0.9999], showErrorMessage: true, errorTitle: "Margin", error: "A margin is a share from 0 to just under 1, such as 0.25 for 25%." };
+        }
+        const x = sh.getCell(`X${r}`);
+        x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: INPUT_FILL } };
+        x.dataValidation = { type: "list", allowBlank: true, formulae: ['"1,0"'], showErrorMessage: true, errorTitle: "Deduct creditors", error: "1 if the terms deduct creditors from stock, 0 if not." };
+      }
     });
-    fmtCols(sh, { 2: "mmm-yyyy", 3: AMT, 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: AMT, 13: AMT, 14: "0.0", 15: AMT, 16: AMT, 17: AMT, 18: PCT, 19: AMT, 20: AMT });
+    fmtCols(sh, { 2: "mmm-yyyy", 3: AMT, 4: AMT, 5: AMT, 6: AMT, 7: AMT, 8: AMT, 9: AMT, 10: PCT, 11: AMT, 12: AMT, 13: AMT, 14: "0.0", 15: AMT, 16: AMT, 17: AMT, 18: PCT, 19: AMT, 20: AMT,
+      ...(terms ? { 21: AMT, 22: PCT, 23: PCT, 24: "0", 25: AMT, 26: AMT, 27: AMT, 28: AMT, 29: PCT, 30: AMT } as Record<number, string> : {}) });
     const { recent, from, to } = recentRows(stock.rows);
     const cats = { ref: rangeRef("Stock and DP", "A", from, to), labels: recent.map((m) => m.label) };
     docCharts.push({ type: "line", title: `Drawing power and outstanding (${input.unitLabel})`, categories: cats, numFmt: "#,##0.00", at: { row: 0, rows: 16, ...half(0) }, series: [
@@ -221,6 +247,7 @@ export async function buildPerformanceWorkbook(input: PerformanceWorkbookInput):
       docTiles.push([`Headroom, ${lastDp.label}`, f(`'Stock and DP'!S${r}`, toUnit(lastDp.drawing_power! - lastDp.outstanding!)), AMT]);
     }
     docNotes.push(["Stock and DP", "From the borrower's stock statements, which are unaudited. Drawing power used = outstanding / drawing power; above 100% means the account is drawn beyond what the stock supports. Headroom = drawing power - outstanding. Stock days of sales = stock / the month's sales x days in the month."]);
+    if (terms) docNotes.push(["Stock and DP: the working", "Columns U to AD work drawing power out from the facility terms entered in Sentinel (paid-stock method): paid stock = stock - creditors when the terms deduct them; drawing power = paid stock x (1 - stock margin) + debtors up to 90 days x (1 - debtors margin); drawing power to use = the lower of that and the working capital limit. The yellow cells are the terms in force that month; change one to see the effect. The sanction letter's terms win over these, and the borrower's own figure stays in column O."]);
   }
 
   if (bank) {

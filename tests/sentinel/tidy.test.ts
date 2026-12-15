@@ -171,3 +171,71 @@ test("cross-check: a stored value that is wrong is flagged DIFFERS, so the sheet
   assert.equal(rows.find((r) => r.ratio === "Current ratio")!.result, "DIFFERS");
   assert.equal(rows.filter((r) => r.result === "DIFFERS").length, 1);
 });
+
+// ---- Covenants and facility terms ------------------------------------------------------------------------------------
+import { buildTidyCovenants, buildTidyFacilities, COVENANT_TEST_COLUMNS, FACILITY_TERM_COLUMNS } from "../../app/sentinel/lib/tidy";
+import type { CovenantRow } from "../../app/sentinel/lib/covenants";
+import type { FacilityRow } from "../../app/sentinel/lib/facilities";
+
+const LEVERAGE: CovenantRow = { name: "Leverage", metric: "debt_equity", comparator: "max", limit_value: 1, next_test_date: null, notes: null } as CovenantRow;
+const NET_WORTH: CovenantRow = { name: "Net worth floor", metric: "min_net_worth", comparator: "min", limit_value: 700, next_test_date: null, notes: null } as CovenantRow;
+const CC: FacilityRow = { name: "Cash credit", lender: "Made-up Bank", kind: "working_capital", sanctioned_limit: 50_000_000, effective_from: "2026-04-01", review_due_date: "2027-03-31", margin_stock: 0.25, margin_receivables: 0.4, deduct_creditors: true, notes: null };
+
+test("covenants: one row per year tested, with the figure, the limit and the status; a net worth limit carries the company's unit", () => {
+  const rows = buildTidyCovenants(W, [FY26, FY25], [LEVERAGE, NET_WORTH], "INR crore", "2026-12-13");
+  const lev26 = rows.find((r) => r.covenant === "Leverage" && r.period_label === "FY26")!;
+  assert.equal(lev26.value, 0.5); // debt 400 / equity 800
+  assert.equal(lev26.status, "ok");
+  assert.equal(lev26.unit, "multiple");
+  assert.equal(lev26.comparator, "at most");
+  const nw = rows.find((r) => r.covenant === "Net worth floor" && r.period_label === "FY26")!;
+  assert.equal(nw.unit, "INR crore");
+  assert.deepEqual(Object.keys(lev26), [...COVENANT_TEST_COLUMNS]);
+  assert.ok(rows.filter((r) => r.covenant === "Leverage").length >= 1);
+});
+
+test("facilities: every version as entered, oldest first, limit in rupees", () => {
+  const rows = buildTidyFacilities(W, [{ ...CC, effective_from: "2027-04-01", sanctioned_limit: 60_000_000 }, CC]);
+  assert.deepEqual(rows.map((r) => r.effective_from), ["2026-04-01", "2027-04-01"]);
+  assert.deepEqual([rows[0].sanctioned_limit, rows[0].unit, rows[0].deduct_creditors, rows[0].kind], [50_000_000, "Rs", "yes", "Working capital (fund based)"]);
+  assert.deepEqual(Object.keys(rows[0]), [...FACILITY_TERM_COLUMNS]);
+});
+
+test("SQL: the covenant and facility tables are written only when there are rows", () => {
+  const facts = buildTidyFacts(W, [FY26], "INR crore");
+  const plain = toSql(facts, []);
+  assert.ok(!plain.includes("sentinel_covenants") && !plain.includes("sentinel_facilities"));
+  const full = toSql(facts, [], { covenants: buildTidyCovenants(W, [FY26], [LEVERAGE], "INR crore", "2026-12-13"), facilities: buildTidyFacilities(W, [CC]) });
+  assert.match(full, /CREATE TABLE IF NOT EXISTS sentinel_covenants/);
+  assert.match(full, /CREATE TABLE IF NOT EXISTS sentinel_facilities/);
+  assert.match(full, /INSERT INTO sentinel_facilities[\s\S]*'Cash credit'[\s\S]*50000000/);
+  assert.match(full, /WHERE status IN \('breach', 'tight'\)/);
+});
+
+test("route: the caller's own covenants and facilities come through in every format; a colleague's on the same company do not", async () => {
+  const C = randomUUID();
+  backend.tables.sentinel_covenants = [
+    { id: randomUUID(), workspace_id: wsA, owner_id: A, ...LEVERAGE },
+    { id: randomUUID(), workspace_id: wsA, owner_id: C, ...LEVERAGE, name: "Colleague's covenant" },
+  ];
+  backend.tables.sentinel_facilities = [
+    { id: randomUUID(), workspace_id: wsA, owner_id: A, ...CC },
+    { id: randomUUID(), workspace_id: wsA, owner_id: C, ...CC, name: "Colleague's line" },
+  ];
+  const body = await (await dataExport(post("?format=json", { workspace_id: wsA }))).json();
+  assert.deepEqual(body.columns.covenants, [...COVENANT_TEST_COLUMNS]);
+  assert.ok(body.covenants.length >= 1 && body.covenants.every((r: { covenant: string }) => r.covenant === "Leverage"));
+  assert.deepEqual(body.facilities.map((r: { facility: string }) => r.facility), ["Cash credit"]);
+  assert.ok(!JSON.stringify(body).includes("Colleague"));
+  const csv = await (await dataExport(post("?format=csv&table=facilities", { workspace_id: wsA }))).text();
+  assert.ok(csv.replace(/^\uFEFF/, "").startsWith(FACILITY_TERM_COLUMNS.join(",")));
+  assert.match(csv, /Cash credit/);
+  const sql = await (await dataExport(post("?format=sql", { workspace_id: wsA }))).text();
+  assert.match(sql, /INSERT INTO sentinel_covenants/);
+  const res = await dataExport(post("?format=xlsx", { workspace_id: wsA }));
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await res.arrayBuffer()) as unknown as ArrayBuffer);
+  assert.deepEqual(wb.worksheets.map((s) => s.name), ["Read me", "Facts", "Cross-check", "Findings", "Covenants", "Facilities"]);
+  assert.ok(wb.getWorksheet("Covenants")!.getTable("SentinelCovenants"));
+  assert.ok(wb.getWorksheet("Facilities")!.getTable("SentinelFacilities"));
+});

@@ -5,6 +5,7 @@
 
 import { NextResponse } from "next/server";
 import { buildPerformanceWorkbook } from "../../../../sentinel/lib/excel/performance-export";
+import { loadOwnFacilities } from "../../../../sentinel/lib/exportLoad";
 import { ownFromCrore } from "../../../../sentinel/lib/performance/display";
 import { loadDocSet } from "../../../../sentinel/lib/performance/docSet";
 import { buildRetailPerformance } from "../../../../sentinel/lib/performance/retail";
@@ -23,7 +24,9 @@ export async function POST(req: Request) {
 
   try {
     const retail = buildRetailPerformance(workspace, statements);
-    const { gst, bridge, stock, bank, gstr1, stores } = await loadDocSet(a.admin, workspace, statements);
+    const fac = await loadOwnFacilities(a.admin, ctx.userId, workspace.id);
+    if ("error" in fac) return NextResponse.json({ error: fac.error }, { status: 500 });
+    const { gst, bridge, stock, bank, gstr1, stores } = await loadDocSet(a.admin, workspace, statements, fac.facilities);
     const buffer = await buildPerformanceWorkbook({
       company: workspace.company_name,
       unitLabel,

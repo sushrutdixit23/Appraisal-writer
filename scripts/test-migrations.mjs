@@ -539,6 +539,133 @@ assert.equal((await db.query(`select count(*)::int as n from sentinel_workspaces
 console.log("ok  fresh database: bundle builds it, runs twice, and two accounts cannot read or change each other's rows");
 }
 
+async function facilitiesMigration() {
+// Facility terms: the checks hold, terms can be versioned by effective date, the table is closed to the browser, the covenant metric list
+// widens on a database that already has covenants, and the file runs twice.
+const db = new PGlite();
+const U1 = "11111111-1111-1111-1111-111111111111";
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant usage on schema auth to authenticated;
+`);
+await db.exec(fs.readFileSync(root + "20261111000000_sentinel_covenants.sql", "utf8"));
+const sql = fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`);
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${U1}') returning id`)).rows[0].id;
+const ins = (cols = "", vals = "") =>
+  `insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit, effective_from${cols}) values ('${ws}','${U1}','Cash credit','working_capital',50000000,'2025-04-01'${vals})`;
+await db.query(ins(", margin_stock, margin_receivables", ", 0.25, 0.4"));
+await db.query(ins(", margin_stock", ", 0.3").replace("2025-04-01", "2026-04-01")); // renewal with new terms: a second version
+await db.query(ins()); // a term loan style row with no margins
+await assert.rejects(db.query(ins(", margin_stock", ", 1")), /check constraint/);
+await assert.rejects(db.query(ins(", margin_receivables", ", -0.1")), /check constraint/);
+await assert.rejects(db.query(ins().replace("50000000", "0")), /check constraint/);
+await assert.rejects(db.query(ins().replace("'working_capital'", "'overdraft'")), /check constraint/);
+await assert.rejects(db.query(`insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit) values ('${ws}','${U1}','CC','working_capital',1)`), /null value|not-null/);
+const cov = (metric) => db.query(`insert into sentinel_covenants (workspace_id, owner_id, name, metric, comparator, limit_value) values ('${ws}','${U1}','TL','${metric}','max',3)`);
+await cov("tol_tnw");
+await cov("min_net_worth");
+await assert.rejects(cov("pe_ratio"), /check constraint/);
+await db.exec(`set role authenticated`);
+await db.exec(`set test.uid = '${U1}'`);
+assert.equal((await db.query(`select * from sentinel_facilities`)).rows.length, 0, "closed to browser reads");
+await assert.rejects(db.query(ins()), /row-level security/);
+await db.exec(`reset role`);
+await db.query(`delete from sentinel_workspaces where id = '${ws}'`);
+assert.equal((await db.query(`select count(*)::int as n from sentinel_facilities`)).rows[0].n, 0, "deleting the company takes its facilities");
+
+// On a database without the covenants table the file still runs.
+const bare = new PGlite();
+await bare.exec(`create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);`);
+await bare.exec(sql);
+console.log("ok  facilities migration");
+}
+
+async function documentAlertsMigration() {
+// Alerts raised from documents: the source check widens on a database with the alert desk, refuses an unknown source, runs twice, and does
+// nothing on a database without the alert desk.
+const stub = `
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid);
+  grant usage on schema auth to authenticated;
+`;
+const OWNER = "11111111-1111-1111-1111-111111111111";
+const sql = fs.readFileSync(root + "20261216000000_sentinel_document_alerts.sql", "utf8");
+const bare = new PGlite();
+await bare.exec(stub);
+await bare.exec(sql);
+assert.equal((await bare.query(`select to_regclass('public.sentinel_alerts') as t`)).rows[0].t, null, "no alert desk is created");
+const db = new PGlite();
+await db.exec(stub);
+await db.exec(fs.readFileSync(root + "20261116000000_sentinel_alerts.sql", "utf8"));
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id) values ('${OWNER}') returning id`)).rows[0].id;
+const raise = (key, source) => db.query(`insert into sentinel_alerts (workspace_id, owner_id, alert_key, source, check_id, title, severity, raised_at, due_at) values ('${ws}', '${OWNER}', '${key}', '${source}', 'doc:stock.age', 'Stale stock statement', 'high', now(), now() + interval '30 days')`);
+await assert.rejects(raise("d0", "document"), /check constraint/, "before the file, a document alert is refused");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await raise("d1", "document");
+await raise("d2", "annual_report");
+await assert.rejects(raise("d3", "rumour"), /check constraint/, "an unknown source is still refused");
+console.log("ok  document alerts migration: a fourth source on the alert desk");
+}
+
+async function reportViewsMigration() {
+// Reporting views: made on a database with facilities (and the alert desk when it exists), runs twice, works out is_current, the review day
+// count and overdue alerts, and is closed to the browser's roles.
+const stub = `
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  create role anon;
+  create table sentinel_workspaces (id uuid primary key default gen_random_uuid(), owner_id uuid, company_name text);
+  grant usage on schema auth to authenticated;
+`;
+const U1 = "11111111-1111-1111-1111-111111111111";
+const sql = fs.readFileSync(root + "20261217000000_sentinel_report_views.sql", "utf8");
+const bare = new PGlite();
+await bare.exec(stub);
+await bare.exec(fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8"));
+await bare.exec(sql);
+assert.equal((await bare.query(`select to_regclass('public.sentinel_report_alerts') as t`)).rows[0].t, null, "no alerts view without the alert desk");
+const db = new PGlite();
+await db.exec(stub);
+await db.exec(fs.readFileSync(root + "20261116000000_sentinel_alerts.sql", "utf8"));
+await db.exec(fs.readFileSync(root + "20261215000000_sentinel_facilities.sql", "utf8"));
+await db.exec(sql);
+await db.exec(sql); // idempotent
+const ws = (await db.query(`insert into sentinel_workspaces (owner_id, company_name) values ('${U1}', 'Alpha Traders') returning id`)).rows[0].id;
+const fac = (from, due) => db.query(`insert into sentinel_facilities (workspace_id, owner_id, name, kind, sanctioned_limit, effective_from, review_due_date) values ('${ws}','${U1}','Cash credit','working_capital',50000000,${from},${due})`);
+await fac("current_date - 400", "current_date - 35");
+await fac("current_date - 30", "current_date + 335");
+await fac("current_date + 30", "null"); // a renewal that has not taken effect yet
+const rows = (await db.query(`select company_name, is_current, days_to_review from sentinel_report_facilities order by effective_from`)).rows;
+assert.deepEqual(rows.map((r) => r.is_current), [false, true, false], "only the version in force today is current");
+assert.equal(rows[0].company_name, "Alpha Traders");
+assert.equal(rows[0].days_to_review, -35);
+assert.equal(rows[1].days_to_review, 335);
+const alert = (key, status, due) => db.query(`insert into sentinel_alerts (workspace_id, owner_id, alert_key, source, check_id, title, severity, status, raised_at, due_at) values ('${ws}', '${U1}', '${key}', 'manual', 'm', 'Check', 'high', '${status}', now() - interval '40 days', ${due})`);
+await alert("a1", "open", "now() - interval '10 days'");
+await alert("a2", "open", "now() + interval '10 days'");
+await alert("a3", "closed", "now() - interval '10 days'");
+const al = (await db.query(`select alert_key, is_overdue, days_open from sentinel_report_alerts v join sentinel_alerts a using (id) order by alert_key`)).rows;
+assert.deepEqual(al.map((r) => r.is_overdue), [true, false, false], "a closed alert is never overdue");
+assert.equal(al[0].days_open, 40);
+for (const role of ["anon", "authenticated"]) {
+  for (const v of ["sentinel_report_facilities", "sentinel_report_alerts"]) {
+    const can = (await db.query(`select has_table_privilege('${role}', '${v}', 'select') as ok`)).rows[0].ok;
+    assert.equal(can, false, `${role} cannot read ${v}`);
+  }
+}
+console.log("ok  report views migration: facilities and alerts views, closed to the browser");
+}
+
 async function statementChecksMigration() {
 // The data checks on a saved period: a true negative net worth saves, the other refusals still hold, and the file runs twice.
 const db = new PGlite();
@@ -591,5 +718,8 @@ await decisionsMigration();
 await alertsMigration();
 await statementChecksMigration();
 await requestExpiryMigration();
+await facilitiesMigration();
+await documentAlertsMigration();
+await reportViewsMigration();
 await bundleMigration();
 await schemaCheckFile();
