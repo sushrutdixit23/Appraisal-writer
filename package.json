@@ -27,7 +27,7 @@
     "schema:check": "node scripts/make-schema-check.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.19.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@napi-rs/canvas": "0.1.80",
     "@react-pdf/renderer": "^4.9.2",
     "@supabase/ssr": "^0.12.7",
@@ -48,7 +48,7 @@
     "razorpay": "^2.9.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.43.1",
+    "resend": "^6.43.2",
     "tesseract.js": "^7.0.0",
     "unpdf": "^1.9.1"
   },
