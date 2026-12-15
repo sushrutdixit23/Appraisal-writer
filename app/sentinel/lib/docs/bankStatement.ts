@@ -3,8 +3,9 @@
 // debit and credit (or one amount with Dr/Cr) and the running balance. The reader checks that the balance follows from
 // the transactions, sorts each credit and debit by its narration (customer receipts, money from lenders, own transfers,
 // cash, interest, reversals), counts returned cheques and mandates, and stores month totals per account. Narrations are
-// read by rules, so the split is medium confidence and every finding lists the rows it rests on. See
-// docs/doctypes/bank_statement.md.
+// read by rules, so the split is medium confidence and every finding lists the rows it rests on. The summary also keeps one entry
+// per day with a transaction (closing balance, credits, interest charged) for the account conduct checks in
+// performance/conduct.ts. See docs/doctypes/bank_statement.md.
 
 import { bankPdfToRows, sniffBankPdf } from "./bankPdf";
 import { monthBounds } from "./facts";
@@ -12,7 +13,7 @@ import { parseAmount, parseDayCell, unitFactor } from "./sheet";
 import { DocReadError, type DocFinding, type DocRead, type DocType, type PeriodFact, type RawFile } from "./types";
 import { PERF_THRESHOLDS as T, STARTING_ASSUMPTION } from "../performance/thresholds";
 
-export const BANK_VERSION = 2;
+export const BANK_VERSION = 3;
 
 export const BANK_METRICS = [
   "bank_credits_total", "bank_credits_customers", "bank_credits_lender", "bank_credits_own", "bank_credits_other",
@@ -21,6 +22,13 @@ export const BANK_METRICS = [
 ];
 
 export type TxnKind = "customer" | "lender" | "own" | "interest" | "reversal" | "cash_withdrawal" | "debit";
+/** One day of a statement: [date, the balance after that day's last transaction (rupees, minus = drawn) or null when the
+ * statement has no balance column, credits that day, interest charged that day]. */
+export type BankDay = [string, number | null, number, number];
+
+/** A debit narration that reads as interest charged to the account (on a cash credit or overdraft: the month's interest). */
+export const INTEREST_CHARGED = /\b(int|intt|interest)\b/;
+
 export type Txn = { row: number; date: string; narration: string; debit: number; credit: number; balance: number | null; kind: TxnKind; cash: boolean; bounce: "own" | "customer" | null };
 
 // ---- the header row -----------------------------------------------------------------------------------------------
@@ -213,6 +221,18 @@ export function readBankRows(rows: string[][], filename: string): DocRead {
     put("bank_bounces_customer", mt.filter((t) => t.bounce === "customer").length, "count", "medium");
     put("bank_days_on_file", days, "count", "high");
   }
+  // Day by day, for the conduct checks.
+  const daily: BankDay[] = [];
+  for (const t of txns) {
+    const last = daily.at(-1);
+    const d: BankDay = last && last[0] === t.date ? last : [t.date, null, 0, 0];
+    if (d !== last) daily.push(d);
+    if (t.balance != null) d[1] = t.balance;
+    d[2] += t.credit;
+    if (t.debit > 0 && INTEREST_CHARGED.test(t.narration.toLowerCase())) d[3] += t.debit;
+  }
+  for (const d of daily) { d[2] = Math.round(d[2] * 100) / 100; d[3] = Math.round(d[3] * 100) / 100; }
+
   const partial = months.filter((k) => facts.some((f) => f.period_start.startsWith(k) && f.metric === "bank_days_on_file" && f.value !== Number(monthBounds(Number(k.slice(0, 4)), Number(k.slice(5))).period_end.slice(8))));
   if (partial.length) notes.push(`Part months: ${partial.join(", ")}. Their totals cover only the days on the statement.`);
 
@@ -225,7 +245,7 @@ export function readBankRows(rows: string[][], filename: string): DocRead {
     findings,
     coverage: { periods: months, not_read: partial.map((k) => `${k} (part month)`) },
     notes,
-    summary: { bank: bankName(rows), account: acct.key, from: first, to: last, transactions: txns.length, credits: Math.round(sum(txns, "credit")), debits: Math.round(debits) },
+    summary: { bank: bankName(rows), account: acct.key, from: first, to: last, transactions: txns.length, credits: Math.round(sum(txns, "credit")), debits: Math.round(debits), daily },
   };
 }
 

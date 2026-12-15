@@ -64,6 +64,7 @@ April 2025 to March 2026. A year that is not complete is labelled YTD with its m
 | --- | --- | --- | --- |
 | `routing_ratio` | Sales routing | bank credits from customers / GST sales including tax, per month | Bank statements, GSTR-3B |
 | `cash_withdrawal_pct` | Cash withdrawals | cash withdrawals / total debits | Bank statements |
+| `conduct_status` | Account conduct | days the drawn accounts stay continuously above the lower of the working capital limits and drawing power: SMA-1 from 30, SMA-2 from 60, out of order from 90; also out of order after 90 days with no credits, or credits short of interest charged over 90 days (RBI stressed assets directions para 15, IRACP directions para 5(7)) | Bank statements, facility terms, stock statements |
 
 ## Mix and buyers (P8)
 
