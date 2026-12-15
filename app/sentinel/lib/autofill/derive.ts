@@ -65,10 +65,23 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     else if (ta && eq) f.total_liabilities = derivedHit(ta.value - eq.value, [ta.source, eq.source], "total assets - total equity");
   }
 
-  // Total debt: every "Borrowings" line, summed (non-current and current are printed separately).
-  if (!f.total_debt && raw["borrowings"]) {
+  // Total debt: every "Borrowings" line, summed (non-current and current are printed separately). A lender prints its debt as debt securities,
+  // borrowings (other than debt securities), deposits and subordinated liabilities; reading "Borrowings" alone gave Bajaj Finance a third of its debt.
+  const lender = raw["debt_securities"] || raw["subordinated_liabilities"];
+  if (!f.total_debt && lender) {
+    const parts = [raw["debt_securities"], raw["borrowings"], raw["lender_deposits"], raw["subordinated_liabilities"]].filter((h): h is NonNullable<typeof h> => !!h);
+    const value = Math.round(parts.reduce((n, h) => n + h.value, 0) * 100) / 100;
+    f.total_debt = derivedHit(value, parts.map((h) => h.source), "a lender's debt lines added together: debt securities + borrowings (other than debt securities) + deposits + subordinated liabilities, whichever are printed", "low");
+  } else if (!f.total_debt && raw["borrowings"]) {
     const b = raw["borrowings"]!;
     f.total_debt = derivedHit(b.value, [b.source], "borrowings lines added together (non-current + current); lease liabilities and current maturities of other lines are not included", "low");
+  }
+
+  // Debt is part of liabilities. A total liabilities smaller than the debt inside it was read from the wrong line (Cholamandalam FY21: 7.96 crore
+  // against 74,548 crore of assets), so it is left unread rather than kept.
+  if (f.total_liabilities && f.total_debt && f.total_debt.value > 0 && f.total_liabilities.value < f.total_debt.value) {
+    notes.push(`Total liabilities was read as ${f.total_liabilities.value}, smaller than total debt (${f.total_debt.value}), which is part of it; it was left unread.`);
+    delete f.total_liabilities;
   }
 
   // Trade payables printed as two sub-lines (micro/small enterprises, and others).
@@ -101,7 +114,7 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   return { fields: f, notes };
 }
 
-const HELPER_KEYS = new Set(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred"]);
+const HELPER_KEYS = new Set(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 
 /** Accounting checks over the filled values; every field involved in a failed check drops to low confidence. */
 export function checkAndDowngrade(fields: Partial<Record<NumericField, FieldHit>>): Issue[] {

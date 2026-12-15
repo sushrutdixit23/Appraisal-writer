@@ -74,6 +74,8 @@ async function readFolder(folder) {
     const blocked = rows.filter((r) => r.status === "blocked").length;
     report.push(`${m.company_name} [${m.sector}]: ${kept.map((r) => `${r.period_label} ${r.basis}`).join(", ")}; notes ${notes ? "read" : "not read"}, ${findings.length} findings (${high} high)${blocked ? `; ${blocked} column(s) refused` : ""}`);
   }
+  // Held to a reviewer's checks before it is written: figures that contradict the report's own other figures are left unread, with the reason.
+  for (const c of require("./audit-report-seed.cjs").auditTables(tables)) report.push(`data check: ${c}`);
   // ASCII only: text copied from the reports (rupee signs, dashes) is kept as \u escapes, which JSON.parse reads back unchanged.
   fs.writeFileSync(OUT_JSON, JSON.stringify({ tables }, null, 1).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`));
   console.log(report.join("\n"));
