@@ -49,7 +49,7 @@ test("three PDF layouts give the same month totals as the Excel export of the sa
   const excel = readBankRows(splitLayout(ts), "hdfc.xlsx");
   for (const [name, make] of [["hdfc.pdf", splitPdf], ["sbi.pdf", sbiPdf], ["kotak.pdf", drcrPdf]] as const) {
     const r = await readPdf(await make(ts), name);
-    assert.equal(r.reader_version, 2);
+    assert.equal(r.reader_version, 3);
     assert.deepEqual(totals(r), totals(excel), name);
     assert.equal(finding(r, "bank.balance_chain")?.state, "clean", name);
     assert.equal(finding(r, "bank.bounces_own")?.state, "finding", name);

@@ -1,10 +1,13 @@
 "use client";
 
 // Sentinel - the Cash and routing tab: bank statement exports, totalled by month across accounts, with receipts from
-// customers against GST sales (routing), cash withdrawals, returned cheques and mandates, and money from lenders.
+// customers against GST sales (routing), cash withdrawals, returned cheques and mandates, and money from lenders. Below them, account
+// conduct: the cash credit and overdraft accounts day by day against the limits and drawing power (lib/performance/conduct.ts).
 
 import { useDisplayUnit } from "../lib/displayUnit";
 import { buildBankMonthly, type BankRow } from "../lib/performance/bank";
+import { statementDays, type ConductMonth, type StatementDays } from "../lib/performance/conduct";
+import { buildStockMonthly } from "../lib/performance/stock";
 import { ownFromCrore } from "../lib/performance/display";
 import { buildGstMonthly } from "../lib/performance/monthly";
 import type { Monthly } from "../lib/performance/series";
@@ -15,13 +18,17 @@ import { StatTile } from "../lib/viz/StatTile";
 import { SERIF, T } from "../lib/theme";
 import type { Workspace } from "../lib/types";
 import { DocUploader, FindingsList, NotSetUp, SavedDocs, useDocuments } from "./DocUpload";
+import { useFacilities } from "./FacilityTerms";
 
+const daysIn = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 const pct = (v: number | null) => (v == null ? "not read" : `${(v * 100).toFixed(1)}%`);
 
 export function BankStatements({ workspace, canWrite }: { workspace: Workspace; canWrite: boolean }) {
   const du = useDisplayUnit();
   const bank = useDocuments(workspace.id, "bank_statement");
   const gst = useDocuments(workspace.id, "gstr3b");
+  const stock = useDocuments(workspace.id, "stock_statement");
+  const facilities = useFacilities(workspace.id);
   if (!bank.setUp) return <NotSetUp what="Bank statements" />;
 
   const fyStart = workspace.fiscal_year_start_month ?? 4;
@@ -30,7 +37,11 @@ export function BankStatements({ workspace, canWrite }: { workspace: Workspace; 
     const g = buildGstMonthly(gst.facts, fyStart);
     sales = new Map(g.rows.map((r) => [r.month, r.sales_incl_tax]));
   }
-  const b = buildBankMonthly(bank.facts, fyStart, sales);
+  const dp = new Map(stock.facts.length ? buildStockMonthly(stock.facts, workspace, [], null, facilities).rows.map((r) => [r.month, r.dp_to_use]) : []);
+  const days = bank.docs.map((d) => statementDays(d.read_summary?.summary, d.created_at)).filter((d): d is StatementDays => d != null);
+  const b = buildBankMonthly(bank.facts, fyStart, sales, bank.docs.length ? { statements: days, facilities, dp, bank_docs: bank.docs.length } : null);
+  const conductMonths = (b.conduct?.months ?? []).filter((m) => m.days_known > 0).slice(-24);
+  const latestDay = [...(b.conduct?.days ?? [])].reverse().find((d) => d.known) ?? null;
   const fromCr = ownFromCrore(du, workspace.currency_unit);
   const amt = (rupees: number | null) => (rupees == null ? null : fromCr(rupees / 1e7));
   const unit = du.ownLabel(workspace.currency_unit);
@@ -92,6 +103,38 @@ export function BankStatements({ workspace, canWrite }: { workspace: Workspace; 
             ariaLabel="Bank statements by month"
             csvName={`${workspace.company_name}-bank-statements`}
           />
+          {conductMonths.length > 0 && (
+            <>
+              <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.3rem", margin: "2rem 0 0.8rem" }}>Account conduct</h2>
+              <p style={{ color: T.inkSoft, fontSize: "0.86rem", maxWidth: 760 }}>
+                The accounts that run in debit ({b.conduct!.accounts.join(", ")}), added together and set day by day against the lower of the working capital limits and drawing power. SMA-1 and SMA-2 follow para 15 of RBI&apos;s stressed assets directions; out of order follows para 5(7) of its IRACP directions. This reads the statements on file, not the bank&apos;s own day-end run.
+              </p>
+              {latestDay && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.8rem", margin: "0.8rem 0 1rem" }}>
+                  <StatTile ledger index={0} label={`Status on ${latestDay.date}`} value={latestDay.status ?? "no limit entered"} formula="Worst of SMA, out of order and regular on the last day on file" />
+                  <StatTile ledger index={1} label="Drawn" value={latestDay.drawn == null ? "not read" : `${fmt(amt(latestDay.drawn)!)} ${unit}`} formula="Debit balances added together" />
+                  <StatTile ledger index={2} label="Line" value={latestDay.line == null ? "no limit" : `${fmt(amt(latestDay.line)!)} ${unit}`} formula={latestDay.line_basis === "limit" ? "Sanctioned limit (no drawing power for the month)" : "Lower of limit and drawing power"} />
+                  <StatTile ledger index={3} label="Days above the line" value={String(latestDay.over_days)} formula="Running, as RBI counts them" />
+                </div>
+              )}
+              <DataTable<ConductMonth>
+                columns={[
+                  { key: "m", header: "Month", value: (r) => (r.days_known < daysIn(r.month) ? `${r.label} (${r.days_known} days)` : r.label) },
+                  { key: "pk", header: "Peak drawn", unit, value: (r) => amt(r.peak_drawn), format: fmt },
+                  { key: "ln", header: "Line at month end", unit, value: (r) => amt(r.line_at_end), format: fmt },
+                  { key: "do", header: "Days above", value: (r) => (r.line_at_end == null ? null : r.days_over), format: (v) => String(v), heat: "lower" },
+                  { key: "lo", header: "Longest run", value: (r) => (r.line_at_end == null ? null : r.longest_over), format: (v) => String(v), heat: "lower" },
+                  { key: "cr", header: "Credits", unit, value: (r) => amt(r.credits), format: fmt },
+                  { key: "in", header: "Interest charged", unit, value: (r) => amt(r.interest), format: fmt },
+                  { key: "st", header: "Status", value: (r) => r.status ?? "-" },
+                ]}
+                rows={conductMonths}
+                rowKey={(r) => r.month}
+                ariaLabel="Account conduct by month"
+                csvName={`${workspace.company_name}-account-conduct`}
+              />
+            </>
+          )}
         </>
       )}
       <FindingsList title="Bank statement findings" findings={b.findings} />

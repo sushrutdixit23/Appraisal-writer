@@ -44,8 +44,9 @@ export type DocRead = {
   /** Which months or parts were read, and which were looked for and not found. */
   coverage: { periods: string[]; not_read: string[] };
   notes: string[];
-  /** Small summary for the document list (entity name, GSTIN, bank...). Never a whole file. */
-  summary: Record<string, string | number | null>;
+  /** Small summary for the document list (entity name, GSTIN, bank...). Never a whole file; a bank statement adds one short row per day
+   * (date and three amounts) for the conduct checks. */
+  summary: Record<string, string | number | null | (string | number | null)[][]>;
 };
 
 export type RawFile = {

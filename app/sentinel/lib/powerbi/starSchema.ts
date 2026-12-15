@@ -135,7 +135,7 @@ export const TABLES: TableSpec[] = [
   },
   {
     name: "FactBankMonthly",
-    description: "One row per month across all bank accounts on file: credits by source, debits, cash, returned items and sales routing inputs.",
+    description: "One row per month across all bank accounts on file: credits by source, debits, cash, returned items, sales routing inputs, and account conduct (SMA and out of order, by the statements on file).",
     columns: [
       { name: "MonthStart", type: "date", hidden: true },
       { name: "Accounts", type: "int" },
@@ -153,6 +153,12 @@ export const TABLES: TableSpec[] = [
       { name: "GstSalesInclTax", type: "decimal", format: AMT },
       { name: "RoutedCustomerCredits", type: "decimal", format: AMT, hidden: true },
       { name: "RoutedGstSales", type: "decimal", format: AMT, hidden: true },
+      { name: "PeakDrawn", type: "decimal", format: AMT, noSum: true },
+      { name: "ConductLine", type: "decimal", format: AMT, noSum: true },
+      { name: "DaysAboveLine", type: "int" },
+      { name: "LongestRunAboveLine", type: "int" },
+      { name: "InterestCharged", type: "decimal", format: AMT },
+      { name: "ConductStatus", type: "text" },
     ],
   },
   {
@@ -329,6 +335,8 @@ export function buildStarSchema(input: StarInput): Record<string, Row[]> {
     ReturnedOwn: m.bounces_own, ReturnedCustomer: m.bounces_customer, PartMonth: m.part_month, GstSalesInclTax: rs(m.gst_sales_incl_tax),
     // Only the months the screen's routing uses (whole months with both sides), so the measure matches it.
     RoutedCustomerCredits: m.routing == null ? null : rs(m.customer_credits), RoutedGstSales: m.routing == null ? null : rs(m.gst_sales_incl_tax),
+    PeakDrawn: rs(m.peak_drawn), ConductLine: rs(m.conduct_line), DaysAboveLine: m.days_over_line, LongestRunAboveLine: m.longest_over_line,
+    InterestCharged: rs(m.interest_charged), ConductStatus: m.conduct_status,
   }));
   const FactGstr1Monthly: Row[] = (input.gstr1?.rows ?? []).map((m) => ({
     MonthStart: `${m.month}-01`, B2B: rs(m.b2b), B2C: rs(m.b2c), Exports: rs(m.exports), CreditNotes: rs(m.credit_notes), DebitNotes: rs(m.debit_notes),

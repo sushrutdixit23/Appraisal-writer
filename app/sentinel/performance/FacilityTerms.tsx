@@ -18,6 +18,24 @@ const toShare = (text: string): number | null | "bad" => {
   return Number.isFinite(n) && n >= 0 && n < 100 ? n / 100 : "bad";
 };
 
+/** The company's facility terms, read only, for tabs that use them without the editor (the Cash and routing tab's conduct checks). */
+export function useFacilities(workspaceId: string): FacilityRow[] {
+  const [rows, setRows] = useState<FacilityRow[]>([]);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const t = (await supabase.auth.getSession()).data.session?.access_token;
+      if (!t) return;
+      const res = await fetch(`/api/sentinel/facilities?workspace_id=${workspaceId}`, { headers: { Authorization: `Bearer ${t}` } }).catch(() => null);
+      if (!res?.ok || !live) return;
+      const body = await res.json();
+      if (live) setRows(body.facilities ?? []);
+    })();
+    return () => { live = false; };
+  }, [workspaceId]);
+  return rows;
+}
+
 export function FacilityTerms({ workspaceId, canWrite, onChange }: { workspaceId: string; canWrite: boolean; onChange: (f: FacilityRow[]) => void }) {
   const [rows, setRows] = useState<Stored[]>([]);
   const [setUp, setSetUp] = useState(true);

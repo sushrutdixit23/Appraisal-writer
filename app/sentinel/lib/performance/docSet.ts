@@ -9,7 +9,8 @@ import type { FinancialStatement, Workspace } from "../types";
 import { buildBankMonthly, type BankMonthly } from "./bank";
 import { buildGstBridge, type GstYear } from "./gstBridge";
 import { buildGstr1Monthly, type Gstr1Monthly } from "./gstr1";
-import { loadDocFacts } from "./load";
+import type { StatementDays } from "./conduct";
+import { loadBankDays, loadDocFacts } from "./load";
 import { buildGstMonthly, type GstMonthly, type StoredFact } from "./monthly";
 import { buildStockMonthly, type StockMonthly } from "./stock";
 import { buildStoreMis, type StoreMis } from "./stores";
@@ -29,8 +30,9 @@ export type DocSet = {
 
 type Ws = Pick<Workspace, "id" | "currency_unit" | "fiscal_year_start_month" | "comparison_basis">;
 
-/** `facilities` are the caller's own facility terms: with them the stock view also works out drawing power (lib/facilities.ts). */
-export function buildDocSet(facts: DocFacts, workspace: Ws, statements: FinancialStatement[], facilities: FacilityRow[] = []): DocSet {
+/** `facilities` are the caller's own facility terms: with them the stock view also works out drawing power (lib/facilities.ts).
+ * `bankDays` are the bank statements' daily balances: with them the bank view also checks account conduct (conduct.ts). */
+export function buildDocSet(facts: DocFacts, workspace: Ws, statements: FinancialStatement[], facilities: FacilityRow[] = [], bankDays: StatementDays[] | null = null): DocSet {
   const fyStart = workspace.fiscal_year_start_month ?? 4;
   const g3 = facts.gstr3b ?? [];
   const gst = g3.length ? buildGstMonthly(g3, fyStart) : null;
@@ -38,7 +40,8 @@ export function buildDocSet(facts: DocFacts, workspace: Ws, statements: Financia
   const stockFacts = facts.stock_statement ?? [];
   const stock = stockFacts.length ? buildStockMonthly(stockFacts, workspace, statements, gst?.series ?? null, facilities) : null;
   const bankFacts = facts.bank_statement ?? [];
-  const bank = bankFacts.length ? buildBankMonthly(bankFacts, fyStart, gst ? new Map(gst.rows.map((r) => [r.month, r.sales_incl_tax])) : null) : null;
+  const conduct = bankDays ? { statements: bankDays, facilities, dp: new Map((stock?.rows ?? []).map((r) => [r.month, r.dp_to_use])), bank_docs: new Set(bankFacts.map((f) => f.document_id)).size } : null;
+  const bank = bankFacts.length ? buildBankMonthly(bankFacts, fyStart, gst ? new Map(gst.rows.map((r) => [r.month, r.sales_incl_tax])) : null, conduct) : null;
   const g1 = facts.gstr1 ?? [];
   const gstr1 = g1.length ? buildGstr1Monthly(g1, g3, fyStart) : null;
   const mis = facts.store_mis ?? [];
@@ -47,7 +50,7 @@ export function buildDocSet(facts: DocFacts, workspace: Ws, statements: Financia
 }
 
 export async function loadDocSet(admin: SupabaseClient, workspace: Ws, statements: FinancialStatement[], facilities: FacilityRow[] = []): Promise<DocSet> {
-  const loaded = await Promise.all(DOC_TYPES.map((t) => loadDocFacts(admin, workspace.id, t)));
+  const [loaded, bankDays] = await Promise.all([Promise.all(DOC_TYPES.map((t) => loadDocFacts(admin, workspace.id, t))), loadBankDays(admin, workspace.id)]);
   const facts: DocFacts = Object.fromEntries(DOC_TYPES.map((t, i) => [t, loaded[i].facts]));
-  return buildDocSet(facts, workspace, statements, facilities);
+  return buildDocSet(facts, workspace, statements, facilities, bankDays);
 }
