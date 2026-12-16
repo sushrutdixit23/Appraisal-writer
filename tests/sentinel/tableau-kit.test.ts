@@ -49,7 +49,9 @@ function validate(xml: string): { ok: boolean; out: string } {
   return { ok: r.status === 0, out: `${r.stdout}${r.stderr}` };
 }
 
-test("workbook: passes Tableau's published schema", { skip: hasXmllint ? false : "xmllint is not installed" }, () => {
+// CI installs xmllint, so there a missing xmllint is a failure, not a skip.
+test("workbook: passes Tableau's published schema", { skip: hasXmllint || process.env.CI ? false : "xmllint is not installed" }, () => {
+  assert.ok(hasXmllint, "xmllint is not installed");
   const r = validate(twb());
   assert.ok(r.ok, r.out);
   assert.match(r.out, /validates/);

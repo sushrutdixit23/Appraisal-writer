@@ -19,6 +19,8 @@ jobs:
         run: npx tsc --noEmit -p tsconfig.json
       - name: Lint (Sentinel code)
         run: npm run lint
+      - name: Install xmllint (Tableau workbook schema test)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils
       - name: Unit and route tests
         run: npm run test:sentinel
       - name: Database migrations (embedded Postgres)
