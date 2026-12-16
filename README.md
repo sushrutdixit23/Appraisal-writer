@@ -381,7 +381,7 @@ Ranked from a research report on analyst workflows and Indian failures (*Sentine
 5. **Auditor, Reg 30, rating-action and pledge watcher** (the BSE feed has to be verified live first).
 6. ~~Multi-year comparison of the notes~~ **built** (see above). Still to do: a multi-year flag *timeline* across three or more years, and checking its "changed" against what outside reviewers call material.
 7. **MCA module**: charges against disclosed borrowings, director changes, late filings (needs a paid data source).
-8. **CAM section generator**, with citations and Word export. (The CMA data workbook is ~~to do~~ **built**, from filed figures only; projections are not.)
+8. ~~CAM section generator~~ **built** as the **credit appraisal note** (Word, Export page): a standard memo layout from public sources (not any one bank's template), filled from filed figures, facilities, stock and bank data, covenants, alerts and an optional MCA charge list, with the turnover and second-method working capital tables. Proposed limits, mitigants and the recommendation are left blank for the officer. (The CMA data workbook is **built**, from filed figures only; projections are not.)
 9. **Related-party graph** across years and entities, and a consolidated-versus-standalone consistency check.
 10. **NBFC counterparty notes** (RBI divergence, net owned fund, ALM buckets), and a forensic memo per company.
 

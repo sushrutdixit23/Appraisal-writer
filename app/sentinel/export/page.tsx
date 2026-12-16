@@ -191,7 +191,7 @@ export default function ExportPage() {
       <section aria-label="MCA charges for the memo" data-testid="charges-section" style={{ background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem", marginBottom: "1.2rem" }}>
         <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.35rem", margin: "0 0 0.25rem 0", color: T.accent }}>MCA charges for the memo</h2>
         <p style={{ fontSize: "0.82rem", color: T.inkSoft, margin: "0 0 0.7rem 0", lineHeight: 1.55 }}>
-          Optional. Sentinel does not fetch the charge register. Download the company&apos;s list of charges from the MCA site as a CSV (it needs the columns Charge Holder Name, Amount, Date of Creation and Date of Satisfaction) and load it here; the memo then lists the open charges and what stands out against the balance-sheet date and the debt on the statement. The file is sent to the memo only and is not stored.
+          Optional. Sentinel does not fetch the charge register. Download the company&apos;s list of charges from the MCA site as a CSV (it needs the columns Charge Holder Name, Amount, Date of Creation and Date of Satisfaction) and load it here; the forensic memo and the credit appraisal note then list the open charges and what stands out against the balance-sheet date and the debt on the statement. The file is sent to those two only and is not stored.
         </p>
         <input
           type="file"
@@ -202,7 +202,7 @@ export default function ExportPage() {
           style={{ fontSize: "0.82rem" }}
         />
         {chargeCheck && (chargeCheck.errors.length === 0
-          ? <p role="status" data-testid="charges-ok" style={{ fontSize: "0.78rem", color: T.green, margin: "0.4rem 0 0 0" }}>{chargeCheck.charges.length} charge{chargeCheck.charges.length === 1 ? "" : "s"} read ({chargeCheck.charges.filter((c) => c.open).length} open). The next memo you download uses them.</p>
+          ? <p role="status" data-testid="charges-ok" style={{ fontSize: "0.78rem", color: T.green, margin: "0.4rem 0 0 0" }}>{chargeCheck.charges.length} charge{chargeCheck.charges.length === 1 ? "" : "s"} read ({chargeCheck.charges.filter((c) => c.open).length} open). The next memo or credit appraisal note you download uses them.</p>
           : <ul role="alert" data-testid="charges-errors" style={{ fontSize: "0.78rem", color: T.oxblood, margin: "0.4rem 0 0 0", paddingLeft: "1.1rem" }}>{chargeCheck.errors.map((m) => <li key={m}>{m}</li>)}</ul>)}
       </section>
 
