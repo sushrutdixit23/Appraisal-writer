@@ -122,22 +122,22 @@ test("every item carries its test and its limit, the RBI-derived group is seven,
   assert.ok(c.items.filter((i) => i.status === "not_readable").every((i) => /Cannot be read from/.test(i.reason)));
 });
 
-// These strings are copied from Appendix I of RBI circular RBI/2014-15/590 (7 May 2015) as published on rbi.org.in, read on 8 December 2026. They are the independent
-// check on the list: if one of them is edited, the checklist no longer says what the regulator's page says.
-const RBI_APPENDIX_I = [
-  "Default in payment to the banks/ sundry debtors and other statutory bodies, etc., bouncing of the high value cheques",
-  "Liabilities appearing in ROC search report, not reported by the borrower in its annual report.",
+// These strings are copied from Annex II of RBI's Master Directions on Frauds (1 July 2016, updated 3 July 2017) as published on rbi.org.in, read on 25 December 2026.
+// They are the independent check on the list: if one of them is edited, the checklist no longer says what the regulator's page says.
+const RBI_ANNEX_II = [
+  "Default in undisputed payment to the statutory bodies as declared in the Annual report.",
+  "Liabilities appearing in ROC search report, not reported by the borrower in its annual report",
   "Substantial increase in unbilled revenue year after year.",
-  "Significant inconsistencies within the annual report (between various sections).",
-  "Poor disclosure of materially adverse information and no qualification by the statutory auditors.",
-  "Increase in borrowings, despite huge cash and cash equivalents in the borrower\u2019s balance sheet.",
-  "Reduction in the stake of promoter / director.",
+  "Significant inconsistencies within the annual report (between various sections)",
+  "Poor disclosure of materially adverse information and no qualification by the statutory auditors",
+  "Increase in borrowings, despite huge cash and cash equivalents in the borrower's balance sheet",
+  "Significant reduction in the stake of promoter /director or increase in the encumbered shares of promoter/director.",
 ];
 
-test("the seven RBI-list indicators are worded exactly as in RBI's 2015 Appendix I, and the source note says what that list is and is not", () => {
+test("the seven RBI-list indicators are worded exactly as in RBI's 2016 Annex II, and the source note says the list is no longer in force", () => {
   const c = buildEws(W, [fy()]);
-  assert.deepEqual(c.items.filter((i) => i.group === "rbi_list").map((i) => i.wording), RBI_APPENDIX_I);
-  assert.match(EWS_SOURCE_NOTE, /RBI\/2014-15\/590/);
+  assert.deepEqual(c.items.filter((i) => i.group === "rbi_list").map((i) => i.wording), RBI_ANNEX_II);
+  assert.match(EWS_SOURCE_NOTE, /no longer in force/);
+  assert.match(EWS_SOURCE_NOTE, /RBI\/DoS\/2026-27\/412/);
   assert.match(EWS_SOURCE_NOTE, /list no indicators/);
-  assert.match(EWS_SOURCE_NOTE, /not checked/);
 });

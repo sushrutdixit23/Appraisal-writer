@@ -112,3 +112,12 @@ test("debt service cover under one is not raised when the company owes little: s
   const geared = leverageFindings({ key: [], table: [row("dscr", 0.66, 0.75), row("debt_equity", 1.4, 1.2)], statement: [], lender: false });
   assert.equal(geared.find((f) => f.id === "leverage_dscr")?.severity, "high");
 });
+
+test("a bank and a housing finance company are lenders by their law or regulator and a capital ratio; a borrower that names them is not", () => {
+  const say = (s: string, n: number) => Array(n).fill(s).join(" ");
+  const page = (text: string) => [{ num: 1, text }];
+  assert.ok(isLenderReport(page(`${say("as required by the Banking Regulation Act, 1949.", 9)} ${say("CRAR 14.2%.", 3)}`)));
+  assert.ok(isLenderReport(page(`${say("the National Housing Bank directions.", 9)} ${say("Capital Adequacy Ratio 15.3%.", 3)}`)));
+  assert.ok(!isLenderReport(page(say("as required by the Banking Regulation Act, 1949.", 9)))); // no capital ratio
+  assert.ok(!isLenderReport(page(`${say("a scheduled bank under the Banking Regulation Act, 1949.", 4)} ${say("CRAR 14.2%.", 3)}`)));
+});

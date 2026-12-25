@@ -2,6 +2,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { compareFields, precisionFromSheet, summariseBacktest, summariseComparison, tieOutAgeing, toCsv } from "../../app/sentinel/lib/evaluation/notesScorecard";
 import type { AgeingTable } from "../../app/sentinel/lib/autofill/notes/ageing";
 
@@ -62,4 +63,19 @@ test("backtest summary: unseen cases are counted apart from the ones the readers
   // the regulator check fired on two of three healthy companies: the table puts it first, and counts a report once however often the check fired on it
   assert.deepEqual(s.by_check[0], { check: "disclosures:regulator_action", cases: 1, controls: 2, case_files: ["new2"], control_files: ["ok1", "ok3"] });
   assert.deepEqual(s.by_check[1], { check: "caro:caro_default", cases: 2, controls: 0, case_files: ["seen1", "seen2"], control_files: [] });
+});
+
+test("backtest summary: a case with no recorded event, or a report published after it, is listed with its reason and counted in no rate", () => {
+  const row = (file: string, flagged: boolean, not_counted?: string) => ({ file, label: "case" as const, seen: true, flags: flagged ? ["caro:caro_ix"] : [], high: flagged ? 1 : 0, medium: 0, flagged, top: null, not_read: [], not_counted });
+  const s = summariseBacktest([row("a", true), row("b", false), row("c", true, "No event found"), row("d", false, "Published after its event")]);
+  assert.deepEqual([s.catch.flagged, s.catch.n, s.catch_seen.n], [1, 2, 2]);
+  assert.deepEqual(s.left_out, [{ file: "c", flagged: true, why: "No event found" }, { file: "d", flagged: false, why: "Published after its event" }]);
+  assert.equal(s.by_check[0].cases, 1);
+});
+
+test("the backtest list: every case either has an event date or says why it is not counted", () => {
+  const spec = JSON.parse(readFileSync("docs/backtest/backtest.json", "utf8")) as Record<string, { label: string; event?: string | null; not_counted?: string }>;
+  const cases = Object.entries(spec).filter(([, v]) => v.label === "case");
+  assert.deepEqual(cases.filter(([, v]) => !v.event && !v.not_counted).map(([k]) => k), []);
+  assert.equal(cases.filter(([, v]) => v.not_counted).length, 4);
 });

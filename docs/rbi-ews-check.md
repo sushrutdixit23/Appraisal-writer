@@ -1,20 +1,24 @@
 # RBI early-warning wording: what was checked
 
-Checked on 8 December 2026 against the pages on www.rbi.org.in (read directly, not through a summary).
+Checked on www.rbi.org.in, reading the pages directly: first on 8 December 2026, and again on 25 December 2026 to settle whether the 2015 list was still in force. **It is not.**
 
-| RBI document | Reference | Says |
-| --- | --- | --- |
-| [Circular on loan frauds](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=9713&Mode=0), 7 May 2015, to scheduled commercial banks and All India Select Financial Institutions | RBI/2014-15/590, DBS.CO.CFMC.BC.No.007/23.04.001/2014-15 | Appendix I: "Some Early Warning signals which should alert the bank officials about some wrongdoings in the loan accounts which may turn out to be fraudulent", about 40 items. |
-| [NBFC Fraud Risk Management Directions, 2026](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13590), 31 July 2026 | RBI/DoS/2026-27/463 | In force on issue. Chapter III (Upper and Middle Layer NBFCs): each NBFC "shall identify appropriate early warning indicators" under a Board-approved framework (paragraphs 13 to 15). It lists no indicators; paragraph 19 says the broad indicators "may illustratively" be based on "transactional data of accounts, financial performance of borrowers, market intelligence and conduct of the borrowers". Paragraph 59 repeals the earlier NBFC fraud directions. |
-| [NBFC Master Directions on Fraud Risk Management](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12704), 15 July 2024 | RBI/DOS/2024-25/120 | Same position as 2026: no indicator list. Now repealed by the 2026 Directions. |
+## The chain
+
+| In force | RBI document | Reference | Early-warning indicators |
+| --- | --- | --- | --- |
+| 7 May 2015 to 1 July 2016 | [Framework for dealing with loan frauds](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=9713&Mode=0) | RBI/2014-15/590, DBS.CO.CFMC.BC.No.007/23.04.001/2014-15 | Appendix I: an illustrative list. **Repealed** by the 2016 Directions (item 2 of their Annex III). |
+| 1 July 2016 to 15 July 2024 | [Master Directions on Frauds, commercial banks and select FIs](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=10477), updated 3 July 2017 | DBS.CO.CFMC.BC.No.1/23.04.001/2016-17 | **Annex II: 42 items. The last list RBI published.** Superseded by the 2024 Directions. |
+| 15 July 2024 to 31 July 2026 | [Fraud Risk Management in Commercial Banks and AIFIs](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12702) (and a parallel [NBFC text](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12704)) | RBI/DOS/2024-25/118 (NBFCs: 120) | None listed. The board's Risk Management Committee approves the bank's own indicators. |
+| Since 31 July 2026 | [Commercial Banks – Fraud Risk Management Directions, 2026](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13641) (and [NBFCs](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13590)) | RBI/DoS/2026-27/412 (NBFCs: 463) | None listed. Paragraph 14: the committee "shall approve the EWS indicators". Paragraph 19: the broad indicators "may illustratively" be based on "transactional data of accounts, financial performance of borrowers, market intelligence and conduct of the borrowers". Paragraph 67 repeals the earlier directions. |
 
 ## What changed in Sentinel
 
-- Five of the seven indicators in the checklist matched Appendix I word for word (one had lost its closing words, "in the borrower's balance sheet"). Two did not appear in Appendix I as we had them: "Default in undisputed payment to the statutory bodies as declared in the Annual report", and "Significant reduction in the stake of promoter/director or increase in the encumbered shares". All seven now carry Appendix I's own wording, and `tests/sentinel/ews.test.ts` fails if any is edited.
-- The earlier source note said the list came from "a law-firm summary of the RBI Master Directions (15 July 2024)". That was wrong: neither NBFC text lists these indicators. The note now names the 2015 circular and says that RBI's 2026 NBFC directions leave the indicators to each lender.
+- **8 December.** The seven indicators were reworded to match the 2015 Appendix I, and a wrong source note (a law firm's summary of the 2024 directions) was corrected.
+- **25 December.** They are now worded as in the 2016 Annex II, the last list RBI published: items 1(a), 17, 34, 38, 39, 30 and 41. The two wordings that could not be traced on 8 December ("Default in undisputed payment to the statutory bodies as declared in the Annual report" and the one on encumbered promoter shares) are items 1(a) and 41 of that annex, so the original wording had come from the later list.
+- The app says beside the checklist that the list is no longer in force and that each lender approves its own. `tests/sentinel/ews.test.ts` fails if any of the seven is edited.
 
-## Not checked
+## Still true
 
-- Whether a later circular or master direction for banks has replaced Appendix I. The 2015 circular was for banks; I did not look for its successors.
-- The two wordings that did not match Appendix I may come from another RBI document. I did not find one.
+- The list is illustrative and withdrawn. A bank using Sentinel would replace it with the indicators its own committee approved.
+- 35 of the 42 items are not in the checklist. Most need the bank's own records (cheques, stock audits, letters of credit), not a filing.
 - The page text came from the site's HTML, not the PDF. Quote the PDF if you cite the wording publicly.

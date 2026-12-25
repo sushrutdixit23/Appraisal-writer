@@ -113,3 +113,7 @@ test("headers: a calendar-year company's fiscal year", () => {
   assert.equal(h("Mar-26", 1).period_label, "Q1 FY26");
   assert.equal(h("Dec-25", 1).period_label, "FY25");
 });
+
+test("a date with no space after the comma keeps its year", () => {
+  assert.deepEqual(dates("March 31, 2021 \tMarch 31,2020"), ["2021-03-31", "2020-03-31"]);
+});

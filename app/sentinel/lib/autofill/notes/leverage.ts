@@ -45,8 +45,11 @@ export function isLenderReport(pages: PdfPage[]): boolean {
   const text = pages.map((p) => p.text).join("\n");
   if (/(?:has been|is|was) registered (?:with the Reserve Bank of India|under section 45-?IA)|registration (?:has been|was) obtained[^.]{0,80}45-?IA|required to be registered under section 45-?IA[^.]{0,60}(?:and|,) (?:the )?registration has been obtained/i.test(text)) return true;
   const nbfc = (text.match(/Non[\s-]*Banking Financial Compan(?:y|ies)|\bNBFC\b/gi) ?? []).length;
-  const bank = /Banking Regulation Act, 1949[^.]{0,120}(?:banking company|licen[cs]e)/i.test(text);
-  return bank || nbfc >= 12;
+  if (nbfc >= 12 || /Banking Regulation Act, 1949[^.]{0,120}(?:banking company|licen[cs]e)/i.test(text)) return true;
+  // A bank's or housing finance company's own report seldom says "registered with the RBI" in one sentence. It does print a capital adequacy ratio and name its law or
+  // its regulator over and over; a borrower's report does not do both (39 real reports: up to 4 mentions of the Act and no capital ratio in any ordinary company's).
+  const count = (re: RegExp) => (text.match(re) ?? []).length;
+  return count(/\bCRAR\b|capital adequacy ratio|capital to risk[- ]weighted assets/gi) >= 3 && (count(/Banking Regulation Act/gi) >= 8 || count(/National Housing Bank|\bNHB\b/g) >= 8);
 }
 
 export function readKeyRatios(pages: PdfPage[]): KeyRatio[] {

@@ -1,4 +1,4 @@
-// Sentinel - fetch a company's latest annual report from BSE and read it, so it need not be downloaded and uploaded by hand. NOT VERIFIED AGAINST THE LIVE SITE (see
+// Sentinel - fetch a company's latest annual report from BSE and read it, so it need not be downloaded and uploaded by hand. Checked against the live site once, not from the hosted app (see
 // lib/bseReport.ts): the sandbox this was built in cannot reach bseindia.com. Like the autofill route it NEVER writes to the database; it returns what it read, per
 // period, for the Import page's preview, where a person decides what is saved.
 //

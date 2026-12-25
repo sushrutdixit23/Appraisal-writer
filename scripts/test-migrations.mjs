@@ -138,6 +138,13 @@ await db.exec(risk);
 await db.exec(risk);
 await db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n3','auditor_resigned','Resignation of Statutory Auditor','2026-10-10')`);
 await assert.rejects(db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n4','dividend','x','2026-10-10')`), /check constraint/);
+// the second widening adds late results and investigations, runs twice, keeps the earlier rows and still refuses anything else
+const kinds = fs.readFileSync(root + "20261226000000_sentinel_filing_risk_kinds.sql", "utf8");
+await assert.rejects(db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n5','results_delayed','x','2026-10-10')`), /check constraint/);
+await db.exec(kinds);
+await db.exec(kinds);
+for (const [n, k] of [["n5", "results_delayed"], ["n6", "investigation"], ["n7", "pledge"]]) await db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','${n}','${k}','x','2026-10-10')`);
+await assert.rejects(db.query(`insert into sentinel_filings (workspace_id, external_id, kind, headline, filed_at) values ('${ws}','n8','dividend','x','2026-10-10')`), /check constraint/);
 
 // comments: only the two author kinds; a review link needs an expiry and a unique token hash
 await db.query(`insert into sentinel_comments (investigation_id, workspace_id, author_kind, author_label, body) values ('${inv}','${ws}','reviewer','CA Rao','Please check unbilled revenue.')`);
