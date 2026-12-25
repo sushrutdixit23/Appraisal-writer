@@ -10,9 +10,9 @@
 
 /** New figures (results, annual report) and the risk events a lender's early-warning policy names: each risk kind is also raised as an alert on the alert desk. */
 export type FilingKind = "results" | "annual_report" | RiskKind;
-export type RiskKind = "insolvency" | "default" | "auditor_resigned" | "rating_downgrade" | "pledge" | "kmp_resigned";
+export type RiskKind = "insolvency" | "default" | "auditor_resigned" | "results_delayed" | "investigation" | "rating_downgrade" | "pledge" | "kmp_resigned";
 
-export const RISK_KINDS: RiskKind[] = ["insolvency", "default", "auditor_resigned", "rating_downgrade", "pledge", "kmp_resigned"];
+export const RISK_KINDS: RiskKind[] = ["insolvency", "default", "auditor_resigned", "results_delayed", "investigation", "rating_downgrade", "pledge", "kmp_resigned"];
 export const isRiskKind = (k: string): k is RiskKind => (RISK_KINDS as string[]).includes(k);
 
 export const KIND_LABEL: Record<FilingKind, string> = {
@@ -21,13 +21,16 @@ export const KIND_LABEL: Record<FilingKind, string> = {
   insolvency: "Insolvency proceeding",
   default: "Default or delay in paying lenders",
   auditor_resigned: "Statutory auditor resigned",
+  results_delayed: "Results late, deferred or not approved",
+  investigation: "Forensic audit, search or investigation",
   rating_downgrade: "Credit rating cut or under watch",
   pledge: "Promoter shares pledged or pledge invoked",
   kmp_resigned: "CFO, CEO, MD or an independent director resigned",
 };
 
-/** How serious each risk event is on the alert desk: a default, an insolvency petition or an auditor walking out is high; the rest are worth a look. */
-export const RISK_SEVERITY: Record<RiskKind, "high" | "medium"> = { insolvency: "high", default: "high", auditor_resigned: "high", rating_downgrade: "medium", pledge: "medium", kmp_resigned: "medium" };
+/** How serious each risk event is on the alert desk: a default, an insolvency petition, an auditor walking out or results that cannot be published is high; the
+ * rest are worth a look. (Jet Airways told the exchange in August 2018 that its audit committee had not recommended the quarter's results; it stopped flying in April 2019.) */
+export const RISK_SEVERITY: Record<RiskKind, "high" | "medium"> = { insolvency: "high", default: "high", auditor_resigned: "high", results_delayed: "high", investigation: "medium", rating_downgrade: "medium", pledge: "medium", kmp_resigned: "medium" };
 
 /** The risk event an announcement reports, from its subject, headline and subcategory, or null. Most serious first, so an announcement that names two is filed
  * under the worse one. The wording follows the disclosures listed companies make under SEBI LODR Regulation 30 and SAST Regulation 31; it is read, not
@@ -37,6 +40,8 @@ export function classifyRisk(text: string): RiskKind | null {
   if (/\b(insolvency (petition|proceeding|resolution|application)|corporate insolvency|cirp\b|nclt\b|national company law tribunal|winding[- ]up petition|interim resolution professional)/.test(t)) return "insolvency";
   if (/\b(default (in|on) (the )?(payment|repayment|servicing)|disclosure of defaults?\b|defaults? on (loans|debt|borrowings|interest|ncds?|debentures)|delay in (payment|repayment|servicing) of (interest|principal|debt|dues)|non[- ]payment of (interest|principal)|failure to (pay|repay|service))/.test(t)) return "default";
   if (/\b(resignation of (the )?(joint |statutory )?auditors?\b|(statutory|joint) auditors?\b.{0,40}\bresign)/.test(t)) return "auditor_resigned";
+  if (/\bresults?\b/.test(t) && !/\bintimation of (the )?board meeting\b/.test(t) && (/\b(delay(ed)?|postpone(d|ment)?|defer(red|ral|ment)?|non[- ]submission|unable to (submit|approve|declare|publish|finali[sz]e)|not in a position to (submit|approve|declare|publish|finali[sz]e))\b[^.]{0,90}\bresults?\b/.test(t) || /\bresults?\b[^.]{0,90}\b(postponed|deferred|delayed|(could not|cannot|not) be (considered|approved|submitted|taken up)|not (been )?(recommended|approved|submitted|considered))\b/.test(t) || /\bnot recommend(ed)?\b[^.]{0,90}\bresults?\b/.test(t))) return "results_delayed";
+  if (/\bforensic (audit|auditor|investigation|review)\b|\bsearch and seizure\b|\b(income[- ]tax|enforcement directorate|central bureau of investigation|cbi|gst|dggi|sfio|serious fraud investigation office)\b[^.]{0,60}\b(search(es)?|survey|raid|seizure|investigat\w+)\b|\b(search(es)?|survey|raid|investigation)\b[^.]{0,60}\b(income[- ]tax|enforcement directorate|central bureau of investigation|cbi|gst|dggi|sfio|serious fraud investigation office)\b/.test(t)) return "investigation";
   if (/\brating/.test(t) && /(downgrad|revised? (to |the outlook to )?negative|outlook (revised |changed )?to negative|watch with negative|negative implications|issuer not cooperating|non[- ]cooperat|rating.{0,20}withdrawn|\bd\b rating|lowered)/.test(t)) return "rating_downgrade";
   if (/\b(pledge|encumbrance|invocation of)/.test(t) && !(/\brelease of (pledge|encumbrance)\b/.test(t) && !/\b(creation|invocation|invoked|created)\b/.test(t))) return "pledge";
   if (/\bresignation of (the )?(chief financial officer|cfo|chief executive officer|ceo|managing director|whole[- ]time director|independent director)/.test(t)) return "kmp_resigned";

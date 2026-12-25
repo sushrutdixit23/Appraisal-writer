@@ -100,6 +100,16 @@ test("risk events: defaults, insolvency, an auditor leaving, a rating cut, a ple
     ["Disclosure under SAST Regulation 31(1) and 31(2) - creation of pledge by promoter", "pledge"],
     ["Invocation of pledge on promoter shares", "pledge"],
     ["Resignation of Chief Financial Officer", "kmp_resigned"],
+    ["Audit committee did not recommend the financial results for the quarter ended June 30, 2018 pending closure of certain matters", "results_delayed"],
+    ["Delay in submission of audited financial results for the year ended March 31, 2026", "results_delayed"],
+    ["Board meeting: consideration of the financial results deferred", "results_delayed"],
+    ["Initiation of forensic audit by the lenders", "investigation"],
+    ["Search conducted by the Income Tax Department at the Company's premises", "investigation"],
+    ["GST survey at the registered office", "investigation"],
+    ["Financial Results for the quarter ended June 30, 2026 approved by the Board", null],
+    ["Intimation of Board Meeting to consider results; the earlier date stands deferred", null],
+    ["Results of the postal ballot", null],
+    ["Research report and survey of customers", null],
     ["Credit rating reaffirmed at AA+ (Stable)", null],
     ["Credit Rating upgraded to AA", null],
     ["Release of pledge on promoter shares", null],
@@ -129,4 +139,17 @@ test("a risk event the watcher stores is also raised on the owner's alert desk o
   const again = await watchFilings(admin(), [{ id: wsId, bse_code: "532540", owner_id: owner }], { fetchFn, now });
   assert.equal(again.alerts_raised, 0);
   assert.equal(backend.rowsOf("sentinel_alerts").length, 1);
+});
+
+test("a database without the newest kinds keeps the rest of the batch and says what was left out", async () => {
+  // The kind check as it stands before 20261226000000_sentinel_filing_risk_kinds.sql: the whole insert is refused when one row has a kind it does not know.
+  const stored: { kind: string }[] = [];
+  const old = { from: () => ({
+    select: () => ({ eq: async () => ({ data: [], error: null }) }),
+    insert: async (rows: { kind: string }[]) => { if (rows.some((r) => r.kind === "results_delayed" || r.kind === "investigation")) return { error: { code: "23514", message: "violates check constraint" } }; stored.push(...rows); return { error: null }; },
+  }) } as unknown as Parameters<typeof watchFilings>[0];
+  const fetchFn = (async () => new Response(JSON.stringify(feed([row({ NEWSID: "a", NEWSSUB: "Annual Report 2025-26" }), row({ NEWSID: "b", NEWSSUB: "Initiation of forensic audit" })])), { status: 200 })) as unknown as typeof fetch;
+  const r = await watchFilings(old, [{ id: "w", bse_code: "532540" }], { fetchFn });
+  assert.deepEqual([r.stored, stored.map((x) => x.kind)], [1, ["annual_report"]]);
+  assert.match(r.failed[0], /1 announcement\(s\) not stored until 20261226000000.*forensic audit/);
 });

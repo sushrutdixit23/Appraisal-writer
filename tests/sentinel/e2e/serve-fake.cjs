@@ -44,12 +44,15 @@ b.tables.sentinel_statements = [
     { n: "caro", i: "caro_xi", s: "h", t: "The auditor's CARO answer on fraud is not the clean one (standalone)", d: "Clause (xi): \"(b) A report under sub-section (12) of section 143 of the Companies Act has been filed by us in Form ADT-4.\"", p: 437 },
     { n: "ageing", i: "ageing_over_1y", s: "m", t: "8.5% of trade receivables has been outstanding over a year past its due date", d: "4,970 crore of 58,267 crore gross is over a year overdue.", p: 184 },
     { n: "ratios", i: "ratio_current_ratio", s: "i", t: "Current ratio moved down 29% (2.1 to 1.5)", d: "The company's own disclosure.", p: 128 },
-  ], c: [{ i: "vii", s: "c", p: 436, k: "s" }, { i: "ix", s: "c", p: 436, k: "s" }, { i: "xi", s: "a", p: 437, k: "s" }, { i: "xvii", s: "c", p: 440, k: "s" }] }), annual_report_checks: JSON.stringify({ o: "qualified", f: [{ id: "qualified", s: "high", t: "The auditor has qualified the opinion", d: "The Company has not provided for doubtful advances of Rs 120 crore.", p: 9 }, { id: "contingent", s: "info", t: "A contingent liability is stated with an amount", d: "Contingent liability in respect of tax demands is Rs 506 crore as at March 31, 2026.", p: 31 }] }), total_equity: 600, total_debt: 300, current_assets: 500, current_liabilities: 400, inventory: 100, total_expenses: 1150, trade_receivables: 120 }),
+  ], c: [{ i: "vii", s: "c", p: 436, k: "s" }, { i: "ix", s: "c", p: 436, k: "s" }, { i: "xi", s: "a", p: 437, k: "s" }, { i: "xvii", s: "c", p: 440, k: "s" }], g: [
+    { n: "Kite Mobility Private Limited", r: "promoter_linked", k: "sale", a: 95, v: 40, p: 412, u: "crore" }, { n: "Kite Mobility Private Limited", r: "promoter_linked", k: "loan_given", a: 30, v: 0, p: 412, u: "crore" },
+    { n: "Alpha Rubber Estates Limited", r: "subsidiary", k: "purchase", a: 210, v: 190, p: 412, u: "crore" }, { n: "Orbit Logistics Limited", r: null, k: "guarantee_given", a: 55, v: null, p: 98, u: "crore" }] }), annual_report_checks: JSON.stringify({ o: "qualified", f: [{ id: "qualified", s: "high", t: "The auditor has qualified the opinion", d: "The Company has not provided for doubtful advances of Rs 120 crore.", p: 9 }, { id: "contingent", s: "info", t: "A contingent liability is stated with an amount", d: "Contingent liability in respect of tax demands is Rs 506 crore as at March 31, 2026.", p: 31 }] }), total_equity: 600, total_debt: 300, current_assets: 500, current_liabilities: 400, inventory: 100, total_expenses: 1150, trade_receivables: 120 }),
   fy(IDS.alpha, "FY25", "2025-03-31", 1000, 190, 100, 80, {
     annual_report_notes: JSON.stringify({ v: 1, r: { ageing: 2, ratios: 9, caro: 8, contingent: 3, maturity: 0, related_parties: 4 }, f: [
       { n: "ageing", i: "ageing_over_1y", s: "m", t: "5.1% of trade receivables has been outstanding over a year past its due date", d: "3,100 crore of 60,700 crore gross is over a year overdue.", p: 170 },
       { n: "contingent", i: "contingent", s: "m", t: "Contingent liability - tax demands: 400 crore", d: "Not on the balance sheet.", p: 28 },
-    ], c: [{ i: "vii", s: "c", p: 420, k: "s" }, { i: "ix", s: "c", p: 420, k: "s" }, { i: "xi", s: "c", p: 421, k: "s" }, { i: "xvii", s: "c", p: 424, k: "s" }, { i: "xx", s: "c", p: 425, k: "s" }] }),
+    ], c: [{ i: "vii", s: "c", p: 420, k: "s" }, { i: "ix", s: "c", p: 420, k: "s" }, { i: "xi", s: "c", p: 421, k: "s" }, { i: "xvii", s: "c", p: 424, k: "s" }, { i: "xx", s: "c", p: 425, k: "s" }], g: [
+      { n: "Kite Mobility Pvt Ltd", r: "promoter_linked", k: "sale", a: 40, v: 12, p: 398, u: "crore" }, { n: "Alpha Rubber Estates Limited", r: "subsidiary", k: "purchase", a: 190, v: 160, p: 398, u: "crore" }] }),
     annual_report_checks: JSON.stringify({ o: "unmodified", f: [{ id: "unmodified", s: "i", t: "The auditor's opinion is unmodified", d: "", p: 8 }] }),
   }),
   fy(IDS.ref1, "FY26", "2026-03-31", 1250, 230, 120, 90), fy(IDS.ref1, "FY25", "2025-03-31", 1180, 215, 110, 85),
@@ -71,6 +74,13 @@ if (process.env.SENTINEL_DEMO) {
       cash_from_operations: Math.round(r * 0.105), capex: Math.round(r * 0.06), cash_from_investing: -Math.round(r * 0.06), cash_from_financing: -Math.round(r * 0.03) };
     for (const [key, v] of Object.entries(fill)) if (s[key] == null) s[key] = v;
   }
+  // Three earlier years of notes, for the views that run across years: FY24's receivables note was not read.
+  const old = {
+    FY22: { r: { ageing: 2, ratios: 9, caro: 8, contingent: 2, maturity: 0, related_parties: 3 }, f: [{ n: "ageing", i: "ageing_over_1y", s: "m", t: "3.2% of trade receivables has been outstanding over a year past its due date", d: "", p: 150 }, { n: "caro", i: "caro_ix", s: "h", t: "The auditor's CARO answer on default in repaying lenders is not the clean one", d: "", p: 380 }], g: [{ n: "Kite Mobility Pvt Ltd", r: "promoter_linked", k: "sale", a: 5, v: 0, p: 361, u: "crore" }] },
+    FY23: { r: { ageing: 2, ratios: 9, caro: 8, contingent: 2, maturity: 0, related_parties: 3 }, f: [{ n: "ageing", i: "ageing_over_1y", s: "m", t: "4.0% of trade receivables has been outstanding over a year past its due date", d: "", p: 158 }], g: [{ n: "Kite Mobility Pvt Ltd", r: "promoter_linked", k: "sale", a: 12, v: 5, p: 370, u: "crore" }] },
+    FY24: { r: { ageing: 0, ratios: 9, caro: 8, contingent: 2, maturity: 0, related_parties: 0 }, f: [{ n: "contingent", i: "contingent", s: "m", t: "Contingent liability - tax demands: 350 crore", d: "", p: 26 }] },
+  };
+  for (const s of b.tables.sentinel_statements) if (s.workspace_id === IDS.alpha && old[s.period_label]) s.annual_report_notes = JSON.stringify({ v: 1, ...old[s.period_label] });
 }
 const qfy = (ws, type, label, end, rev, ebitda, pbt, pat, extra = {}) => ({
   id: randomUUID(), workspace_id: ws, review_cycle_id: null, period_type: type, period_label: label, period_end_date: end, basis: "consolidated",

@@ -1354,7 +1354,7 @@ async function ready(page, url, waitFor) {
   await check("Early warning signals: the checklist separates hit, clear, not read and not readable, with pages and the source caveat", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="ews"]');
     assert.match(await a.locator('[data-testid="ews-summary"]').textContent(), /2 hit, 4 clear, 4 not read, 3 not readable from filings\./);
-    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /Appendix I of RBI's circular of 7 May 2015.*starting template/);
+    assert.match(await a.locator('[data-testid="ews-source"]').textContent(), /Annex II of RBI's Master Directions on Frauds.*no longer in force.*starting template/);
     const status = async (id) => a.locator(`[data-testid="ews-item"][data-id="${id}"]`).getAttribute("data-status");
     assert.equal(await status("caro_fraud"), "hit");
     assert.equal(await status("opinion"), "hit");
@@ -1392,6 +1392,32 @@ async function ready(page, url, waitFor) {
     // A company with no annual statements shows no change card at all.
     await ready(a, `/sentinel/projects/${IDS.lakh}`, "h1");
     assert.equal(await a.locator('[data-testid="notes-change"]').count(), 0);
+  }, a);
+
+  await check("Warnings by year and who it deals with: a third year brings the grid with its gaps named, the parties are listed by year, and a shared name is found in another company", async () => {
+    const url = `/sentinel/projects/${IDS.alpha}`;
+    await ready(a, url, '[data-testid="party-graph"]');
+    assert.equal(await a.locator('[data-testid="notes-timeline"]').count(), 0); // two years are what "What changed" is for
+    const rows = a.locator('[data-testid="party-row"]');
+    assert.deepEqual(await rows.evaluateAll((els) => els.map((e) => e.dataset.group)), ["insider", "unstated", "group"]);
+    assert.match(await rows.first().textContent(), /Kite Mobility Private Limited.*companies they control.*sold to 40 crore p\.398.*sold to 95 crore p\.412.*lent to 30 crore p\.412/);
+    const note = (r, f, g) => JSON.stringify({ v: 1, r: { ageing: 0, ratios: 1, caro: 1, contingent: 1, maturity: 0, related_parties: 1, ...r }, f, g });
+    const add = (workspace_id, label, end, annual_report_notes) => fetch(`${API}/rest/v1/sentinel_statements`, { method: "POST", headers: { apikey: "service-role-key", authorization: "Bearer service-role-key", "content-type": "application/json", prefer: "return=representation" }, body: JSON.stringify({ workspace_id, period_type: "FY", period_label: label, period_end_date: end, basis: "consolidated", revenue_from_operations: 900, annual_report_notes }) }).then((r) => assert.ok(r.ok, `insert ${label}: ${r.status}`));
+    await add(IDS.alpha, "FY23", "2023-03-31", note({ ageing: 2 }, [{ n: "ageing", i: "ageing_over_1y", s: "m", t: "3.0% of trade receivables has been outstanding over a year past its due date", d: "x", p: 150 }], []));
+    await add(IDS.lakh, "FY26", "2026-03-31", note({}, [], [{ n: "Kite Mobility Pvt. Ltd.", r: null, k: "loan_given", a: 700, v: null, p: 88, u: "lakh" }]));
+    try {
+      await ready(a, url, '[data-testid="notes-timeline"]');
+      const age = a.locator('[data-testid="timeline-row"][data-key="ageing:ageing_over_1y"]');
+      assert.deepEqual(await age.locator("td").evaluateAll((els) => els.map((e) => e.dataset.state)), ["raised", "no_report", "raised", "raised"]);
+      assert.match(await age.textContent(), /Raised in all 3 years read; 1 year not read\./);
+      assert.match(await a.locator('[data-testid="timeline-note"]').textContent(), /No annual report is on file for FY24/);
+      await a.locator('[data-testid="party-shared-look"]').click();
+      const hit = await a.locator('[data-testid="party-shared-item"]').textContent();
+      assert.match(hit, /Kite Mobility.*Alpha Tyres.*Lakh Industries.*lent to, FY26 p\.88/);
+      assert.match(await a.locator('[data-testid="party-shared"]').textContent(), /not proof it is the same party/);
+    } finally {
+      for (const q of [`workspace_id=eq.${IDS.alpha}&period_label=eq.FY23`, `workspace_id=eq.${IDS.lakh}&period_label=eq.FY26`]) await fetch(`${API}/rest/v1/sentinel_statements?${q}`, { method: "DELETE", headers: { apikey: "service-role-key", authorization: "Bearer service-role-key" } });
+    }
   }, a);
 
   await check("Read first: the brief orders the findings by its stated rules, gives each a reason and a page, and lists what was not read", async () => {

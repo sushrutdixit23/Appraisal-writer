@@ -1,0 +1,151 @@
+// Sentinel autofill / notes - three disclosures only a lender prints, which nbfc.ts and nbfcCover.ts do not read.
+//
+// 1. Divergence. After its inspection the RBI tells a bank or NBFC how much bad debt it should have reported. When the gap is large the lender must print it, in a
+//    fixed table: gross NPAs as reported, as assessed by the Reserve Bank, the divergence; the same for net NPAs and provisions; then profit as reported and
+//    "adjusted (notional)" profit after the missing provisions. A figure is used only when assessed less reported equals the divergence printed beside it.
+//    Disclosure is due when the extra gross NPAs pass 5% of those reported (RBI/DOR/2025-26/359, paragraph on divergence, for NBFCs).
+// 2. Net owned fund. The capital an NBFC must hold to keep its registration. A sentence saying it is negative, eroded or short of the minimum.
+// 3. Asset-liability maturity. The "Maturity pattern of certain items of assets and liabilities" table: what falls due to the lender and from it, bucket by
+//    bucket. A row is used only when its buckets add up to its total, and only in RBI's own layouts (8 buckets, or 10 with the first month split in three).
+//
+// Rules (fixed in docs/backtest/AMENDMENT-2026-12-25-h.md before any report was run; starting assumptions unless RBI's own line is named):
+//   - lender_divergence: profit after the adjustment is a loss, or the divergence is 25% or more of reported gross NPAs: high. 5% or more (RBI's disclosure line): medium.
+//   - lender_owned_fund: high.
+//   - lender_alm_month: within a month, dues out exceed dues in by more than 20% of dues out (RBI's limit for the 15-30 day bucket, RBI/2019-20/88): medium.
+//   - lender_alm_year: the same within a year, by 10% or more: medium. RBI sets no figure here; it asks each lender to watch mismatches up to a year.
+//   The two maturity checks never reach high: the note leaves out cash in hand and undrawn bank lines, which RBI's full liquidity statement counts.
+// What it does not do: read a maturity table printed sideways (a row per bucket), or one with no total column. Those are not read, not clear.
+
+import type { PdfPage } from "../../extraction";
+import type { NoteFinding } from "./ageing";
+import { parseRow } from "./numeric";
+
+const NUM = "(\\(?-?\\d[\\d,]*(?:\\.\\d+)?\\)?)";
+const toNum = (s: string | undefined): number | null => {
+  if (!s) return null;
+  const neg = /^\(|^-/.test(s);
+  const n = Number(s.replace(/[(),-]/g, ""));
+  return Number.isFinite(n) ? (neg ? -n : n) : null;
+};
+const f2 = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+// ---- 1. divergence ---------------------------------------------------------------------------------------------------------------
+
+export type Divergence = { page: number; reported: number; assessed: number; divergence: number; profit_reported: number | null; profit_adjusted: number | null; source: string };
+
+// "as on March 31, 2023* as reported by the NBFC 1,234.56": the date carries digits, so the figure is the first one after "reported by ..." or "assessed by ...".
+const REPORTED = new RegExp(`Gross NPAs?\\b.{0,70}?\\bas reported by[^\\d(]{0,60}${NUM}`, "i");
+const ASSESSED = new RegExp(`Gross NPAs?\\b.{0,70}?\\bas assessed by[^\\d(]{0,90}${NUM}`, "i");
+const DIVERGED = new RegExp(`Divergence in Gross NPAs?\\s*(?:\\(\\s*2\\s*[-\\u2013\\u2212]\\s*1\\s*\\))?[^\\d(]{0,20}${NUM}`, "i");
+const PAT = new RegExp(`\\bReported Net Profit after Tax.{0,60}?20\\d\\d[^\\d(]{0,6}${NUM}`, "i");
+const ADJUSTED = new RegExp(`Adjusted \\(notional\\) Net Profit after Tax.{0,60}?20\\d\\d(?:\\s*after (?:taking into account|considering)[^\\d(]{0,60})?[^\\d(]{0,4}${NUM}`, "i");
+
+export function readDivergence(pages: PdfPage[]): Divergence | null {
+  for (const p of pages) {
+    if (!/divergence/i.test(p.text) || !/assessed by/i.test(p.text)) continue;
+    const flat = p.text.replace(/\s+/g, " ");
+    const reported = toNum(REPORTED.exec(flat)?.[1]), assessed = toNum(ASSESSED.exec(flat)?.[1]), divergence = toNum(DIVERGED.exec(flat)?.[1]);
+    if (reported === null || assessed === null || divergence === null || reported <= 0) continue;
+    if (Math.abs(assessed - reported - divergence) > Math.max(1, Math.abs(divergence) * 0.005)) continue; // the table does not add up as read: not read
+    const profit_reported = toNum(PAT.exec(flat)?.[1]);
+    let profit_adjusted = toNum(ADJUSTED.exec(flat)?.[1]);
+    // The adjustment takes provisions off profit, so it cannot raise it: a higher figure is a misread.
+    if (profit_adjusted !== null && profit_reported !== null && profit_adjusted > profit_reported) profit_adjusted = null;
+    return { page: p.num, reported, assessed, divergence, profit_reported, profit_adjusted, source: flat.slice(Math.max(0, flat.search(REPORTED)), flat.search(REPORTED) + 320).trim() };
+  }
+  return null;
+}
+
+// ---- 2. net owned fund -------------------------------------------------------------------------------------------------------------
+
+const NOF = /\bnet owned funds?\b|\bNOF\b/i;
+const NOF_NEGATIVE = /(?:net owned funds?|\bNOF\b)[^.]{0,120}\b(?:negative|(?:fully |completely |substantially )?eroded|has become nil|turned negative)\b|\bnegative (?:net owned funds?|NOF)\b/i;
+const NOF_SHORT = /(?:net owned funds?|\bNOF\b)[^.]{0,160}\b(?:(?:is|was|are|were|has fallen|have fallen|fell|stood|remains?|being) (?:below|less than|lower than|short of)|shortfall|does not meet|did not meet|not met|not maintained|in breach)\b|\b(?:shortfall in|unable to maintain|not maintained|failed to maintain)[^.]{0,60}(?:net owned funds?|\bNOF\b)/i;
+/** A rule being quoted, or a denial, is not a statement that the company is short. */
+const NOF_RULE = /\b(?:not less than|not (?:be )?(?:below|lower)|no shortfall|shall|should|if the|in case|in the event|whether|may|could|would)\b/i;
+
+export function readOwnedFund(pages: PdfPage[]): { page: number; source: string } | null {
+  for (const p of pages) {
+    if (!NOF.test(p.text)) continue;
+    for (const s of p.text.replace(/\s+/g, " ").split(/(?<=[.;])\s+(?=[A-Z(])/)) {
+      if (s.length > 900 || !NOF.test(s) || NOF_RULE.test(s)) continue;
+      if (NOF_NEGATIVE.test(s) || NOF_SHORT.test(s)) return { page: p.num, source: s.trim().slice(0, 400) };
+    }
+  }
+  return null;
+}
+
+// ---- 3. maturity pattern -------------------------------------------------------------------------------------------------------------
+
+export type MaturityPattern = { page: number; month: { in: number; out: number }; year: { in: number; out: number }; rows: string[] };
+const TITLE = /maturity pattern/i;
+const SPLIT_MONTH = /8\s*(?:days?)?\s*(?:to|[-\u2013])\s*14/i;
+const SIDE: [RegExp, "in" | "out"][] = [
+  [/^(?:\W|\d|[ivx]+[.)])*(?:loans?(?: and| &) )?advances\b|^(?:\W|\d)*investments?\b|^(?:\W|\d)*foreign currency assets?\b/i, "in"],
+  [/^(?:\W|\d|[ivx]+[.)])*(?:public )?deposits?\b|^(?:\W|\d)*(?:market |bank |other )?borrowings?\b|^(?:\W|\d)*foreign currency liabilit/i, "out"],
+];
+
+export function readMaturityPattern(pages: PdfPage[]): MaturityPattern | null {
+  for (const p of pages) {
+    if (!TITLE.test(p.text)) continue;
+    const start = p.text.search(TITLE);
+    const block = p.text.slice(start);
+    const split = SPLIT_MONTH.test(block.slice(0, 900));
+    const used = new Set<string>();
+    const sum = { month: { in: 0, out: 0 }, year: { in: 0, out: 0 } };
+    const rows: string[] = [];
+    let advances = false, owed = false;
+    for (const line of block.split("\n")) {
+      const row = parseRow(line);
+      if (!row || row.label === "") continue;
+      const side = SIDE.find(([re]) => re.test(row.label))?.[1];
+      if (!side) continue;
+      const cells = row.cells.map((c) => c.value);
+      const n = cells.length - 1;
+      if (n !== (split ? 10 : 8)) continue;
+      const total = cells[n], buckets = cells.slice(0, n);
+      if (buckets.some((b) => b < 0) || Math.abs(buckets.reduce((a, b) => a + b, 0) - total) > Math.max(2, Math.abs(total) * 0.002)) continue;
+      const key = row.label.toLowerCase().replace(/[^a-z]/g, "");
+      if (used.has(key)) break; // last year's table follows with the same rows
+      used.add(key);
+      // The last three buckets are always 1 to 3, 3 to 5 and over 5 years; the first month is one bucket, or three.
+      sum.year[side] += buckets.slice(0, n - 3).reduce((a, b) => a + b, 0);
+      sum.month[side] += buckets.slice(0, n - 7).reduce((a, b) => a + b, 0);
+      if (/advances/i.test(row.label)) advances = true;
+      if (side === "out" && total > 0) owed = true;
+      rows.push(row.text);
+    }
+    if (advances && owed) return { page: p.num, ...sum, rows };
+  }
+  return null;
+}
+
+// ---- what they say -------------------------------------------------------------------------------------------------------------------
+
+export function lenderDisclosureFindings(pages: PdfPage[], lender: boolean): NoteFinding[] {
+  if (!lender) return [];
+  const out: NoteFinding[] = [];
+  const d = readDivergence(pages);
+  if (d && d.divergence > 0) {
+    const share = d.divergence / d.reported;
+    const loss = d.profit_adjusted !== null && d.profit_adjusted < 0 && (d.profit_reported ?? 0) > 0;
+    const severity = loss || share >= 0.25 ? "high" : share >= 0.05 ? "medium" : null;
+    if (severity) out.push({
+      id: "lender_divergence", severity, page: d.page,
+      title: `The RBI found gross NPAs of ${f2(d.assessed)} where the company reported ${f2(d.reported)}: ${Math.round(share * 100)}% more`,
+      detail: `${loss ? `After the provisions the RBI asked for, reported profit of ${f2(d.profit_reported!)} becomes a loss of ${f2(Math.abs(d.profit_adjusted!))}. ` : d.profit_adjusted !== null && d.profit_reported !== null ? `Reported profit ${f2(d.profit_reported)}, after the adjustment ${f2(d.profit_adjusted)}. ` : ""}It relates to the year the RBI inspected, which can be the one before. As printed, in the table's own unit: "${d.source}"`,
+    });
+  }
+  const nof = readOwnedFund(pages);
+  if (nof) out.push({ id: "lender_owned_fund", severity: "high", page: nof.page, title: "Net owned fund is negative or below the minimum an NBFC must hold", detail: `As printed: "${nof.source}" An NBFC's registration depends on it.` });
+  const m = readMaturityPattern(pages);
+  if (m) {
+    const gap = (x: { in: number; out: number }) => (x.out > 0 ? (x.out - x.in) / x.out : 0);
+    const month = gap(m.month), year = gap(m.year);
+    const words = `Rows, in the table's own unit: ${m.rows.join(" / ")}`;
+    const omits = "The note leaves out cash in hand and undrawn bank lines, so read it with the liquidity note.";
+    if (month > 0.2) out.push({ id: "lender_alm_month", severity: "medium", page: m.page, title: `Within a month, ${Math.round(month * 100)}% of what falls due is not covered by what falls in`, detail: `Due out ${f2(m.month.out)}, due in ${f2(m.month.in)}. RBI's limit for an NBFC's 15-30 day bucket is 20%. ${omits} ${words}` });
+    if (year >= 0.1) out.push({ id: "lender_alm_year", severity: "medium", page: m.page, title: `Within a year, ${Math.round(year * 100)}% of what falls due is not covered by what falls in`, detail: `Due out ${f2(m.year.out)}, due in ${f2(m.year.in)}: it borrows short to lend long and must refinance the difference. ${omits} ${words}` });
+  }
+  return out;
+}

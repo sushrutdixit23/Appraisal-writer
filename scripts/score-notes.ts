@@ -57,7 +57,7 @@ async function main() {
   const tie: string[] = [];
   const figs: string[] = [];
   const findingsMd: string[] = [];
-  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean }>) : {};
+  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean; not_counted?: string }>) : {};
   const backtest: BacktestRow[] = [];
 
   for (const file of fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".pdf")).sort()) {
@@ -82,7 +82,7 @@ async function main() {
       const high = notes.findings.filter((f) => f.severity === "high").length + (auditorHigh ? 1 : 0);
       const top = notes.findings.find((f) => f.severity === "high") ?? null;
       const flags = [...notes.findings.filter((f) => f.severity === "high").map((f) => `${f.note}:${f.id}`), ...(auditorHigh ? ["auditor_report"] : [])];
-      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, flags, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
+      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
     }
 
     // ---- sheet rows
@@ -125,6 +125,7 @@ async function main() {
     const b = summariseBacktest(backtest);
     const r = (x: { n: number; flagged: number; rate: number | null; interval: [number, number] | null }) => `${x.flagged} of ${x.n} (${pct(x.rate)}; 95% interval ${x.interval ? `${pct(x.interval[0])}-${pct(x.interval[1])}` : "n/a"})`;
     md.push("## Backtest (pre-registered protocol: docs/backtest/PROTOCOL.md)", "", `- Cases flagged before the event: **${r(b.catch)}**`, `  - cases the readers were never tuned on: **${r(b.catch_unseen)}**`, `  - cases the readers were tuned on (shows the layout is read, not that a new failure would be caught): ${r(b.catch_seen)}`, `- Controls flagged (false alarms): **${r(b.false_alarm)}**`, `- Hard controls (distressed, survived) flagged: ${r(b.hard_controls)}`, "",
+      ...(b.left_out.length ? ["Run but left out of every rate above, because the protocol counts only a company with a dated failure and a report published before it:", "", ...b.left_out.map((x) => `- ${x.file} (${x.flagged ? "flagged" : "not flagged"}): ${x.why}.`), ""] : []),
       "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""}${x.label === "case" ? (x.seen ? " (tuned on)" : " (unseen)") : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",
       "With this few reports the intervals are wide. This shows whether the idea is worth pursuing; it does not establish an accuracy.", "",
       "### Which check raised each flag", "", "A check that fires on controls about as often as on cases is noise. Controls are healthy companies, so every count in the Controls column is a false alarm.", "",

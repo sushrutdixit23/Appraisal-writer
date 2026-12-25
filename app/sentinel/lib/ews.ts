@@ -7,12 +7,12 @@
 //                  before the detail needed was kept). Says which, so it can be fixed.
 //   not_readable   an indicator that cannot be read from an annual report at all (a ROC charge register, a pledge filing, bank account conduct), with what it would need.
 //
-// WHAT THE LIST IS, AND IS NOT. The seven indicators in RBI_LIST are worded as in Appendix I of RBI's circular of 7 May 2015 on loan frauds (RBI/2014-15/590,
-// DBS.CO.CFMC.BC.No.007/23.04.001/2014-15), addressed to scheduled commercial banks and All India Select Financial Institutions. Appendix I is an illustrative list of
-// signals "which should alert the bank officials about some wrongdoings in the loan accounts which may turn out to be fraudulent". The wording was checked against the
-// RBI page on 8 December 2026. RBI's NBFC Fraud Risk Management Directions, 2026 (RBI/DoS/2026-27/463, 31 July 2026, Chapter III) list no indicators: they require each
-// Upper and Middle Layer NBFC to identify its own, under a framework its Board approves. So this is a starting template, not what RBI requires of any lender. Not
-// checked: whether a later circular for banks has replaced Appendix I. Sentinel tests only some of the seven; each item says which part, and what it cannot see.
+// WHAT THE LIST IS, AND IS NOT. The seven indicators in RBI_LIST are worded as in Annex II of RBI's Master Directions on Frauds (commercial banks and select FIs),
+// 1 July 2016, updated 3 July 2017: the last illustrative list of loan early-warning signals RBI published (42 items; these are items 1(a), 17, 34, 38, 39, 30 and 41).
+// Read on rbi.org.in on 25 December 2026. It replaced Appendix I of the circular of 7 May 2015 (RBI/2014-15/590), which it repealed. The 2016 Directions were in turn
+// superseded on 15 July 2024, and those on 31 July 2026 (RBI/DoS/2026-27/412 for commercial banks, RBI/DoS/2026-27/463 for NBFCs). Neither the 2024 nor the 2026 text
+// lists indicators: a bank's Risk Management Committee approves its own. So this is a starting template, not what RBI requires of any lender. The chain is in
+// docs/rbi-ews-check.md. Sentinel tests only some of the seven; each item says which part, and what it cannot see.
 //
 // A second group, ALSO_READ, is what Sentinel reads in a filing that is not on that list (CARO fraud, default and cash-loss answers, an adverse or qualified opinion,
 // a going-concern uncertainty). They are labelled as Sentinel's own, so nobody mistakes them for a regulatory list.
@@ -49,7 +49,7 @@ export type EwsChecklist = {
 };
 
 export const EWS_SOURCE_NOTE =
-  "The first seven indicators are worded as in Appendix I of RBI's circular of 7 May 2015 on loan frauds (RBI/2014-15/590, to commercial banks and All India Select Financial Institutions), checked against the RBI page on 8 December 2026. That appendix is an illustrative list; RBI's NBFC Fraud Risk Management Directions, 2026 list no indicators and leave each lender to set its own. Whether a later circular has replaced the appendix was not checked. Treat this as a starting template, not a statement of what any lender must use.";
+  "The first seven indicators are worded as in Annex II of RBI's Master Directions on Frauds of 1 July 2016 (updated 3 July 2017), the last illustrative list of loan early-warning signals RBI published. That list is no longer in force: the 2024 directions superseded it, and the directions in force since 31 July 2026 (RBI/DoS/2026-27/412 for commercial banks, RBI/DoS/2026-27/463 for NBFCs) list no indicators and leave each lender to approve its own. Checked on rbi.org.in on 25 December 2026. Treat this as a starting template, not a statement of what any lender must use.";
 
 /** Starting assumptions, not calibrated. */
 export const EWS_THRESHOLDS = {
@@ -63,14 +63,14 @@ type Draft = Omit<EwsItem, "status" | "evidence" | "reason"> & { status?: EwsSta
 
 const RBI_LIST: Draft[] = [
   {
-    id: "statutory_dues", group: "rbi_list", wording: "Default in payment to the banks/ sundry debtors and other statutory bodies, etc., bouncing of the high value cheques",
-    how: "Only the statutory-bodies part: the auditor's CARO clause (vii) on statutory dues. Adverse wording is a hit, the standard clean wording is clear.",
-    limit: "Reads the auditor's declaration, not the company's ledgers. Defaults to banks and sundry debtors and bounced cheques are not tested. A clause whose wording is not recognised is reported as not read, not as clear.",
+    id: "statutory_dues", group: "rbi_list", wording: "Default in undisputed payment to the statutory bodies as declared in the Annual report.",
+    how: "The auditor's CARO clause (vii) on statutory dues. Adverse wording is a hit, the standard clean wording is clear.",
+    limit: "Reads the auditor's declaration, not the company's ledgers. A clause whose wording is not recognised is reported as not read, not as clear.",
   },
   {
-    id: "roc_liabilities", group: "rbi_list", wording: "Liabilities appearing in ROC search report, not reported by the borrower in its annual report.",
+    id: "roc_liabilities", group: "rbi_list", wording: "Liabilities appearing in ROC search report, not reported by the borrower in its annual report",
     how: "Not tested.",
-    limit: "Needs the borrower's charges from the Registrar of Companies (MCA), which Sentinel does not read yet. It cannot be answered from the annual report alone.",
+    limit: "Needs the borrower's charges from the Registrar of Companies (MCA). It cannot be answered from the annual report alone; paste the charge list on the Export page and the memo compares it with the borrowings on file.",
   },
   {
     id: "unbilled_revenue", group: "rbi_list", wording: "Substantial increase in unbilled revenue year after year.",
@@ -78,24 +78,24 @@ const RBI_LIST: Draft[] = [
     limit: "Needs unbilled revenue entered or read for two consecutive years. Companies that print it inside receivables are not split out.",
   },
   {
-    id: "inconsistency", group: "rbi_list", wording: "Significant inconsistencies within the annual report (between various sections).",
+    id: "inconsistency", group: "rbi_list", wording: "Significant inconsistencies within the annual report (between various sections)",
     how: "The company's own disclosed current ratio and net margin against the same ratios computed from its statements; a disagreement is a hit.",
     limit: "Only these two cross-checks exist today. It does not compare other sections, and a misread statement shows up as a disagreement, so a hit is a prompt to check both pages.",
   },
   {
-    id: "poor_disclosure", group: "rbi_list", wording: "Poor disclosure of materially adverse information and no qualification by the statutory auditors.",
+    id: "poor_disclosure", group: "rbi_list", wording: "Poor disclosure of materially adverse information and no qualification by the statutory auditors",
     how: "Not tested.",
     limit: "A judgement about what was left out. Sentinel reads what is printed; it cannot see what is absent.",
   },
   {
-    id: "borrowing_despite_cash", group: "rbi_list", wording: "Increase in borrowings, despite huge cash and cash equivalents in the borrower\u2019s balance sheet.",
+    id: "borrowing_despite_cash", group: "rbi_list", wording: "Increase in borrowings, despite huge cash and cash equivalents in the borrower's balance sheet",
     how: `Total borrowings up by at least ${EWS_THRESHOLDS.debt_growth * 100}% on the year before while cash and equivalents are at least ${EWS_THRESHOLDS.cash_to_debt * 100}% of year-end borrowings (starting assumptions).`,
     limit: "Uses the statement figures on file for the two years on the same basis. Cash held for a stated purpose, or restricted, is not separated.",
   },
   {
-    id: "promoter_pledge", group: "rbi_list", wording: "Reduction in the stake of promoter / director.",
+    id: "promoter_pledge", group: "rbi_list", wording: "Significant reduction in the stake of promoter /director or increase in the encumbered shares of promoter/director.",
     how: "Not tested.",
-    limit: "Needs the quarterly shareholding pattern (BSE/NSE), which Sentinel does not read yet. Pledged (encumbered) shares are not in RBI's list.",
+    limit: "Needs the quarterly shareholding pattern (BSE/NSE), which Sentinel does not read. A pledge or invocation announced to the exchange is raised on the alert desk by the filing watcher, when it runs.",
   },
 ];
 
