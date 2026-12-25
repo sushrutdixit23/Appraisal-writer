@@ -44,14 +44,21 @@ In `app/sentinel/lib/autofill/notes/lenderDisclosures.ts`, for a lender's own re
 
 **A warning for whoever reads the next run.** The author knew when writing these that DHFL FY2017-18, an unseen case and a lender, had been missed. If a new check flags it, that is a catch by a rule written after the miss. It must be reported apart and **not** counted as an unseen catch.
 
-## 3. The re-run: 19 of the 37 reports, nothing changed
+## 3. The re-run: all 37 reports, nothing changed
 
-Run on 25 December 2026, after sections 1 and 2 were written. BSE serves reports up to FY2018-19 at a predictable public address (`bseplus/AnnualReport/<code>/<code><month and year>.pdf`), so those 19 (16 cases, 3 controls) were downloaded again. Later reports are stored under names only BSE's listing service gives.
+Run on 25 December 2026, after sections 1 and 2 were written. Every report was downloaded again from BSE: the 19 up to FY2018-19 at a predictable public address (`bseplus/AnnualReport/<code>/<code><month and year>.pdf`), the 18 later ones as attached to the company's own announcement. Those announcements also give the publication dates now in `backtest.json`; all five of the later cases were published before their events. Where a company filed twice (Sasken, Shriram Transport) the later filing is used.
 
-1. **The same files?** Page counts match December's for 9 of the 19; the rest differ by a page (Wockhardt's by 26), so some copies are not the ones used in December. To separate a change of copy from a change of reader, the December code was run on the new downloads first: **the same flag and the same counts of high and medium findings on all 19.**
-2. **Today's readers on the same files: every finding is the same on all 19.** The fixes made since December and the three lender checks moved nothing. DHFL FY2017-18 is still missed; its report prints none of the three disclosures.
+1. **The same files?** Not always: page counts differ from December's for 10 of the first 19, and the later 18 are the filed versions, which carry the meeting notice. To separate a change of copy from a change of reader, the December code was run on the new downloads first. It gave December's flags on all 37, and the same counts of high and medium findings on 36 (Shriram Transport FY2020-21, a different edition, has 4 medium findings, not 2).
+2. **Today's readers against December's code, on the same files: the same flags and counts on all 37.** DHFL FY2017-18 is still missed; its report prints none of the three disclosures.
 
-Output: `runs/2026-12-25-fy14-fy19-19/`. Its rates cover part of the list (unseen cases 5 of 6, controls 0 of 3), so they do not replace the December ones.
+| Cases counted | Flagged | 95% interval |
+|---|---|---|
+| **Unseen cases (the evidence)** | **6 of 7 (86%)** | **49%-97%** |
+| The 17 that meet the protocol | 13 of 17 (76%) | 53%-90% |
+| Controls flagged | 2 of 16 (13%) | 3%-36% |
+| Hard controls flagged | 0 of 3 | 0%-56% |
+
+This shows the result can be repeated. It is **not** new evidence: the companies are the same. Output: `runs/2026-12-25-all-37/`.
 
 ## 4. The lender checks on real reports
 
@@ -60,3 +67,10 @@ Nine lenders' reports that are **not** in the backtest were read to test the lay
 - **Divergence:** all three reports found with RBI's table were read exactly: Yes Bank FY2016-17 (gross NPAs 7,489.81 reported, 49,256.81 assessed, in million), Axis Bank FY2016-17 (6,087.51 and 15,565.41 crore) and RBL Bank FY2017-18 (208.05 and 547.35). All three are high. ICICI Bank FY2016-17 states its divergence in a sentence, not the table, and is **not read**.
 - **Maturity pattern:** the first version silently dropped a borrowings row whose label broke over two lines, and read last year's table as this year's in one report. Both are fixed: a full row that cannot be placed, or a table headed with an earlier year than another in the report, now leaves the note *not read*. Three of the four NBFC tables are read (Bajaj Finance, Mahindra Finance, Cholamandalam); Shriram's is not. Cholamandalam FY2018-19 raises a medium: 34% of what fell due within a month was not covered by what fell in, before cash and bank lines.
 - **Net owned fund:** no report with a shortfall was available, so this check is still tested on written examples only.
+
+**Two older faults this uncovered, both fixed.**
+
+1. *The app did not recognise a bank.* The divergence reader was right, but the test for "is this a lender's report?" looked for an NBFC's wording and said no to Axis, ICICI, RBL and Yes Bank FY2016-17, and to DHFL, a housing finance company. None of the lender checks ran for them. A report is now also a lender's when it prints a capital ratio and names the Banking Regulation Act or the National Housing Bank at least eight times. On the 46 reports to hand this adds those five and Bajaj Finserv, a holding company of lenders, and no ordinary company.
+2. *Every lender was held to the NBFC's 15% capital minimum.* Once banks were recognised, Axis (14.95%) and ICICI (13.74%) were wrongly called below the minimum. RBI's 2025 capital directions set 9% for a bank (11.5% with the buffer) and 15% for an NBFC; a housing finance company is held to the minimum its own report prints (DHFL's says 12%).
+
+**Fault 1 concerns DHFL, a missed unseen case.** It is still missed after the fix. With fault 2 unfixed it would have shown one medium finding, which was false.

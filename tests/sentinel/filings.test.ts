@@ -13,7 +13,7 @@ import { FakeBackend, useBackend } from "./fake-backend";
 // The field names and value shapes are those of the sample in BseIndiaApi/src/samples/announcements.json.
 const row = (over: Record<string, unknown>) => ({
   NEWSID: "6fb57b5e-a05f-4e05-b2da-6e2b5bfe32ae", SCRIP_CD: 532540, NEWSSUB: "TATA CONSULTANCY SERVICES LTD. - 532540 - Announcement under Regulation 30 (LODR)-Newspaper Publication",
-  DT_TM: "2026-10-09T17:05:11.37", NEWS_DT: "2026-10-09T17:05:11.37", ATTACHMENTNAME: "aab5.pdf", HEADLINE: "", CATEGORYNAME: null, SUBCATNAME: "Newspaper Publication",
+  DT_TM: "2026-10-09T17:05:11.37", NEWS_DT: "2026-10-09T17:05:11.37", ATTACHMENTNAME: "aab5.pdf", HEADLINE: "", CATEGORYNAME: null, SUBCATNAME: "General",
   NSURL: "https://www.bseindia.com/stock-share-price/tata-consultancy-services-ltd/tcs/532540/", ...over,
 });
 const feed = (rows: unknown[]) => ({ Table: rows, Table1: [{ ROWCNT: rows.length }] });
@@ -152,4 +152,32 @@ test("a database without the newest kinds keeps the rest of the batch and says w
   const r = await watchFilings(old, [{ id: "w", bse_code: "532540" }], { fetchFn });
   assert.deepEqual([r.stored, stored.map((x) => x.kind)], [1, ["annual_report"]]);
   assert.match(r.failed[0], /1 announcement\(s\) not stored until 20261226000000.*forensic audit/);
+});
+
+// The wording below is copied from real BSE announcements (docs/watcher-check.md); each was labelled wrongly before.
+test("real announcements: an advert, a meeting notice or a trading-window closure about results is not results", () => {
+  const text = "Unaudited Financial Results for the quarter ended June 30, 2021";
+  for (const c of ["Newspaper Publication", "Board Meeting", "Closure of Trading Window", "Analyst / Investor Meet", "Investor Presentation", "Press Release / Media Release"]) assert.equal(classifyAnnouncement(text, c), null, c);
+  for (const c of ["Financial Results", "Outcome of Board Meeting", "General", null]) assert.equal(classifyAnnouncement(text, c), "results", String(c));
+  assert.equal(classifyAnnouncement("Board Meeting Intimation for Approval Of Financial Results And Consideration Of Declaration Of Third Interim Dividend"), null);
+});
+
+test("real announcements: a merger before the tribunal is not an insolvency, and an insolvency before the tribunal still is", () => {
+  for (const t of ["Notice Of National Company Law Tribunal (NCLT) Convened Meeting Of Secured Creditors", "Update On Meetings Convened Under The Directions Of The Hon'ble National Company Law Tribunal", "Scheme of Arrangement - we have received corrigendum order from the Hon'ble National Company Law Tribunal"]) assert.equal(classifyRisk(t), null, t);
+  assert.equal(classifyRisk("Orders Of National Company Law Tribunal For Initiation Of Corporate Insolvency Resolution Process"), "insolvency");
+});
+
+test("real announcements: a quarterly disclosure of defaults, and an independent director leaving, are raised", () => {
+  assert.equal(classifyRisk("Disclosure On Defaults On Payment Of Interest/ Repayment Of Principal Amount On Loans From Banks"), "default");
+  assert.equal(classifyRisk("Announcement under Regulation 30 (LODR)-Resignation of Director - Resignation of an Independent Director"), "kmp_resigned");
+  assert.equal(classifyRisk("Announcement under Regulation 30 (LODR)-Resignation of Director - Nominee Director"), null);
+});
+
+test("real announcements: BSE's Regulation 34 category is the annual report even when headed as a meeting notice; a letter saying where to find it is not", () => {
+  assert.equal(classifyAnnouncement("Reg. 34 (1) Annual Report. - Notice of 39th Annual General Meeting and Annual Report for FY2026", "Reg. 34 (1) Annual Report"), "annual_report");
+  assert.equal(classifyAnnouncement("Letter Sent To Members - Pursuant to Regulation 36(1)(b) of SEBI LODR Regulations, 2015, the Company has sent letter providing web link of Integrated Annual Report 2025-26.", "General"), null);
+});
+
+test("real announcements: a recording, a transcript or slides about results are not results", () => {
+  for (const t of ["Submission Of Audio Recording Of Analysts / Investors' Call Pertaining To The Audited Financial Results", "Transcript Of Earnings Call Pertaining To The Audited Financial Results", "Investor Presentation On The Audited Standalone And Consolidated Financial Results"]) assert.equal(classifyAnnouncement(t, "General"), null, t);
 });

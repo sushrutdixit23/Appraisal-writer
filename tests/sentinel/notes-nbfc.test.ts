@@ -31,3 +31,17 @@ test("only a lender's report is read this way", () => {
   assert.equal(readAnnualNotes([{ num: 5, text }]).findings.filter((f) => f.id.startsWith("lender_")).length, 0);
   assert.ok(readAnnualNotes([{ num: 5, text: `${NBFC} ${text}` }]).findings.some((f) => f.id === "lender_crar" && f.note === "disclosures"));
 });
+
+test("capital is held against the lender's own minimum: 9% for a bank, the printed one for a housing finance company, 15% for an NBFC", () => {
+  const say = (s: string, n: number) => Array(n).fill(s).join(" ");
+  const crar = (ratio: string, extra: string) => readAnnualNotes([{ num: 1, text: `Capital to Risk Assets Ratio (CRAR) CRAR (%) ${ratio} ${say("CRAR is monitored.", 3)} ${extra}` }]).findings.find((f) => f.id === "lender_crar");
+  const bank = say("As required by the Banking Regulation Act, 1949.", 9);
+  const housing = `${say("The National Housing Bank directions apply.", 9)} The capital adequacy ratio compares with the regulatory requirement of 12%.`;
+  assert.equal(crar("14.95 15.29", bank), undefined); // Axis Bank's printed ratio, FY2016-17
+  assert.equal(crar("10.90 12.00", bank)?.severity, "medium");
+  assert.equal(crar("8.40 11.00", bank)?.severity, "high");
+  assert.match(crar("8.40 11.00", bank)?.title ?? "", /below the 9% minimum for banks/);
+  assert.equal(crar("15.29 19.12", housing), undefined); // DHFL's, FY2017-18
+  assert.match(crar("11.00 14.00", housing)?.title ?? "", /below the 12% minimum for housing finance companies/);
+  assert.equal(crar("14.95 15.29", NBFC)?.severity, "high");
+});

@@ -1,11 +1,11 @@
 // Sentinel - fetching a company's latest annual report from BSE, so it need not be downloaded and uploaded by hand.
 //
-// UNVERIFIED AGAINST THE LIVE SITE. This sandbox cannot reach bseindia.com, so none of this has run against the real exchange. What is built here is:
+// Run against the live site on 25 December 2026 from a development machine: TCS's and Bajaj Finance's FY2025-26 reports were found and downloaded, from AttachHis. NOT yet
+// run from the hosted app, whose address BSE may treat differently. What is built here is:
 //  - the announcement feed (api.bseindia.com ... AnnSubCategoryGetData) read as filings.ts already reads it, now keeping each announcement's attachment name;
 //  - the places BSE is reported to serve an announcement's PDF from (www.bseindia.com/xml-data/corpfiling/AttachLive/<name> and .../AttachHis/<name>), tried in turn;
 //  - a download that only ever talks to bseindia.com, follows no redirect to anywhere else, stops at a size cap, and accepts only something that starts "%PDF-".
-// All of it is tested against a fake BSE that returns the shapes described above. What a real run will teach, and this file cannot: whether BSE answers a cloud
-// server at all (it can refuse non-browser traffic), whether the attachment name is the whole path, and which of the two folders holds an older file. Every failure
+// It is tested against a fake BSE that returns the same shapes. BSE turns some automated requests away (its own annual-report list does), so every failure
 // comes back as a sentence saying which step failed, and the person can paste the PDF's address from BSE's own page instead (the same host rules apply).
 //
 // Nothing here writes to the database. The file goes through the same reader as an upload, and the person reviews the preview before anything is saved.
@@ -62,7 +62,7 @@ export async function findAnnualReport(scripCode: string, now: Date = new Date()
       reached = true;
       const table = (got.json as { Table?: unknown } | null)?.Table;
       if (!Array.isArray(table)) return { ok: false, error: "BSE's reply had no announcement list; the feed format may have changed." };
-      const hits = parseBseAnnouncements(got.json).filter((f) => f.kind === "annual_report" && f.attachment && attachmentUrls(f.attachment).length > 0).sort((a, b) => b.filed_at.localeCompare(a.filed_at));
+      const hits = parseBseAnnouncements(got.json).filter((f) => f.kind === "annual_report" && f.attachment && attachmentUrls(f.attachment).length > 0).sort((a, b) => Number(!!b.is_report) - Number(!!a.is_report) || b.filed_at.localeCompare(a.filed_at));
       if (hits.length > 0) { const f = hits[0]; return { ok: true, report: { external_id: f.external_id, headline: f.headline, filed_at: f.filed_at, attachment: f.attachment!, page_url: f.url } }; }
       if (table.length === 0) break; // no further pages in this window
     }

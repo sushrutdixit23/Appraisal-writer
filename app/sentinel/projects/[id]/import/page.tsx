@@ -361,7 +361,7 @@ export default function ImportPage() {
         <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.3rem 0" }}>Fetch the latest annual report from BSE</h2>
         <p style={{ ...small, margin: "0 0 0.7rem 0" }}>
           Looks up this company&apos;s newest annual-report announcement on BSE (by its BSE code under Settings), downloads the file and reads it like an upload.
-          This has not been verified against the live BSE site: BSE may refuse a request from a server, and if it does you will be told which step failed.
+          This worked against the live BSE site in one check on 25 December 2026, but has not been verified from this hosted app: BSE may refuse a request from a server, and if it does you will be told which step failed.
           You can paste the PDF&apos;s address from BSE&apos;s own page instead (only bseindia.com addresses are fetched), or upload the file above.
         </p>
         <div style={{ display: "flex", gap: "0.7rem", alignItems: "center", flexWrap: "wrap" }}>

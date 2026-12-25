@@ -15,7 +15,7 @@ import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
 import { lenderDisclosureFindings } from "./lenderDisclosures";
-import { lenderFindings, readLenderFigures } from "./nbfc";
+import { capitalFloor, lenderFindings, readLenderFigures } from "./nbfc";
 import { repairFigures, sure, type YearFigures } from "./figures";
 import { leaseFindings, readLeases } from "./leases";
 import { liquidityFindings, readLiquidity } from "./liquidity";
@@ -115,7 +115,7 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     ...tag("related_parties", relatedPartyFindings(rpt, { net_worth: ctx.net_worth, revenue: ctx.revenue, expenses: ctx.expenses })),
     ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
     ...tag("disclosures", disclosureFindings(disclosed.hits)),
-    ...tag("disclosures", lenderFindings(lenderRead)),
+    ...tag("disclosures", lender ? lenderFindings(lenderRead, capitalFloor(pages)) : []),
     ...tag("disclosures", lenderDisclosureFindings(pages, lender)),
     ...tag("ratios", leaseFindings(leases, figures, lender)),
     ...tag("ratios", workingCapitalFindings(wc, figures, lender)),

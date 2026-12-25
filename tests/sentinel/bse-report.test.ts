@@ -115,3 +115,12 @@ test("the live folder is tried first, then the history folder; when both fail th
   assert.match(msg, /AttachHis: BSE answered 404/);
   assert.match(msg, /Its page: https:\/\/www\.bseindia\.com\/stock-share-price/);
 });
+
+test("the report BSE files under Regulation 34 is chosen over a later announcement that only mentions an annual report", async () => {
+  const feed = fakeFetch((_u) => json({ Table: [
+    ann("later", "Corrigendum to the Annual Report for FY 2025-26", "2026-08-20T10:00:00", "note.pdf"),
+    { ...ann("report", "Notice of 39th Annual General Meeting and Annual Report for FY2026", "2026-08-05T10:00:00", "report.pdf"), SUBCATNAME: "Reg. 34 (1) Annual Report" },
+  ] }));
+  const r = await findAnnualReport("500034", NOW, feed);
+  assert.equal(r.ok && r.report.external_id, "report");
+});
