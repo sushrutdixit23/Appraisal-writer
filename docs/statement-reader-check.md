@@ -14,4 +14,6 @@
 
 Shriram Transport and Future Retail's consolidated years are added. Wockhardt is still left out: no year can be read from its FY2013-14 report.
 
-**Known remainder.** Cholamandalam's standalone FY2019-20 payables read 202.20 against 202.90 printed: a line of 70 lakh is missed. Coverage is uneven, and nobody other than the author's tool has checked these figures.
+**Effect on the backtest.** The flags on all 37 reports are unchanged. Trent is one of the backtest's held-out controls, and its page layout was used to fix the reader, so it is no longer unseen for statement figures. Its flags did not change.
+
+**Known remainder.** Three note numbers are still read as figures, all in one Trent column that the Import page refuses. Cholamandalam's standalone FY2019-20 payables read 202.20 against 202.90 printed: a line of 70 lakh is missed. Coverage is uneven, and nobody other than the author's tool has checked these figures.
