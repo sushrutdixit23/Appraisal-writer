@@ -16,6 +16,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const lastDayOfMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 export const isoDate = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
 
+/** The first or last day of a month: the only days a period starts or ends on. */
+export const isPeriodEdge = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return d === 1 || d === lastDayOfMonth(y, m); };
+
 function fullYear(y: number): number {
   if (y >= 100) return y;
   return y >= 70 ? 1900 + y : 2000 + y;
@@ -46,8 +49,8 @@ export function findDates(text: string): FoundDate[] {
   // 31 March 2026, 31st March, 2026, 31-Mar-2026, 31-Mar-26
   for (const m of text.matchAll(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?[\s\-/.,]*(${MONTH_NAMES})[a-z]*\.?[\s\-/.,']*(\d{4}|\d{2})\b`, "gi")))
     add(m as RegExpExecArray, fullYear(+m[3]), MONTHS[m[2].toLowerCase()], +m[1]);
-  // March 31, 2026
-  for (const m of text.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b`, "gi")))
+  // March 31, 2026, and "March 31,2020" with no space, which otherwise reads as March 2031 (Cholamandalam)
+  for (const m of text.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*|\s+)(\d{4})\b`, "gi")))
     add(m as RegExpExecArray, +m[3], MONTHS[m[1].toLowerCase()], +m[2]);
   // 31/03/2026, 31.03.2026, 31-03-2026 (day first, as Indian filings write it)
   for (const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})\b/g)) add(m as RegExpExecArray, fullYear(+m[3]), +m[2], +m[1]);

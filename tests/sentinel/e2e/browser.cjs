@@ -1336,10 +1336,10 @@ async function ready(page, url, waitFor) {
     assert.equal((await db("sentinel_holdings", `&owner_id=eq.${IDS.A}`)).length, 3);
   }, a);
 
-  await check("Import from BSE: the card says it is unverified, refuses an address that is not on bseindia.com, and when BSE cannot be reached says so and adds nothing", async () => {
+  await check("Import from BSE: the card says what has not been verified, refuses an address that is not on bseindia.com, and when BSE cannot be reached says so and adds nothing", async () => {
     await ready(a, `/sentinel/projects/${IDS.lakh}/import`, '[data-testid="bse-card"]');
     const card = await a.locator('[data-testid="bse-card"]').textContent();
-    assert.match(card, /not been verified against the live BSE site/);
+    assert.match(card, /has not been verified from this hosted app/);
     await a.getByLabel("BSE PDF address").fill("https://evil.example/annual-report.pdf");
     await a.getByRole("button", { name: "Fetch this file" }).click();
     await a.waitForSelector("text=Only an address on bseindia.com (https) can be fetched.");

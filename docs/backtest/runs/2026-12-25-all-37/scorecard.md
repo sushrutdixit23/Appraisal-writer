@@ -8,43 +8,43 @@ A zero means the reader did not recognise that note in that report. It is not a 
 
 | Report | Pages | Receivables ageing | Ratios the company discloses | Auditor's CARO answers | Contingent liabilities | When borrowings fall due | Related-party transactions | Events the company discloses | High | Medium | Time |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| case-alok-fy16 | 179 | 0 | 0 | 0 | 2 | 0 | 18 | 2061 | 1 | 3 | 0.7s |
-| case-bhushansteel-fy16 | 103 | 0 | 0 | 11 | 11 | 0 | 62 | 1544 | 1 | 0 | 0.4s |
+| case-alok-fy16 | 179 | 0 | 0 | 0 | 2 | 0 | 18 | 2061 | 1 | 3 | 0.6s |
+| case-bhushansteel-fy16 | 103 | 0 | 0 | 11 | 11 | 0 | 62 | 1544 | 1 | 0 | 0.3s |
 | case-brightcom-fy22 | 175 | 0 | 0 | 13 | 1 | 0 | 0 | 2053 | 1 | 2 | 0.5s |
-| case-ccd-fy19 | 321 | 0 | 2 | 12 | 13 | 1 | 12 | 3444 | 0 | 1 | 1.2s |
-| case-dhfl-fy18 | 266 | 0 | 0 | 0 | 7 | 0 | 4 | 3073 | 0 | 0 | 1.4s |
-| case-futureretail-fy21 | 195 | 0 | 5 | 11 | 0 | 0 | 3 | 2355 | 2 | 5 | 0.8s |
-| case-gammon-fy18 | 212 | 0 | 0 | 0 | 63 | 11 | 14 | 2802 | 0 | 3 | 1.4s |
-| case-gensol-fy24 | 292 | 6 | 0 | 18 | 10 | 0 | 367 | 3659 | 3 | 2 | 1.2s |
-| case-gvkpower-fy16 | 181 | 0 | 0 | 11 | 3 | 0 | 50 | 1950 | 0 | 1 | 0.7s |
-| case-hcc-fy18 | 270 | 0 | 0 | 12 | 31 | 16 | 22 | 3459 | 1 | 4 | 0.9s |
+| case-ccd-fy19 | 321 | 0 | 2 | 12 | 13 | 1 | 12 | 3444 | 0 | 1 | 1.0s |
+| case-dhfl-fy18 | 266 | 0 | 0 | 0 | 7 | 0 | 4 | 3073 | 0 | 0 | 0.7s |
+| case-futureretail-fy21 | 195 | 0 | 5 | 11 | 0 | 0 | 3 | 2355 | 2 | 5 | 0.5s |
+| case-gammon-fy18 | 212 | 0 | 0 | 0 | 63 | 11 | 14 | 2802 | 0 | 3 | 0.7s |
+| case-gensol-fy24 | 292 | 6 | 0 | 18 | 10 | 0 | 367 | 3659 | 3 | 2 | 0.7s |
+| case-gvkpower-fy16 | 181 | 0 | 0 | 11 | 3 | 0 | 50 | 1950 | 0 | 1 | 0.5s |
+| case-hcc-fy18 | 270 | 0 | 0 | 12 | 31 | 16 | 22 | 3459 | 1 | 4 | 0.8s |
 | case-ilfstransport-fy18 | 344 | 0 | 0 | 13 | 4 | 0 | 76 | 3216 | 0 | 2 | 0.8s |
-| case-jaypeeinfratech-fy17 | 132 | 0 | 0 | 8 | 0 | 17 | 0 | 2089 | 0 | 3 | 0.4s |
+| case-jaypeeinfratech-fy17 | 132 | 0 | 0 | 8 | 0 | 17 | 0 | 2089 | 0 | 3 | 0.5s |
 | case-jyotistructures-fy16 | 120 | 0 | 0 | 0 | 6 | 0 | 0 | 1138 | 0 | 2 | 0.2s |
-| case-lancoinfratech-fy16 | 213 | 0 | 0 | 11 | 12 | 0 | 0 | 2351 | 1 | 2 | 0.6s |
+| case-lancoinfratech-fy16 | 213 | 0 | 0 | 11 | 12 | 0 | 0 | 2351 | 1 | 2 | 0.5s |
 | case-monnetispat-fy16 | 136 | 0 | 0 | 0 | 17 | 0 | 0 | 1256 | 0 | 2 | 0.3s |
 | case-parabolic-fy16 | 101 | 0 | 0 | 0 | 3 | 0 | 12 | 1144 | 0 | 2 | 0.2s |
-| case-sintex-fy20 | 163 | 0 | 3 | 11 | 14 | 0 | 7 | 2725 | 2 | 5 | 0.4s |
-| case-srei-fy21 | 286 | 0 | 0 | 11 | 12 | 0 | 6 | 4273 | 1 | 3 | 1.1s |
-| case-unitech-fy17 | 238 | 0 | 0 | 13 | 0 | 15 | 0 | 3443 | 2 | 1 | 0.6s |
+| case-sintex-fy20 | 163 | 0 | 3 | 11 | 14 | 0 | 7 | 2725 | 2 | 5 | 0.5s |
+| case-srei-fy21 | 286 | 0 | 0 | 11 | 12 | 0 | 6 | 4273 | 1 | 3 | 0.9s |
+| case-unitech-fy17 | 238 | 0 | 0 | 13 | 0 | 15 | 0 | 3443 | 2 | 1 | 0.7s |
 | case-videocon-fy17 | 116 | 0 | 0 | 13 | 1 | 0 | 0 | 2419 | 1 | 1 | 0.5s |
-| case-wockhardt-fy14 | 142 | 0 | 1 | 0 | 0 | 0 | 6 | 1628 | 0 | 1 | 0.3s |
+| case-wockhardt-fy14 | 142 | 0 | 1 | 0 | 0 | 0 | 6 | 1628 | 0 | 1 | 0.2s |
 | control-adityabirlacapital-fy21 | 384 | 0 | 0 | 14 | 19 | 1 | 18 | 4453 | 0 | 2 | 0.8s |
 | control-avenuesupermarts-fy21 | 205 | 0 | 10 | 11 | 9 | 0 | 0 | 2618 | 0 | 2 | 0.5s |
-| control-bajajfinance-fy21 | 384 | 0 | 0 | 0 | 18 | 0 | 186 | 4067 | 0 | 4 | 0.9s |
-| control-bajajfinserv-fy22 | 425 | 2 | 4 | 15 | 16 | 0 | 208 | 4259 | 1 | 3 | 0.8s |
-| control-cholamandalam-fy21 | 274 | 0 | 0 | 14 | 12 | 0 | 0 | 3317 | 0 | 5 | 0.8s |
+| control-bajajfinance-fy21 | 384 | 0 | 0 | 0 | 18 | 0 | 186 | 4067 | 0 | 4 | 0.8s |
+| control-bajajfinserv-fy22 | 425 | 2 | 4 | 15 | 16 | 0 | 208 | 4259 | 1 | 3 | 0.7s |
+| control-cholamandalam-fy21 | 274 | 0 | 0 | 14 | 12 | 0 | 0 | 3317 | 0 | 5 | 0.6s |
 | control-cigniti-fy22 | 267 | 0 | 2 | 12 | 0 | 8 | 0 | 3869 | 1 | 1 | 0.7s |
-| control-jswsteel-fy16 | 258 | 0 | 0 | 10 | 6 | 0 | 62 | 2993 | 0 | 1 | 0.5s |
-| control-kpigreen-fy24 | 246 | 2 | 22 | 0 | 6 | 16 | 0 | 3866 | 0 | 0 | 0.6s |
-| control-lt-fy16 | 413 | 0 | 1 | 14 | 0 | 0 | 0 | 4645 | 0 | 1 | 1.2s |
-| control-nucleus-fy22 | 269 | 0 | 0 | 18 | 6 | 12 | 0 | 3939 | 0 | 2 | 0.7s |
-| control-sasken-fy22 | 211 | 2 | 0 | 11 | 8 | 0 | 0 | 3194 | 0 | 0 | 0.5s |
+| control-jswsteel-fy16 | 258 | 0 | 0 | 10 | 6 | 0 | 62 | 2993 | 0 | 1 | 0.7s |
+| control-kpigreen-fy24 | 246 | 2 | 22 | 0 | 6 | 16 | 0 | 3866 | 0 | 0 | 0.7s |
+| control-lt-fy16 | 413 | 0 | 1 | 14 | 0 | 0 | 0 | 4645 | 0 | 1 | 1.5s |
+| control-nucleus-fy22 | 269 | 0 | 0 | 18 | 6 | 12 | 0 | 3939 | 0 | 2 | 0.8s |
+| control-sasken-fy22 | 211 | 2 | 0 | 11 | 8 | 0 | 0 | 3194 | 0 | 0 | 0.6s |
 | control-shriramtransport-fy21 | 339 | 0 | 0 | 11 | 10 | 0 | 12 | 3064 | 0 | 4 | 0.8s |
-| control-suzlon-fy25 | 450 | 4 | 17 | 13 | 9 | 14 | 14 | 5240 | 0 | 2 | 0.8s |
-| control-tatasteel-fy16 | 301 | 0 | 2 | 11 | 10 | 0 | 78 | 4712 | 0 | 3 | 0.6s |
-| control-trent-fy21 | 301 | 0 | 0 | 11 | 11 | 0 | 0 | 2377 | 0 | 3 | 0.5s |
-| control-waareert-fy24 | 257 | 0 | 11 | 14 | 0 | 13 | 0 | 2818 | 0 | 2 | 0.6s |
+| control-suzlon-fy25 | 450 | 4 | 17 | 13 | 9 | 14 | 14 | 5240 | 0 | 2 | 1.0s |
+| control-tatasteel-fy16 | 301 | 0 | 2 | 11 | 10 | 0 | 78 | 4712 | 0 | 3 | 0.8s |
+| control-trent-fy21 | 301 | 0 | 0 | 11 | 11 | 0 | 0 | 2377 | 0 | 3 | 0.4s |
+| control-waareert-fy24 | 257 | 0 | 11 | 14 | 0 | 13 | 0 | 2818 | 0 | 2 | 0.5s |
 
 ## Tie-outs: receivables gross less allowance against the net figure printed on the page
 
@@ -174,13 +174,13 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.84: A default or delay in paying lenders is disclosed (p. 84, 86, 104)
 - **medium** [Events the company discloses] p.56: Debt has been restructured, or a moratorium taken on it (p. 56, 113)
 
-- statement reader: 2 period(s) read in 1.5s load + 0.7s read
+- statement reader: 2 period(s) read in 1.1s load + 0.6s read
 
 ### case-bhushansteel-fy16 (16 clauses (unknown))
 
 - **high** [Auditor's CARO answers] p.34: The auditor's CARO 2016 answer on default on borrowings is not the clean one
 
-- statement reader: 3 period(s) read in 0.9s load + 0.4s read
+- statement reader: 3 period(s) read in 0.8s load + 0.3s read
 
 ### case-brightcom-fy22 (20 clauses (unknown))
 
@@ -188,19 +188,19 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.45: A regulator or investigating agency has acted (p. 45, 48, 72, 123)
 - **medium** [Events the company discloses] p.79: Shares or warrants were issued on a preferential basis (p. 79, 102)
 
-- statement reader: 2 period(s) read in 3.0s load + 0.5s read
+- statement reader: 2 period(s) read in 2.2s load + 0.5s read
 
 ### case-ccd-fy19 (16 clauses (standalone))
 
 - **medium** [Ratios the company discloses] p.35: Interest coverage ratio 1.47 (last year 1.64): interest cover of 1.47 leaves little room
 
-- statement reader: 4 period(s) read in 4.8s load + 1.2s read
+- statement reader: 4 period(s) read in 4.9s load + 1.0s read
 
 ### case-dhfl-fy18 (annexure not found)
 
 - nothing at high or medium
 
-- statement reader: 2 period(s) read in 2.0s load + 1.4s read
+- statement reader: 2 period(s) read in 1.8s load + 0.7s read
 
 ### case-futureretail-fy21 (16 clauses (standalone))
 
@@ -212,7 +212,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.29: Shares or warrants were issued on a preferential basis (p. 29, 31, 73, 150)
 - **medium** [Events the company discloses] p.146: Interest of 2.19 is due and unpaid to micro and small suppliers: they were paid late
 
-- statement reader: 7 period(s) read in 1.8s load + 0.8s read
+- statement reader: 7 period(s) read in 1.2s load + 0.5s read
 
 ### case-gammon-fy18 (annexure not found)
 
@@ -220,7 +220,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.4: A default or delay in paying lenders is disclosed (p. 4, 14, 54, 101, 164, 173 ...)
 - **medium** [Events the company discloses] p.12: Debt has been restructured, or a moratorium taken on it (p. 12, 14, 84, 101, 102, 185)
 
-- statement reader: 2 period(s) read in 2.6s load + 1.4s read
+- statement reader: 2 period(s) read in 1.6s load + 0.7s read
 
 ### case-gensol-fy24 (20 clauses (standalone))
 
@@ -230,13 +230,13 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Auditor's CARO answers] p.100: The auditor's CARO answer on loans repayable on demand or without stated terms is not the clean one (standalone)
 - **medium** [Events the company discloses] p.274: Shares or warrants were issued on a preferential basis (p. 274, 286, 287, 288)
 
-- statement reader: 3 period(s) read in 3.3s load + 1.2s read
+- statement reader: 3 period(s) read in 1.6s load + 0.7s read
 
 ### case-gvkpower-fy16 (16 clauses (unknown))
 
 - **medium** [Events the company discloses] p.144: A default or delay in paying lenders is disclosed (p. 144, 171)
 
-- statement reader: 2 period(s) read in 2.2s load + 0.7s read
+- statement reader: 2 period(s) read in 1.0s load + 0.5s read
 
 ### case-hcc-fy18 (16 clauses (standalone))
 
@@ -246,14 +246,14 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.15: Debt has been restructured, or a moratorium taken on it (p. 15, 26, 28, 31, 36, 43 ...)
 - **medium** [Events the company discloses] p.193: Interest of 1.2 is due and unpaid to micro and small suppliers: they were paid late
 
-- statement reader: 2 period(s) read in 2.5s load + 0.9s read
+- statement reader: 2 period(s) read in 1.5s load + 0.8s read
 
 ### case-ilfstransport-fy18 (16 clauses (standalone))
 
 - **medium** [Events the company discloses] p.290: A regulator or investigating agency has acted (p. 290)
 - **medium** [Events the company discloses] p.290: A default or delay in paying lenders is disclosed (p. 290)
 
-- statement reader: 2 period(s) read in 2.6s load + 0.8s read
+- statement reader: 2 period(s) read in 1.6s load + 0.8s read
 
 ### case-jaypeeinfratech-fy17 (17 clauses (unknown))
 
@@ -261,14 +261,14 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.19: A default or delay in paying lenders is disclosed (p. 19)
 - **medium** [Events the company discloses] p.20: Debt has been restructured, or a moratorium taken on it (p. 20, 57)
 
-- statement reader: 3 period(s) read in 1.3s load + 0.4s read
+- statement reader: 3 period(s) read in 1.3s load + 0.5s read
 
 ### case-jyotistructures-fy16 (annexure not found)
 
 - **medium** [Events the company discloses] p.40: A default or delay in paying lenders is disclosed (p. 40)
 - **medium** [Events the company discloses] p.77: Debt has been restructured, or a moratorium taken on it (p. 77)
 
-- statement reader: 2 period(s) read in 0.6s load + 0.2s read
+- statement reader: 2 period(s) read in 0.7s load + 0.2s read
 
 ### case-lancoinfratech-fy16 (16 clauses (unknown))
 
@@ -276,21 +276,21 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.81: A default or delay in paying lenders is disclosed (p. 81, 152, 153, 155, 156, 157 ...)
 - **medium** [Events the company discloses] p.13: Debt has been restructured, or a moratorium taken on it (p. 13, 14, 21, 58, 75, 81 ...)
 
-- statement reader: 2 period(s) read in 0.9s load + 0.6s read
+- statement reader: 2 period(s) read in 1.0s load + 0.5s read
 
 ### case-monnetispat-fy16 (annexure not found)
 
 - **medium** [Events the company discloses] p.59: A default or delay in paying lenders is disclosed (p. 59, 97, 123)
 - **medium** [Events the company discloses] p.6: Debt has been restructured, or a moratorium taken on it (p. 6, 20)
 
-- statement reader: 2 period(s) read in 1.0s load + 0.3s read
+- statement reader: 2 period(s) read in 0.9s load + 0.3s read
 
 ### case-parabolic-fy16 (annexure not found)
 
 - **medium** [Events the company discloses] p.48: A default or delay in paying lenders is disclosed (p. 48, 82, 83)
 - **medium** [Events the company discloses] p.7: Debt has been restructured, or a moratorium taken on it (p. 7, 10, 48, 66)
 
-- statement reader: 2 period(s) read in 1.0s load + 0.2s read
+- statement reader: 2 period(s) read in 0.8s load + 0.2s read
 
 ### case-sintex-fy20 (16 clauses (unknown))
 
@@ -302,7 +302,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.13: A default or delay in paying lenders is disclosed (p. 13, 64, 68, 89, 92, 93 ...)
 - **medium** [Events the company discloses] p.52: A credit rating was downgraded (p. 52)
 
-- statement reader: 2 period(s) read in 1.2s load + 0.4s read
+- statement reader: 2 period(s) read in 1.2s load + 0.5s read
 
 ### case-srei-fy21 (16 clauses (standalone))
 
@@ -311,7 +311,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.262: A credit rating was downgraded (p. 262)
 - **medium** [Events the company discloses] p.263: Foreign-currency borrowing the company says is not hedged
 
-- statement reader: 2 period(s) read in 2.5s load + 1.1s read
+- statement reader: 2 period(s) read in 2.5s load + 0.9s read
 
 ### case-unitech-fy17 (16 clauses (standalone))
 
@@ -319,7 +319,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **high** [Auditor's CARO answers] p.57: The auditor's CARO 2016 answer on default on borrowings is not the clean one (standalone)
 - **medium** [Events the company discloses] p.27: A default or delay in paying lenders is disclosed (p. 27, 50, 141, 146, 226)
 
-- statement reader: 3 period(s) read in 1.8s load + 0.6s read
+- statement reader: 3 period(s) read in 1.8s load + 0.7s read
 
 ### case-videocon-fy17 (16 clauses (unknown))
 
@@ -332,7 +332,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 
 - **medium** [Events the company discloses] p.45: The report mentions a US FDA warning letter, import alert or OAI status
 
-- statement reader: 2 period(s) read in 1.2s load + 0.3s read
+- statement reader: 2 period(s) read in 1.2s load + 0.2s read
 
 ### control-adityabirlacapital-fy21 (16 clauses (unknown))
 
@@ -346,7 +346,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.51: A regulator or investigating agency has acted (p. 51)
 - **medium** [Events the company discloses] p.35: An insolvency or winding-up proceeding is disclosed (p. 35)
 
-- statement reader: 2 period(s) read in 1.1s load + 0.5s read
+- statement reader: 2 period(s) read in 1.0s load + 0.5s read
 
 ### control-bajajfinance-fy21 (annexure not found)
 
@@ -355,7 +355,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.46: A credit rating was downgraded (p. 46, 84)
 - **medium** [Events the company discloses] p.27: A moratorium on about 45.6% of the book
 
-- statement reader: 2 period(s) read in 2.4s load + 0.9s read
+- statement reader: 2 period(s) read in 2.2s load + 0.8s read
 
 ### control-bajajfinserv-fy22 (21 clauses (standalone))
 
@@ -364,7 +364,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.146: A default or delay in paying lenders is disclosed (p. 146)
 - **medium** [Events the company discloses] p.62: Shares or warrants were issued on a preferential basis (p. 62)
 
-- statement reader: 3 period(s) read in 3.0s load + 0.8s read
+- statement reader: 3 period(s) read in 2.7s load + 0.7s read
 
 ### control-cholamandalam-fy21 (16 clauses (unknown))
 
@@ -374,45 +374,45 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.145: Shares or warrants were issued on a preferential basis (p. 145, 235, 236)
 - **medium** [Events the company discloses] p.39: A moratorium on about 76% of the book
 
-- statement reader: 9 period(s) read in 2.0s load + 0.8s read
+- statement reader: 9 period(s) read in 2.0s load + 0.6s read
 
 ### control-cigniti-fy22 (17 clauses (standalone))
 
 - **high** [When borrowings fall due] p.189: 100% of borrowings fall due within a year (26% of the liabilities in the table)
 - **medium** [Events the company discloses] p.192: A regulator or investigating agency has acted (p. 192)
 
-- statement reader: 2 period(s) read in 1.8s load + 0.7s read
+- statement reader: 2 period(s) read in 1.3s load + 0.7s read
 
 ### control-jswsteel-fy16 (15 clauses (unknown))
 
 - **medium** [Events the company discloses] p.42: A credit rating was downgraded (p. 42)
 
-- statement reader: 2 period(s) read in 1.4s load + 0.5s read
+- statement reader: 2 period(s) read in 1.4s load + 0.7s read
 
 ### control-kpigreen-fy24 (annexure not found)
 
 - nothing at high or medium
 
-- statement reader: 2 period(s) read in 1.4s load + 0.6s read
+- statement reader: 2 period(s) read in 1.4s load + 0.7s read
 
 ### control-lt-fy16 (16 clauses (unknown))
 
 - **medium** [Events the company discloses] p.221: A default or delay in paying lenders is disclosed (p. 221)
 
-- statement reader: 12 period(s) read in 2.2s load + 1.2s read
+- statement reader: 12 period(s) read in 2.2s load + 1.5s read
 
 ### control-nucleus-fy22 (20 clauses (unknown))
 
 - **medium** [Auditor's CARO answers] p.107: The auditor's CARO answer on loans granted without a repayment schedule, or not repaid regularly is not the clean one
 - **medium** [Events the company discloses] p.249: Shares or warrants were issued on a preferential basis (p. 249)
 
-- statement reader: 2 period(s) read in 1.6s load + 0.7s read
+- statement reader: 2 period(s) read in 1.7s load + 0.8s read
 
 ### control-sasken-fy22 (20 clauses (standalone))
 
 - nothing at high or medium
 
-- statement reader: 2 period(s) read in 2.9s load + 0.5s read
+- statement reader: 2 period(s) read in 1.9s load + 0.6s read
 
 ### control-shriramtransport-fy21 (16 clauses (standalone))
 
@@ -421,14 +421,14 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.194: Debt has been restructured, or a moratorium taken on it (p. 194)
 - **medium** [Events the company discloses] p.208: Net NPA ratio 4.26% (last year 5.69%): approaching the RBI's corrective-action trigger of 6%
 
-- statement reader: 3 period(s) read in 2.5s load + 0.8s read
+- statement reader: 2 period(s) read in 2.5s load + 0.8s read
 
 ### control-suzlon-fy25 (17 clauses (standalone))
 
 - **medium** [Receivables ageing] p.390: 11.2% of trade receivables has been outstanding over a year past its due date
 - **medium** [Receivables ageing] p.390: 3.5% of trade receivables is marked credit impaired
 
-- statement reader: 3 period(s) read in 2.0s load + 0.8s read
+- statement reader: 3 period(s) read in 2.0s load + 1.0s read
 
 ### control-tatasteel-fy16 (16 clauses (unknown))
 
@@ -436,7 +436,7 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.65: A credit rating was downgraded (p. 65, 66)
 - **medium** [Events the company discloses] p.173: Interest of 0.72 is due and unpaid to micro and small suppliers: they were paid late
 
-- statement reader: 2 period(s) read in 1.7s load + 0.6s read
+- statement reader: 2 period(s) read in 1.8s load + 0.8s read
 
 ### control-trent-fy21 (16 clauses (unknown))
 
@@ -444,14 +444,14 @@ A check that fires on controls about as often as on cases is noise. Controls are
 - **medium** [Events the company discloses] p.103: A default or delay in paying lenders is disclosed (p. 103)
 - **medium** [Events the company discloses] p.67: Same-store sales fell 23%
 
-- statement reader: 2 period(s) read in 1.3s load + 0.5s read
+- statement reader: 2 period(s) read in 1.3s load + 0.4s read
 
 ### control-waareert-fy24 (17 clauses (unknown))
 
 - **medium** [Auditor's CARO answers] p.142: The auditor's CARO answer on loans repayable on demand or without stated terms is not the clean one
 - **medium** [Events the company discloses] p.175: Interest of 40.15 is due and unpaid to micro and small suppliers: they were paid late
 
-- statement reader: 3 period(s) read in 1.7s load + 0.6s read
+- statement reader: 3 period(s) read in 1.7s load + 0.5s read
 
 ## What this scorecard does not show
 
