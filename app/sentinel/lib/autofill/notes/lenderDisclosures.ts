@@ -18,7 +18,6 @@
 
 import type { PdfPage } from "../../extraction";
 import type { NoteFinding } from "./ageing";
-import { parseRow } from "./numeric";
 
 const NUM = "(\\(?-?\\d[\\d,]*(?:\\.\\d+)?\\)?)";
 const toNum = (s: string | undefined): number | null => {
@@ -82,38 +81,70 @@ const TITLE = /maturity pattern/i;
 const SPLIT_MONTH = /8\s*(?:days?)?\s*(?:to|[-\u2013])\s*14/i;
 const SIDE: [RegExp, "in" | "out"][] = [
   [/^(?:\W|\d|[ivx]+[.)])*(?:loans?(?: and| &) )?advances\b|^(?:\W|\d)*investments?\b|^(?:\W|\d)*foreign currency assets?\b/i, "in"],
-  [/^(?:\W|\d|[ivx]+[.)])*(?:public )?deposits?\b|^(?:\W|\d)*(?:market |bank |other )?borrowings?\b|^(?:\W|\d)*foreign currency liabilit/i, "out"],
+  [/^(?:\W|\d|[ivx]+[.)])*(?:(?:public|fixed|term) )?deposits?\b|^(?:\W|\d)*(?:market |bank |other )?borrowings?\b|^(?:\W|\d)*market\b|^(?:\W|\d)*foreign currency liabilit/i, "out"],
 ];
+/** Rows that are neither money due in nor money due out, and totals of the rows above them. */
+const NO_SIDE = /^(?:\W|\d)*(?:reserves?\b|share capital|equity\b|capital\b|total\b|net\b|cumulative\b)/i;
+const sideOf = (label: string) => SIDE.find(([re]) => re.test(label))?.[1];
+const CELL = /^(?:\(?-?\d[\d,]*(?:\.\d+)?\)?|[-\u2013\u2014])$/;
+const cellValue = (t: string): number => (/^[-\u2013\u2014]$/.test(t) ? 0 : toNum(t) ?? 0);
+
+/** The table's rows, whether a row is one line, has its label on the line above, or is printed one figure to a line. `label` is the words on the row's own line, joined
+ * to the line above when they cannot be placed alone ("Advances" / "(Receivables under financing activity) 7,748.07 ...", "Foreign currency" / "assets - - -"). */
+function bucketRows(block: string, width: number): { label: string; cells: number[]; text: string }[] {
+  const out: { label: string; cells: number[]; text: string }[] = [];
+  let above = "", label = "", cells: number[] = [], text: string[] = [];
+  for (const line of block.split("\n")) {
+    const tokens = line.trim().split(/\s+/).filter(Boolean);
+    if (!tokens.length) continue;
+    let k = tokens.length;
+    while (k > 0 && CELL.test(tokens[k - 1])) k--;
+    const words = tokens.slice(0, k).join(" "), figures = tokens.slice(k);
+    if (words) {
+      // New words end whatever was being collected: a row that never filled its buckets is a heading ("Over 1") or is not a row.
+      if (label && !cells.length) above = label;
+      label = words; cells = []; text = [];
+    }
+    if (figures.length) { cells.push(...figures.map(cellValue)); text.push(line.trim()); }
+    if (cells.length === width) {
+      out.push({ label: sideOf(label) || NO_SIDE.test(label) ? label : `${above} ${label}`.trim(), cells, text: text.join(" ") });
+      above = ""; label = ""; cells = []; text = [];
+    }
+  }
+  return out;
+}
+
+/** The year a table is headed with, when the heading or the next line gives one. */
+const TITLE_YEAR = /maturity pattern[\s\S]{0,140}?\b(?:march|september|december|june)\b[^\n]{0,8}?\b(20\d\d)\b/gi;
 
 export function readMaturityPattern(pages: PdfPage[]): MaturityPattern | null {
-  for (const p of pages) {
+  // Both years are printed, sometimes on two pages. Only the latest one headed anywhere in the report is this year's; if that one cannot be read, nothing is.
+  const latest = Math.max(0, ...pages.flatMap((p) => [...p.text.matchAll(TITLE_YEAR)].map((m) => Number(m[1]))));
+  page: for (const p of pages) {
     if (!TITLE.test(p.text)) continue;
-    const start = p.text.search(TITLE);
-    const block = p.text.slice(start);
-    const split = SPLIT_MONTH.test(block.slice(0, 900));
+    const block = p.text.slice(p.text.search(TITLE));
+    const year = [...block.matchAll(TITLE_YEAR)][0];
+    if (year && year.index === 0 && Number(year[1]) < latest) continue;
+    const n = SPLIT_MONTH.test(block.slice(0, 900)) ? 10 : 8;
     const used = new Set<string>();
     const sum = { month: { in: 0, out: 0 }, year: { in: 0, out: 0 } };
     const rows: string[] = [];
     let advances = false, owed = false;
-    for (const line of block.split("\n")) {
-      const row = parseRow(line);
-      if (!row || row.label === "") continue;
-      const side = SIDE.find(([re]) => re.test(row.label))?.[1];
-      if (!side) continue;
-      const cells = row.cells.map((c) => c.value);
-      const n = cells.length - 1;
-      if (n !== (split ? 10 : 8)) continue;
-      const total = cells[n], buckets = cells.slice(0, n);
-      if (buckets.some((b) => b < 0) || Math.abs(buckets.reduce((a, b) => a + b, 0) - total) > Math.max(2, Math.abs(total) * 0.002)) continue;
+    for (const row of bucketRows(block, n + 1)) {
+      const total = row.cells[n], buckets = row.cells.slice(0, n);
       const key = row.label.toLowerCase().replace(/[^a-z]/g, "");
       if (used.has(key)) break; // last year's table follows with the same rows
+      if (NO_SIDE.test(row.label) || row.cells.every((c) => c === 0)) continue; // a row of dashes hides nothing
+      const side = sideOf(row.label);
+      // Half a table is worse than none: a full row that cannot be placed, or does not add up, may be the borrowings, and leaving it out would hide a shortfall.
+      if (!side || buckets.some((b) => b < 0) || Math.abs(buckets.reduce((a, b) => a + b, 0) - total) > Math.max(2, Math.abs(total) * 0.002)) continue page;
       used.add(key);
       // The last three buckets are always 1 to 3, 3 to 5 and over 5 years; the first month is one bucket, or three.
       sum.year[side] += buckets.slice(0, n - 3).reduce((a, b) => a + b, 0);
       sum.month[side] += buckets.slice(0, n - 7).reduce((a, b) => a + b, 0);
       if (/advances/i.test(row.label)) advances = true;
       if (side === "out" && total > 0) owed = true;
-      rows.push(row.text);
+      rows.push(`${row.label}: ${row.cells.map(f2).join(" ")}`);
     }
     if (advances && owed) return { page: p.num, ...sum, rows };
   }

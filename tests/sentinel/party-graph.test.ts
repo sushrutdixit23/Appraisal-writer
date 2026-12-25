@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseNotes, readAnnualNotes, serialiseNotes, type AnnualNotes } from "../../app/sentinel/lib/autofill/notes";
-import { collectParties, MAX_PARTIES, type NoteParty } from "../../app/sentinel/lib/autofill/notes/parties";
+import { collectParties, MAX_PARTIES, namedRows, type NoteParty } from "../../app/sentinel/lib/autofill/notes/parties";
 import type { PartyRow } from "../../app/sentinel/lib/autofill/notes/counterparty";
 import { buildPartyGraph, kindsLine, sharedParties } from "../../app/sentinel/lib/partyGraph";
 import { st, ws } from "./helpers";
@@ -74,4 +74,30 @@ Zed Metals Limited 33 30
 Kite Mobility Limited 14 10`;
   const got = readAnnualNotes([{ num: 77, text }]).parties!;
   assert.deepEqual(got.slice(0, 3).map((x) => [x.name, x.kind, x.amount, x.page, x.unit]), [["Zed Metals Limited", "purchase", 90, 77, "crore"], ["Zed Metals Limited", "sale", 33, 77, "crore"], ["Orbit Holdings Limited", "loan_given", 25, 77, "crore"]]);
+});
+
+// The next layouts are how real reports of FY2016 to FY2019 print it, with invented names and figures.
+const RP = "Transactions with related parties\n(` in crores)\n";
+const found = (text: string) => namedRows([{ num: 7, text: RP + text }]).map((x) => [x.kind, x.name, x.amount, x.previous, x.relation]);
+
+test("company names under a transaction heading: columns that add to a total, this year and last, and a single figure", () => {
+  assert.deepEqual(found("PURCHASE OF GOODS / POWER AND FUEL /\nSERVICES\nKite Energy Limited - - 21.43 21.43\n- - 90.91 90.91\nOthers 1 1 1 3\nTotal 1 1 22.43 24.43"), [["purchase", "Kite Energy Limited", 21.43, null, null]]);
+  assert.deepEqual(found("Loans given\nOrbit Estates Private Limited 26.80 4.63\nLoans taken\nHarbour Finance Limited 90.00 10.00"), [["loan_given", "Orbit Estates Private Limited", 26.8, 4.63, null]]);
+  assert.deepEqual(found("2 Sale of goods/contract revenue & services\nSubsidiaries, including: 771.41\nKite Metro Limited 95.17\nAssociates & joint ventures, including: 74.54\nOrbit Electronics Limited 37.33"),
+    [["sale", "Kite Metro Limited", 95.17, null, "subsidiary"], ["sale", "Orbit Electronics Limited", 37.33, null, null]]);
+});
+
+test("names are not taken from balances, money received, advances for goods, a class of party, or a page about something else", () => {
+  for (const h of ["Trade receivables", "Guarantees given outstanding", "Loans repaid", "Advance towards purchase of coffee", "Advance towards\npurchase of coffee", "Sale of investments", "Interest on loans given"]) assert.deepEqual(found(`${h}\nKite Energy Limited 26.80 4.63`), [], h);
+  assert.deepEqual(found("Sale of goods\nJoint Ventures 163.40 100.00\nKite and Sons family trust fund beneficiaries 5 5"), []);
+  assert.deepEqual(found("Sale of goods\nKite Energy Limited 5 6 7 90"), []); // columns that do not add up: which figure is the total is not known
+  assert.deepEqual(namedRows([{ num: 7, text: "Sale of goods\nKite Energy Limited 26.80 4.63" }]), []);
+});
+
+test("the largest party comes first even when two pages use different units, and a row naming a class of party is never a party", () => {
+  const out = collectParties([{ num: 1, text: "(` in Million)" }, { num: 2, text: "(` in crore)" }], [
+    { party: "Kite Limited", type: "other", kind: "sale", heading: "", current: 500, previous: 0, page: 1, text: "" },
+    { party: "Orbit Limited", type: "other", kind: "sale", heading: "", current: 80, previous: 0, page: 2, text: "" },
+    { party: "Joint Ventrues", type: "other", kind: "sale", heading: "", current: 900, previous: 0, page: 2, text: "" }], [], []);
+  assert.deepEqual(out.map((x) => x.name), ["Orbit Limited", "Kite Limited"]);
 });

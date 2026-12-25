@@ -40,8 +40,8 @@ const figureOf = (title: string): { figure: number | null; figure_text: string |
 };
 const DAY = 86_400_000;
 
-/** At least three annual years on one basis, two of them with notes; otherwise null (two years are what "What changed" is for). Years with no statement at all, between
- * the first and the last, are shown as columns with no report. */
+/** From the first annual report on file to the last, on one basis, when that spans at least three years; otherwise null (two years are what "What changed" is for). Years
+ * between them with no report are shown as columns with no report. */
 export function buildNotesTimeline(workspace: Workspace, statements: FinancialStatement[]): NotesTimeline | null {
   const fy = statements.filter((s) => s.workspace_id === workspace.id && s.period_type === "FY");
   const on = fy.filter((s) => s.basis === workspace.comparison_basis);
@@ -74,6 +74,9 @@ export function buildNotesTimeline(workspace: Workspace, statements: FinancialSt
     }
     years.push(y);
   }
+  // The grid runs from the first report to the last: figures typed in for later years are not years a report is missing from the middle of.
+  while (years.length && !years[years.length - 1].has_report) years.pop();
+  while (years.length && !years[0].has_report) years.shift();
   if (years.length < 3 || years.filter((y) => y.has_report).length < 2) return null;
 
   const keys = new Map<string, { where: string; kind: string }>();

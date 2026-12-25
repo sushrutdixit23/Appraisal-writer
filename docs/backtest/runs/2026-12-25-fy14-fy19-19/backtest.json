@@ -1,0 +1,441 @@
+{
+  "run_on": "2026-12-25",
+  "summary": {
+    "catch": {
+      "n": 12,
+      "flagged": 8,
+      "rate": 0.6666666666666666,
+      "interval": [
+        0.3906175873976139,
+        0.8618821601026386
+      ]
+    },
+    "catch_unseen": {
+      "n": 6,
+      "flagged": 5,
+      "rate": 0.8333333333333334,
+      "interval": [
+        0.4364905634363539,
+        0.9699474141282696
+      ]
+    },
+    "catch_seen": {
+      "n": 6,
+      "flagged": 3,
+      "rate": 0.5,
+      "interval": [
+        0.1876128068994087,
+        0.8123871931005913
+      ]
+    },
+    "false_alarm": {
+      "n": 3,
+      "flagged": 0,
+      "rate": 0,
+      "interval": [
+        0,
+        0.5615060804490177
+      ]
+    },
+    "hard_controls": {
+      "n": 2,
+      "flagged": 0,
+      "rate": 0,
+      "interval": [
+        0,
+        0.6576280471103807
+      ]
+    },
+    "by_check": [
+      {
+        "check": "auditor_report",
+        "cases": 6,
+        "controls": 0,
+        "case_files": [
+          "case-bhushansteel-fy16",
+          "case-gvkpower-fy16",
+          "case-jyotistructures-fy16",
+          "case-lancoinfratech-fy16",
+          "case-monnetispat-fy16",
+          "case-videocon-fy17"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "caro:caro16_viii",
+        "cases": 4,
+        "controls": 0,
+        "case_files": [
+          "case-bhushansteel-fy16",
+          "case-lancoinfratech-fy16",
+          "case-unitech-fy17",
+          "case-videocon-fy17"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "caro:caro16_iii_a",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-unitech-fy17"
+        ],
+        "control_files": []
+      },
+      {
+        "check": "disclosures:disclosure_auditor_resigned",
+        "cases": 1,
+        "controls": 0,
+        "case_files": [
+          "case-alok-fy16"
+        ],
+        "control_files": []
+      }
+    ],
+    "left_out": [
+      {
+        "file": "case-gammon-fy18",
+        "flagged": false,
+        "why": "No event: IBBI lists 25 tribunal orders on it up to April 2024 and none is an admission"
+      },
+      {
+        "file": "case-hcc-fy18",
+        "flagged": true,
+        "why": "No event found: its lenders restructured the debt outside the insolvency code (completed September 2022). The 2018 insolvency was its affiliate Lavasa, not HCC"
+      },
+      {
+        "file": "case-jaypeeinfratech-fy17",
+        "flagged": false,
+        "why": "Its report came out after the event: its notice is dated 29 November 2017 and signed by the resolution professional"
+      },
+      {
+        "file": "case-wockhardt-fy14",
+        "flagged": false,
+        "why": "No event found after the report. A winding-up petition was admitted and then stayed in March 2011, three years before it"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "file": "case-alok-fy16",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "disclosures:disclosure_auditor_resigned"
+      ],
+      "high": 1,
+      "medium": 3,
+      "flagged": true,
+      "top": "[Events the company discloses] p.67 The auditor has resigned (p. 67)",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-bhushansteel-fy16",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 0,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.34 The auditor's CARO 2016 answer on default on borrowings is not the clean one",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-ccd-fy19",
+      "label": "case",
+      "seen": true,
+      "flags": [],
+      "high": 0,
+      "medium": 1,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing"
+      ]
+    },
+    {
+      "file": "case-dhfl-fy18",
+      "label": "case",
+      "seen": false,
+      "flags": [],
+      "high": 0,
+      "medium": 0,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-gammon-fy18",
+      "label": "case",
+      "seen": true,
+      "not_counted": "No event: IBBI lists 25 tribunal orders on it up to April 2024 and none is an admission",
+      "flags": [],
+      "high": 0,
+      "medium": 3,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers"
+      ]
+    },
+    {
+      "file": "case-gvkpower-fy16",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "auditor_report"
+      ],
+      "high": 1,
+      "medium": 1,
+      "flagged": true,
+      "top": "auditor's report: qualified",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-hcc-fy18",
+      "label": "case",
+      "seen": true,
+      "not_counted": "No event found: its lenders restructured the debt outside the insolvency code (completed September 2022). The 2018 insolvency was its affiliate Lavasa, not HCC",
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 4,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.74 The auditor's CARO 2016 answer on default on borrowings is not the clean one (standalone)",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses"
+      ]
+    },
+    {
+      "file": "case-ilfstransport-fy18",
+      "label": "case",
+      "seen": true,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-jaypeeinfratech-fy17",
+      "label": "case",
+      "seen": true,
+      "not_counted": "Its report came out after the event: its notice is dated 29 November 2017 and signed by the resolution professional",
+      "flags": [],
+      "high": 0,
+      "medium": 3,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Contingent liabilities",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-jyotistructures-fy16",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "auditor_report"
+      ],
+      "high": 1,
+      "medium": 2,
+      "flagged": true,
+      "top": "auditor's report: qualified",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-lancoinfratech-fy16",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 2,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.81 The auditor's CARO 2016 answer on default on borrowings is not the clean one",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-monnetispat-fy16",
+      "label": "case",
+      "seen": false,
+      "flags": [
+        "auditor_report"
+      ],
+      "high": 1,
+      "medium": 2,
+      "flagged": true,
+      "top": "auditor's report: qualified",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-parabolic-fy16",
+      "label": "case",
+      "seen": true,
+      "flags": [],
+      "high": 0,
+      "medium": 2,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Auditor's CARO answers",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "case-unitech-fy17",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "caro:caro16_iii_a",
+        "caro:caro16_viii"
+      ],
+      "high": 2,
+      "medium": 1,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.55 The auditor's CARO 2016 answer on terms of loans, guarantees or investments prejudicial to the company is not the clean one (standalone)",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "Contingent liabilities",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-videocon-fy17",
+      "label": "case",
+      "seen": true,
+      "flags": [
+        "caro:caro16_viii",
+        "auditor_report"
+      ],
+      "high": 2,
+      "medium": 1,
+      "flagged": true,
+      "top": "[Auditor's CARO answers] p.52 The auditor's CARO 2016 answer on default on borrowings is not the clean one",
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "case-wockhardt-fy14",
+      "label": "case",
+      "seen": true,
+      "not_counted": "No event found after the report. A winding-up petition was admitted and then stayed in March 2011, three years before it",
+      "flags": [],
+      "high": 0,
+      "medium": 1,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Auditor's CARO answers",
+        "Contingent liabilities",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "control-jswsteel-fy16",
+      "label": "control",
+      "hard": true,
+      "flags": [],
+      "high": 0,
+      "medium": 1,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Ratios the company discloses",
+        "When borrowings fall due"
+      ]
+    },
+    {
+      "file": "control-lt-fy16",
+      "label": "control",
+      "hard": false,
+      "flags": [],
+      "high": 0,
+      "medium": 1,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "Contingent liabilities",
+        "When borrowings fall due",
+        "Related-party transactions"
+      ]
+    },
+    {
+      "file": "control-tatasteel-fy16",
+      "label": "control",
+      "hard": true,
+      "flags": [],
+      "high": 0,
+      "medium": 3,
+      "flagged": false,
+      "top": null,
+      "not_read": [
+        "Receivables ageing",
+        "When borrowings fall due"
+      ]
+    }
+  ]
+}

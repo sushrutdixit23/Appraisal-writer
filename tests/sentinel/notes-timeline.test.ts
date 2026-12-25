@@ -68,3 +68,10 @@ test("a new warning is called new only against the years that were read, and its
   const c = t!.rows[0].cells[3];
   assert.equal(c.state === "raised" && c.figure_text, "8.5%");
 });
+
+test("years typed in after the last report, or before the first, are not drawn as missing reports", () => {
+  assert.equal(buildNotesTimeline(W, [year(25, [AGE(1)]), year(26, [AGE(2)]), year(27, null), year(28, null), year(41, null)]), null);
+  const t = buildNotesTimeline(W, [year(20, null), year(23, [AGE(1)]), year(25, []), year(26, [AGE(2)]), year(27, null)]);
+  assert.deepEqual(t!.years.map((y) => [y.label, y.has_report]), [["FY23", true], ["FY24", false], ["FY25", true], ["FY26", true]]);
+  assert.equal(t!.rows[0].run, 1);
+});

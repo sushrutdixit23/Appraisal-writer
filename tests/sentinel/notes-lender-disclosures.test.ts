@@ -67,14 +67,39 @@ test("maturity pattern: the first month is three buckets and the year is seven; 
   assert.deepEqual(ids(ALM10), [["lender_alm_month", "medium"], ["lender_alm_year", "medium"]]);
 });
 
-test("maturity pattern: last year's table below is not added, a matched book is silent, and a row that does not add up is dropped", () => {
+test("maturity pattern: last year's table below is not added, a matched book is silent, and one row that does not add up leaves the table unread", () => {
   const twice = `${ALM10}\nMaturity pattern as at March 31, 2023\nDeposits 1 1 1 1 1 1 1 1 1 1 10\nAdvances 1 1 1 1 1 1 1 1 1 1 10`;
   assert.deepEqual(readMaturityPattern(page(twice))!.month, { in: 65, out: 200 });
   const matched = `Maturity pattern of certain items of assets and liabilities\nUpto 30/31 days Over 1 month upto 2 months 2-3 months 3-6 months 6 months-1 year 1-3 years 3-5 years Over 5 years Total
 Advances 100 100 100 200 300 800 300 100 2000\nBorrowings 90 90 90 180 280 700 300 0 1730`;
   assert.deepEqual(readMaturityPattern(page(matched))!.month, { in: 100, out: 90 });
   assert.deepEqual(ids(matched), []);
-  assert.equal(readMaturityPattern(page(matched.replace("1730", "2730"))), null); // no borrowing row left, so nothing is claimed
+  assert.equal(readMaturityPattern(page(matched.replace("1730", "2730"))), null);
+});
+
+// The layouts below are how real reports print it (figures changed): a label broken over two lines, a bracketed second line, and one figure to a line.
+const HEAD = "Maturity pattern of certain items of assets and liabilities - As at March 31, 2019\nUpto 1 month Over 1 month to 2 months\n";
+
+test("maturity pattern: labels broken over lines and one figure to a line are read, and no borrowings row is lost", () => {
+  const broken = `${HEAD}Liabilities\nBorrowing from 100 10 10 10 10 10 10 - 160\nBanks\nMarket 50 10 10 10 10 10 10 10 120\nBorrowings\nAssets\nAdvances (Net 90 10 10 10 10 10 10 10 160\nof Provision)\nForeign currency\nassets - - - - - - - - -`;
+  assert.deepEqual(readMaturityPattern(page(broken))!.month, { in: 90, out: 150 });
+  const bracket = `${HEAD}Public deposits 5 5 5 5 5 5 5 \u2013 35\nAdvances\n(Receivables under financing activity) 90 10 10 10 10 10 10 10 160\nBorrowings\n(Other than public deposits) 50 10 10 10 10 10 10 10 120`;
+  assert.deepEqual(readMaturityPattern(page(bracket))!.month, { in: 90, out: 55 });
+  const stacked = `${HEAD}Advances\n \n90\n10\n10\n10\n10\n10\n10\n10\n160\nReserves & surplus\n- \n- \n- \n- \n- \n- \n- 500\n500\nBorrowings\n50\n10\n10\n10\n10\n10\n10\n10\n120`;
+  assert.deepEqual(readMaturityPattern(page(stacked))!.month, { in: 90, out: 50 });
+});
+
+test("maturity pattern: a full row that cannot be placed leaves the table unread, because it may be money owed", () => {
+  const t = `${HEAD}Advances 90 10 10 10 10 10 10 10 160\nBorrowings 50 10 10 10 10 10 10 10 120`;
+  assert.ok(readMaturityPattern(page(t)));
+  assert.equal(readMaturityPattern(page(`${t}\nCommercial paper 80 - - - - - - - 80`)), null);
+});
+
+test("maturity pattern: last year's table on its own page is never read as this year's", () => {
+  const t = (y: number, b: number) => `Maturity pattern of certain items of assets and liabilities as at March 31, ${y}\nAdvances 90 10 10 10 10 10 10 10 160\nBorrowings ${b} 10 10 10 10 10 10 10 ${b + 70}`;
+  const pages = (a: string, b: string) => [{ num: 1, text: a }, { num: 2, text: b }];
+  assert.equal(readMaturityPattern(pages(t(2018, 300), t(2019, 50)))!.month.out, 50);
+  assert.equal(readMaturityPattern(pages(t(2018, 300), "Maturity pattern of certain items as at March 31, 2019\n(printed sideways)")), null);
 });
 
 test("only a lender's report is read this way, and the findings reach the stored notes", () => {
