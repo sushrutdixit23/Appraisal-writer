@@ -6,6 +6,9 @@ on:
     paths: [shots-tool/**, .github/workflows/shots.yml]
 permissions:
   contents: write
+concurrency:
+  group: shots
+  cancel-in-progress: true
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -45,4 +48,5 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add shots demo-before.log demo-after.log || true
           git commit -m "Screenshots from run ${GITHUB_RUN_ID}" || exit 0
+          git pull --rebase -X theirs origin claude/sentinel-shots || true
           git push

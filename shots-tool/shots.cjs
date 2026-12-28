@@ -42,8 +42,9 @@ const SIZES = [["desktop", 1440, 900], ["phone", 390, 844]];
     await ctx.close();
   }
   if (site) {
-    for (const [size, w, h] of SIZES) {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    for (const [size0, w, h] of [...SIZES, ["desktop-night", 1440, 900], ["phone-night", 390, 844]]) {
+      const size = size0;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: size.includes("night") ? "dark" : "light" });
       const page = await ctx.newPage();
       await page.goto("http://localhost:8099/index.html", { waitUntil: "networkidle" });
       await page.waitForTimeout(2000);
