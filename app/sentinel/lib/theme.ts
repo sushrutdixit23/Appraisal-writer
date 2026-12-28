@@ -36,9 +36,9 @@ export const T = {
   faint: "#9AA1AD", // decoration only - rules, borders; never text
   gold: L.mark, // decoration only - markers, focus rings; never text
   slate: L.inkSoft, // secondary
-  green: L.positive, // approved / healthy
+  green: "#0F6B34", // approved / healthy, as text (darker than the button green so it reads on washes)
   ochre: "#7A5200", // pending / watch / caution
-  oxblood: L.negative, // rejected / critical / negative
+  oxblood: "#A3261A", // rejected / critical, as text (darker than the button red so it reads on washes)
   concern: "#A14A1E", // a step between watch and critical
   info: L.link,
   chartPrimary: L.ink,
