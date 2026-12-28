@@ -15,7 +15,7 @@ type RequestRow = { id: string; period_end_date: string; due_date: string | null
 type DraftRow = { id: string; request_id: string; source_file: string; result: AutofillResult };
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
-const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer" };
+const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
 const ghost: React.CSSProperties = { ...btn, background: "transparent", color: T.ink, border: `1px solid ${T.rule}` };
 
 export function DataRequests({ workspaceId, onAddDraft }: { workspaceId: string; onAddDraft: (file: { name: string; result: AutofillResult; unit: AutofillResult["unit"]["unit"] }) => void }) {
@@ -89,7 +89,7 @@ export function DataRequests({ workspaceId, onAddDraft }: { workspaceId: string;
           </form>
           {error && <p role="alert" style={{ fontSize: "0.82rem", color: T.oxblood, margin: "0.6rem 0 0 0" }}>{error}</p>}
           {link && (
-            <div role="status" data-testid="request-link" style={{ marginTop: "0.8rem", padding: "0.6rem 0.8rem", background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, fontSize: "0.82rem" }}>
+            <div role="status" data-testid="request-link" style={{ marginTop: "0.8rem", padding: "0.6rem 0.8rem", background: T.accentSoft, border: `1px solid ${T.rule}`, fontSize: "0.82rem" }}>
               Send this link to the CA. It is shown <strong>once</strong>; only a hash of it is kept. It takes one file and runs out after {LINK_DAYS} days; reopen the request below to take another.
               <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", marginTop: "0.4rem" }}>
                 <code style={{ wordBreak: "break-all", flex: 1 }}>{link}</code>

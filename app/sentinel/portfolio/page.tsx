@@ -116,7 +116,7 @@ export default function PortfolioPage() {
   const th: React.CSSProperties = { textAlign: "left", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.65rem 0.7rem", borderBottom: `1px solid ${T.rule}`, verticalAlign: "top" };
   const field: React.CSSProperties = { font: "inherit", fontSize: "0.88rem", padding: "0.4rem 0.55rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
-  const button: React.CSSProperties = { font: "inherit", fontSize: "0.85rem", padding: "0.45rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: "#fff", cursor: "pointer" };
+  const button: React.CSSProperties = { font: "inherit", fontSize: "0.85rem", padding: "0.45rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: "#fff", cursor: "pointer" };
   const ghost: React.CSSProperties = { ...button, background: "transparent", color: T.accent };
 
   return (

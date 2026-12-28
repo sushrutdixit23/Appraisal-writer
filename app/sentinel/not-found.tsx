@@ -12,7 +12,7 @@ export default function SentinelNotFound() {
       <p style={{ fontSize: "0.92rem", lineHeight: 1.6, color: T.ink, margin: "0 0 1.2rem 0" }}>
         The link may be mistyped, or the project it pointed to may have been removed.
       </p>
-      <Link href="/sentinel/projects" style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.accent, borderRadius: 3, padding: "0.55rem 1rem", textDecoration: "none", display: "inline-block" }}>
+      <Link href="/sentinel/projects" style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.positive, borderRadius: 3, padding: "0.55rem 1rem", textDecoration: "none", display: "inline-block" }}>
         All projects
       </Link>
     </div>

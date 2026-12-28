@@ -135,7 +135,7 @@ export function SignedQuote({ text, signedAt }: { text: string; signedAt: string
         margin: "0.6rem 0 0 0",
         padding: "0.7rem 1.1rem 0.6rem 1.2rem",
         background: T.card,
-        borderLeft: `4px solid ${T.green}`,
+        border: `1px solid ${T.rule}`, 
       }}
     >
       <p style={{ fontFamily: READING, fontStyle: "normal", fontSize: "0.97rem", lineHeight: 1.75, margin: 0, whiteSpace: "pre-wrap" }}>{text}</p>
@@ -194,7 +194,7 @@ export function ConfidenceBar({ score, signals }: { score: number; signals: Reco
 export function GroundingWarning({ warnings }: { warnings: string[] | null | undefined }) {
   if (!warnings || warnings.length === 0) return null;
   return (
-    <div style={{ margin: "0.7rem 0", padding: "0.5rem 0.8rem", borderLeft: `3px solid ${T.oxblood}`, background: T.card }}>
+    <div style={{ margin: "0.7rem 0", padding: "0.5rem 0.8rem", border: `1px solid ${T.rule}`, background: T.card }}>
       <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: T.oxblood, margin: "0 0 0.3rem 0" }}>
         Unverified figure{warnings.length > 1 ? "s" : ""} in this narrative
       </p>
@@ -245,7 +245,7 @@ export const btnBase: React.CSSProperties = {
   color: T.ink,
   cursor: "pointer",
 };
-export const btnPrimary: React.CSSProperties = { ...btnBase, border: `1px solid ${T.accent}`, background: T.accent, color: T.background };
+export const btnPrimary: React.CSSProperties = { ...btnBase, border: `1px solid ${T.positive}`, background: T.positive, color: T.background };
 
 export const PRIORITY_COLOR: Record<string, string> = {
   High: T.oxblood,
@@ -265,7 +265,7 @@ export function RecommendationCard({
       style={{
         background: T.background,
         border: `1px solid ${T.rule}`,
-        borderLeft: `2px solid ${PRIORITY_COLOR[rec.priority] ?? T.inkSoft}`,
+        
         padding: "0.9rem 1.1rem",
         marginBottom: "0.7rem",
       }}

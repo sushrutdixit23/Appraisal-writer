@@ -405,7 +405,7 @@ export default function InvestigationQueuePage() {
                 />
                 <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.8rem" }}>
                   <button style={btnPrimary} onClick={() => decide(inv, "approve")}>Approve</button>
-                  <button style={btnBase} onClick={() => decide(inv, "reject")}>Reject</button>
+                  <button style={{ ...btnBase, border: `1px solid ${T.negative}`, color: T.negative }} onClick={() => decide(inv, "reject")}>Reject</button>
                   <button style={btnBase} disabled={generating !== null} onClick={() => generateDraft(workspaceId, periodLabel)}>
                     {generating === workspaceId ? "Regenerating\u2026" : "Regenerate draft"}
                   </button>
@@ -416,7 +416,7 @@ export default function InvestigationQueuePage() {
             {inv && (inv.status === "approved" || inv.status === "edited" || inv.status === "rejected") && (
               <div style={{ marginTop: "0.8rem" }}>
                 {inv.status === "rejected" ? (
-                  <p style={{ fontSize: "0.85rem", color: T.inkSoft, margin: 0, padding: "0.6rem 0 0.6rem 1rem", borderLeft: `3px solid ${T.oxblood}` }}>
+                  <p style={{ fontSize: "0.85rem", color: T.inkSoft, margin: 0, padding: "0.6rem 0 0.6rem 1rem", border: `1px solid ${T.rule}`}}>
                     {inv.reviewer_notes ?? "No notes given."}
                   </p>
                 ) : (

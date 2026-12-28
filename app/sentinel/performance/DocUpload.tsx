@@ -113,7 +113,7 @@ export function DocUploader({ label, accept, testid, noun, describe, state }: { 
               </li>
             ))}
           </ul>
-          <button type="button" disabled={busy || !okCount} onClick={() => void saveAll()} style={{ background: T.accent, color: "#fff", border: 0, padding: "0.45rem 0.9rem", cursor: "pointer" }} data-testid={`${testid}-save`}>
+          <button type="button" disabled={busy || !okCount} onClick={() => void saveAll()} style={{ background: T.positive, color: "#fff", border: 0, padding: "0.45rem 0.9rem", cursor: "pointer" }} data-testid={`${testid}-save`}>
             Save {okCount} {noun}{okCount === 1 ? "" : "s"}
           </button>{" "}
           <button type="button" disabled={busy} onClick={discard} style={{ background: "transparent", border: `1px solid ${T.rule}`, padding: "0.45rem 0.9rem", cursor: "pointer" }}>Discard</button>

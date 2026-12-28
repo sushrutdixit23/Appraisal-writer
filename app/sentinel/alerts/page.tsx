@@ -17,7 +17,7 @@ type Company = { id: string; company_name: string; role: "maker" | "checker" };
 type Step = { action: string; by: string; from_status: string | null; to_status: string; outcome: string | null; note: string | null; at: string };
 
 const box = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1rem 1.3rem", marginBottom: "1rem" } as const;
-const btn = { background: T.accent, color: "#fff", border: "none", borderRadius: 3, padding: "0.35rem 0.8rem", fontSize: "0.82rem", cursor: "pointer" } as const;
+const btn = { background: T.positive, color: "#fff", border: "none", borderRadius: 3, padding: "0.35rem 0.8rem", fontSize: "0.82rem", cursor: "pointer" } as const;
 const quiet = { ...btn, background: "transparent", color: T.accent, border: `1px solid ${T.rule}` } as const;
 
 async function token(): Promise<string | null> {

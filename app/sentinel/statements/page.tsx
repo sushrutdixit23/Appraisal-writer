@@ -24,6 +24,10 @@ import { StatementTable, type StatementRowDef } from "../lib/viz/StatementTable"
 import { Waterfall } from "../lib/viz/Waterfall";
 import { VIZ } from "../lib/viz/tokens";
 import { SERIF, T } from "../lib/theme";
+import { Segmented } from "../lib/motion";
+
+const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.positive, color: "#fff", whiteSpace: "nowrap" };
+const ghostBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8125rem", fontWeight: 600, height: 36, padding: "0 0.85rem", border: `1px solid ${T.rule}`, borderRadius: 8, background: T.card, color: T.ink, whiteSpace: "nowrap", cursor: "pointer" };
 import type { FinancialStatement, Workspace } from "../lib/types";
 
 type RowDef = {
@@ -271,7 +275,7 @@ export default function FinancialStatementsPage() {
 
   return (
     <div>
-      <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>
+      <h1 style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "2.4rem", letterSpacing: "-0.025em", margin: 0 }}>
         Financial Statements
       </h1>
       <p
@@ -279,61 +283,37 @@ export default function FinancialStatementsPage() {
           fontSize: "0.8125rem",
           fontWeight: 500,
           color: T.inkSoft,
-          margin: "0.45rem 0 1.5rem 0",
+          margin: "0.45rem 0 1rem 0",
         }}
       >
         Income Statement — {du.ownLabel(workspace.currency_unit)}{du.unit === "as_reported" ? ", all figures as reported" : ", converted for display"}
       </p>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.2rem" }}>
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-          <select aria-label="Company" value={subjectId} onChange={(e) => setSubjectId(e.target.value)} style={selectStyle}>
-            {workspaces.map((w) => (
-              <option key={w.id} value={w.id}>
-                {workspaceOptionLabel(w, userId)}
-              </option>
-            ))}
-          </select>
-          <label style={{ fontSize: "0.8rem", color: T.inkSoft, display: "flex", alignItems: "center", gap: 6 }}>
-            <input type="checkbox" checked={commonSize} onChange={(e) => setCommonSize(e.target.checked)} />
-            Show as % of revenue
-          </label>
-        </div>
-        <div style={{ display: "flex", gap: "0.6rem" }}>
-          <button
-            onClick={() => downloadCsv(workspace, periods, du.unit)}
-            style={{
-              fontFamily: "inherit",
-              fontSize: "0.85rem",
-              fontWeight: 500,
-              padding: "0.5rem 1.1rem",
-              border: `1px solid ${T.ink}`,
-              borderRadius: 3,
-              background: "transparent",
-              color: T.ink,
-              cursor: "pointer",
-            }}
-          >
-            Download CSV
-          </button>
-          <button
-            onClick={exportXlsx}
-            disabled={downloadingXlsx}
-            style={{
-              fontFamily: "inherit",
-              fontSize: "0.85rem",
-              fontWeight: 500,
-              padding: "0.5rem 1.1rem",
-              border: `1px solid ${T.ink}`,
-              borderRadius: 3,
-              background: "transparent",
-              color: T.ink,
-              cursor: downloadingXlsx ? "default" : "pointer",
-              opacity: downloadingXlsx ? 0.6 : 1,
-            }}
-          >
-            {downloadingXlsx ? "Generating Excel\u2026" : "Export Excel"}
-          </button>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem 1rem", marginBottom: "1rem" }}>
+        <select aria-label="Company" value={subjectId} onChange={(e) => setSubjectId(e.target.value)} style={{ ...selectStyle, height: 44, borderRadius: 8 }}>
+          {workspaces.map((w) => (
+            <option key={w.id} value={w.id}>
+              {workspaceOptionLabel(w, userId)}
+            </option>
+          ))}
+        </select>
+        <Segmented
+          id="statements-view"
+          label="Show figures as"
+          value={commonSize ? "pct" : "abs"}
+          options={[{ value: "abs", label: "Amounts" }, { value: "pct", label: "% of revenue" }] as const}
+          onChange={(v) => setCommonSize(v === "pct")}
+        />
+        <span style={{ flex: 1 }} />
+        <button onClick={exportXlsx} disabled={downloadingXlsx} style={{ ...primaryBtn, cursor: downloadingXlsx ? "default" : "pointer", opacity: downloadingXlsx ? 0.6 : 1 }}>
+          {downloadingXlsx ? "Generating Excel\u2026" : "Export Excel"}
+        </button>
+      </div>
+      <div role="group" aria-label="Other downloads" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", marginBottom: "1.5rem" }}>
+        <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: T.inkSoft, marginRight: "0.25rem" }}>Other downloads</span>
+        <button onClick={() => downloadCsv(workspace, periods, du.unit)} style={ghostBtn}>
+          Download CSV
+        </button>
           {([
             ["xlsx", "facts", "Data for Excel and Power BI", "Excel Tables (SentinelFacts, SentinelFindings) with a Read me sheet"],
             ["csv", "facts", "Data as CSV", "One row per period and line, reported and computed ratios"],
@@ -349,13 +329,12 @@ export default function FinancialStatementsPage() {
                 disabled={downloadingData !== null}
                 title={hint}
                 data-testid={`export-data-${key}`}
-                style={{ fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 500, padding: "0.5rem 1.1rem", border: `1px solid ${T.ink}`, borderRadius: 3, background: "transparent", color: T.ink, cursor: downloadingData ? "default" : "pointer", opacity: downloadingData ? 0.6 : 1 }}
+                style={{ ...ghostBtn, cursor: downloadingData ? "default" : "pointer", opacity: downloadingData ? 0.6 : 1 }}
               >
                 {downloadingData === key ? "Preparing\u2026" : label}
               </button>
             );
           })}
-        </div>
       </div>
 
       {periods.length === 0 ? (
@@ -366,7 +345,7 @@ export default function FinancialStatementsPage() {
               <p style={{ fontSize: "0.88rem", color: T.inkSoft, margin: "0 auto 1.1rem auto", maxWidth: 480, lineHeight: 1.55 }}>
                 Import an annual report or results PDF, a CSV or an Excel sheet. Every period found is previewed with the line each figure came from before anything is saved.
               </p>
-              <Link href={`/sentinel/projects/${workspace.id}/import`} style={{ display: "inline-block", textDecoration: "none", fontSize: "0.88rem", fontWeight: 600, color: T.background, background: T.accent, padding: "0.6rem 1.4rem", borderRadius: 3 }}>
+              <Link href={`/sentinel/projects/${workspace.id}/import`} style={{ display: "inline-block", textDecoration: "none", fontSize: "0.88rem", fontWeight: 600, color: T.background, background: T.positive, padding: "0.6rem 1.4rem", borderRadius: 3 }}>
                 Import a file
               </Link>
             </>

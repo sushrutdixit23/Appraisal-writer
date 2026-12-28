@@ -42,8 +42,8 @@ import type { FinancialStatement } from "../../lib/types";
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
 const eyebrow: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: 0 };
 const btn: React.CSSProperties = {
-  display: "inline-block", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 500, padding: "0.5rem 1.1rem", border: `1px solid ${T.accent}`, borderRadius: 3,
-  background: T.accent, color: T.background, textDecoration: "none", cursor: "pointer",
+  display: "inline-block", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 500, padding: "0.5rem 1.1rem", border: `1px solid ${T.positive}`, borderRadius: 3,
+  background: T.positive, color: T.background, textDecoration: "none", cursor: "pointer",
 };
 const btnGhost: React.CSSProperties = { ...btn, background: "transparent", color: T.ink };
 
@@ -177,7 +177,7 @@ export default function ProjectOverviewPage() {
       </div>
 
       {error && (
-        <p role="alert" style={{ fontSize: "0.85rem", background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
+        <p role="alert" style={{ fontSize: "0.85rem", background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
           Could not load every figure: {error}
         </p>
       )}
@@ -219,16 +219,16 @@ export default function ProjectOverviewPage() {
         const top = read.read_first.slice(0, 3);
         return (
           <section aria-label="Verdict" data-testid="verdict-strip" data-tone={read.verdict.tone} style={{ ...card, marginBottom: "1.8rem", padding: 0, overflow: "hidden", borderTop: `3px solid ${T.accent}` }}>
-            <div style={{ display: "flex", borderLeft: `6px solid ${colour}`, background: tone.wash }}>
+            <div style={{ display: "flex", border: `1px solid ${T.rule}`, background: tone.wash }}>
               <div style={{ padding: "1.1rem 1.4rem", minWidth: 0, flex: 1 }}>
                 <p style={{ ...eyebrow, margin: 0, display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
-                  <span><span aria-hidden="true" style={{ color: T.gold }}>{"\u25c6"}</span> Credit read{read.period_label ? `, ${read.period_label}` : ""}</span>
+                  <span>Credit read{read.period_label ? `, ${read.period_label}` : ""}</span>
                   <span data-testid="verdict-status" style={{ color: colour, fontWeight: 700 }}>{tone.label}</span>
                 </p>
                 <p data-testid="verdict-headline" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.45rem", lineHeight: 1.3, margin: "0.45rem 0 0 0", color: T.ink }}>{read.verdict.headline}</p>
-                <ul aria-label="Counts" style={{ listStyle: "none", margin: "0.8rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+                <ul aria-label="Counts" style={{ listStyle: "none", margin: "0.8rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.35rem 1.4rem" }}>
                   {verdictChips(read).map((c) => (
-                    <li key={c.key} data-testid="verdict-chip" data-key={c.key} style={{ fontSize: "0.76rem", fontWeight: 600, padding: "0.2rem 0.6rem", borderRadius: 999, border: `1px solid ${BRAND[c.colour]}`, color: BRAND[c.colour], background: T.card }}>{c.text}</li>
+                    <li key={c.key} data-testid="verdict-chip" data-key={c.key} style={{ fontSize: "0.875rem", fontWeight: 600, color: BRAND[c.colour] }}>{c.text}</li>
                   ))}
                 </ul>
               </div>
@@ -290,7 +290,7 @@ export default function ProjectOverviewPage() {
             aria-valuenow={done}
             style={{ height: 4, background: T.rule, borderRadius: 2, margin: "0.7rem 0 0.4rem 0", overflow: "hidden" }}
           >
-            <div style={{ width: `${(done / steps.length) * 100}%`, height: "100%", background: T.accent }} />
+            <div style={{ width: `${(done / steps.length) * 100}%`, height: "100%", background: T.progress }} />
           </div>
           <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {steps.map((s) => (
