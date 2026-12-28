@@ -195,8 +195,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       >
         <div className="sn-aside-inner" style={{ width: 195, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
         <div style={{ paddingBottom: "0.9rem", borderBottom: `1px solid ${T.rule}`, marginBottom: "0.9rem" }}>
-          <Link href="/" style={{ textDecoration: "none" }}>
-          </Link>
           <Link href="/sentinel/projects" style={{ textDecoration: "none" }}>
             <p style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.5rem", color: T.accent, margin: 0, letterSpacing: "-0.01em" }}>Sentinel</p>
           </Link>
