@@ -70,7 +70,7 @@ export function ProjectSwitcher({ currentId }: { currentId: string }) {
           role="dialog"
           aria-label="Switch project"
           onKeyDown={onKey}
-          style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, width: 320, background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, boxShadow: "0 8px 24px rgba(0,0,0,0.12)", zIndex: 40 }}
+          style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, width: 320, background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, boxShadow: "0 8px 24px rgba(0,33,71,0.14)", zIndex: 40 }}
         >
           <input
             ref={search}
@@ -78,7 +78,7 @@ export function ProjectSwitcher({ currentId }: { currentId: string }) {
             placeholder="Find a project"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setActive(0); }}
-            style={{ width: "100%", boxSizing: "border-box", border: "none", borderBottom: `1px solid ${T.rule}`, padding: "0.65rem 0.8rem", fontFamily: "inherit", fontSize: "0.85rem", outline: "none", background: T.card, color: T.ink }}
+            style={{ width: "100%", boxSizing: "border-box", border: "none", borderBottom: `1px solid ${T.rule}`, padding: "0.65rem 0.8rem", fontFamily: "inherit", fontSize: "0.85rem", background: T.card, color: T.ink }}
           />
           <ul role="listbox" aria-label="Projects" style={{ listStyle: "none", margin: 0, padding: "0.25rem 0", maxHeight: 280, overflowY: "auto" }}>
             {shown.length === 0 && <li style={{ padding: "0.6rem 0.8rem", fontSize: "0.82rem", color: T.inkSoft }}>No project matches.</li>}

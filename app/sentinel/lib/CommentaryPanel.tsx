@@ -120,7 +120,7 @@ export function CommentaryPanel({ workspaceId, periodEnd, periodLabel, previousE
               {current.items.filter((i) => i.topic === t.key).map((i, n) => (
                 <div key={n} style={{ padding: "0.45rem 0" }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><Chip d={i.direction} /><span style={{ fontSize: "0.8125rem", color: T.inkSoft }}>{i.kind}</span><span style={{ fontSize: "0.9rem", fontWeight: 500 }}>{i.statement}</span></div>
-                  <div style={{ fontSize: "0.8rem", color: T.inkSoft, fontStyle: "normal", marginTop: 2, lineHeight: 1.5 }}>&ldquo;{i.quote}&rdquo;{i.speaker ? ` - ${i.speaker}` : ""}</div>
+                  <div className="sn-quote" style={{ fontSize: "0.8125rem", color: T.inkSoft, fontStyle: "normal", marginTop: 2, lineHeight: 1.5 }}>&ldquo;{i.quote}&rdquo;{i.speaker ? ` - ${i.speaker}` : ""}</div>
                 </div>
               ))}
             </div>

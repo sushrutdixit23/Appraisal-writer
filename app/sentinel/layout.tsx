@@ -44,11 +44,11 @@ const GLOBAL_CSS = `
   /* Links inside running text are underlined so they do not rely on colour alone (WCAG 1.4.1). */
   #sentinel-main p a, #sentinel-main li a { text-decoration: underline; text-underline-offset: 2px; }
   /* Fonts are self-hosted by next/font - see ./fonts.ts for why the old @import here never loaded. */
-  /* Cormorant Garamond's default figures are oldstyle (uneven height, can read as letters at
-     display size - "100" looked like "lOO"). Lining, tabular numerals everywhere, matching the
-     brand spec, also keeps ledger columns aligned. */
+  /* Lining, tabular numerals everywhere keep ledger columns aligned. */
   .sn-root { font-variant-numeric: lining-nums tabular-nums; }
-  .sn-root a:focus-visible, .sn-root button:focus-visible, .sn-root select:focus-visible, .sn-root input:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
+  .sn-root a:focus-visible, .sn-root button:focus-visible, .sn-root select:focus-visible, .sn-root input:focus-visible, .sn-root textarea:focus-visible, .sn-root summary:focus-visible, .sn-root [tabindex]:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
+  /* Quoted findings hang their opening quote mark outside the text edge, so every line starts on one edge. */
+  .sn-quote { text-indent: -0.45em; hanging-punctuation: first; }
   .sn-nav a { transition: background 120ms ease, color 120ms ease; }
   .sn-nav a:hover { background: rgba(0,33,71,0.06); color: ${T.sidebarText}; }
   .sn-unit-btn:hover { background: ${T.accentSoft}; }

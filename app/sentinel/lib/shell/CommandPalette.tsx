@@ -63,7 +63,7 @@ export function CommandPalette({ currentId, open, onClose }: { currentId: string
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
           else if (e.key === "Enter" && results[active]) { e.preventDefault(); run(results[active]); }
         }}
-        style={{ width: "min(560px, 92vw)", background: T.card, border: `1px solid ${T.rule}`, borderRadius: 4, boxShadow: "0 16px 48px rgba(0,0,0,0.25)", overflow: "hidden" }}
+        style={{ width: "min(560px, 92vw)", background: T.card, border: `1px solid ${T.rule}`, borderRadius: 4, boxShadow: "0 16px 48px rgba(0,33,71,0.24)", overflow: "hidden" }}
       >
         <input
           ref={input}
@@ -75,7 +75,7 @@ export function CommandPalette({ currentId, open, onClose }: { currentId: string
           placeholder="Type a command or search..."
           value={query}
           onChange={(e) => { setQuery(e.target.value); setActive(0); }}
-          style={{ width: "100%", boxSizing: "border-box", border: "none", borderBottom: `1px solid ${T.rule}`, padding: "0.9rem 1rem", fontFamily: "inherit", fontSize: "0.95rem", outline: "none", background: T.card, color: T.ink }}
+          style={{ width: "100%", boxSizing: "border-box", border: "none", borderBottom: `1px solid ${T.rule}`, padding: "0.9rem 1rem", fontFamily: "inherit", fontSize: "0.95rem", background: T.card, color: T.ink }}
         />
         <ul id="sn-palette-list" role="listbox" aria-label="Commands" style={{ listStyle: "none", margin: 0, padding: "0.3rem 0", maxHeight: "50vh", overflowY: "auto" }}>
           {results.length === 0 && <li style={{ padding: "0.8rem 1rem", color: T.inkSoft, fontSize: "0.85rem" }}>Nothing matches &quot;{query}&quot;.</li>}
