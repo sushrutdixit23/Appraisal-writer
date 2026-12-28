@@ -424,3 +424,54 @@ test("labels: normalisation drops brackets, numbering, notes and punctuation", (
   assert.equal(normaliseLabel("Depreciation & amortisation"), "depreciation and amortisation");
   assert.equal(normaliseLabel("Shareholders’ funds"), "shareholders funds");
 });
+
+// Layouts copied from real reports (figures as printed): each took a note number, or the day the accounts were signed, for a year's figure.
+// The closing rows, with `n` columns of made-up figures, are only there so the page is recognised as a balance sheet.
+const bsPage = (head: string, rows: string, n: number) => {
+  const row = (label: string, v: string) => `${label} \t${Array(n).fill(v).join(" \t")}`;
+  return [{ num: 1, text: [head, rows, "EQUITY AND LIABILITIES", row("Equity share capital", "1,230.00"), row("Other equity", "10,350.00"), row("Total equity", "11,580.00"), row("Total non-current liabilities", "20,400.00"), row("Total current liabilities", "15,600.00"), row("Total liabilities", "36,000.00")].join("\n") }];
+};
+const fieldsOf = (pages: { num: number; text: string }[]) => autofillFromPdfPages(pages).periods.map((p) => [p.period_end_date, p.fields.cash_and_equivalents?.value, p.fields.fixed_assets?.value]);
+
+test("signing dates printed above the table are not columns (Shriram Transport FY2020-21)", () => {
+  assert.deepEqual(readColumns(["April 29, 2021 April 29, 2021 April 29, 2021 April 29, 2021", "As at March 31, 2021", "As at March 31, 2020"]).map((c) => c.end_date), ["2021-03-31", "2020-03-31"]);
+  // an opening balance sheet keeps its column, or the other two shift
+  assert.deepEqual(readColumns(["As at March 31, 2024 As at March 31, 2023 As at April 1, 2022"]).map((c) => c.end_date), ["2024-03-31", "2023-03-31", "2022-04-01"]);
+});
+
+test("a long signature block above three columns: the note number is not this year's figure (Mahindra Finance FY2018-19)", () => {
+  const block = Array.from({ length: 34 }, (_, i) => (i % 2 ? "Director" : "[DIN: 00007563]")).join("\n");
+  const got = fieldsOf(bsPage(`Balance Sheet\nas at 31 March 2019\n${block}\nMumbai\n24 April 2019\nRs. in lakhs\nParticulars \tNote \tAs at\n31 March 2019\nAs at\n31 March 2018\nAs at\n01 April 2017`,
+    "ASSETS\na) Cash and cash equivalents \t3 \t50,167.74 \t27,190.38 \t41,145.40\nc) Property, plant and equipment \t11 \t13,250.02 \t11,242.43 \t10,843.54\nTotal Assets \t67,07,798.58 \t52,79,274.37 \t44,31,848.82", 3));
+  assert.deepEqual(got.slice(0, 2), [["2019-03-31", 50167.74, 13250.02], ["2018-03-31", 27190.38, 11242.43]]);
+});
+
+test("one date in the title over a note and three figures (Cholamandalam FY2018-19)", () => {
+  const got = fieldsOf(bsPage("Balance Sheet\nAs at March 31, 2019 Rs in lakhs", "ASSETS\nCash and Cash Equivalents \t5 \t3,13,893 \t25,379 \t27,404\nInvestments \t10 \t7,292 \t7,292 \t6,968\nProperty, Plant and Equipment \t14 \t14,253 \t14,005 \t11,809\nTOTAL ASSETS \t57,42,630 \t44,08,973 \t35,03,717", 3));
+  assert.deepEqual(got[0], ["2019-03-31", 313893, 14253]);
+});
+
+test("a note column and a page column headed over three lines (Trent FY2020-21)", () => {
+  const got = fieldsOf(bsPage("Consolidated Balance sheet as at 31st March 2021 (Rs In Crores)\nParticulars \tNote\nNo.\nPage No. \tAs at\n31st March 2021\nAs at\n31st March 2020", "ASSETS\nProperty, Plant and Equipment \t4 \t205 \t640.45 \t654.64\n(iii) Cash and Cash Equivalents \t13 \t211 \t75.63 \t56.00\nTotal Assets \t6,890.12 \t6,560.40", 2));
+  assert.deepEqual(got, [["2021-03-31", 75.63, 640.45], ["2020-03-31", 56, 654.64]]);
+});
+
+test("a schedule number or a footnote mark in front of figures a thousand times larger is not a figure; a small figure among small ones is", () => {
+  const page = (row: string) => fieldsOf(bsPage("Balance Sheet\nAs at March 31, 2017 As at March 31, 2016", `ASSETS\nInventories \t140.00 \t130.00\nTrade receivables \t250.00 \t240.00\nCash and cash equivalents \t15.00 \t14.00\n${row}\nTotal assets \t47,580.00 \t44,000.00`, 2)).map((r) => r[2]);
+  assert.deepEqual(page("Fixed assets \t10 \t93,379,618 \t87,134,646"), [93379618, 87134646]);
+  assert.deepEqual(page("Fixed assets \t(1) \t11,485.89 \t13,492.37"), [11485.89, 13492.37]);
+  assert.deepEqual(page("Fixed assets \t57 \t98.10 \t53.16"), [98.1, 53.16]);
+  assert.deepEqual(page("Fixed assets \t12 \t9,400"), [12, 9400]); // under a thousand times: kept as printed
+});
+
+test("on a cash flow statement, payables are the year's movement and are not read as the balance (Cholamandalam FY2020-21)", () => {
+  const cf = { num: 2, text: ["Standalone Cash Flow Statement for the year ended March 31, 2021", "Particulars \tYear ended \tYear ended", "March 31, 2021 \tMarch 31,2020", "Cash Flow from Operating Activities", "Profit Before Tax \t2,03,844 \t1,58,573", "Payables \t13,728 \t(3,895)", "Net cash used in operating activities (A) \t(6,45,430) \t(1,64,430)", "Net cash used in investing activities (B) \t(1,41,260) \t(36,200)", "Net cash from financing activities (C) \t7,35,520 \t2,00,840"].join("\n") };
+  const r = autofillFromPdfPages([cf]);
+  assert.deepEqual(r.periods.map((p) => p.period_end_date), ["2021-03-31", "2020-03-31"]);
+  assert.ok(r.periods.every((p) => !p.fields.trade_payables));
+});
+
+test("a lender's subordinated debts are part of its debt (Bajaj Finance FY2020-21)", () => {
+  const r = autofillFromPdfPages(bsPage("Balance Sheet\nAs at 31 March 2021 As at 31 March 2020", "ASSETS\nTotal assets \t47,580.00 \t44,000.00\nDebt securities \t16 \t54,502.14 \t49,537.36\nBorrowings (other than debt securities) \t17 \t47,441.20 \t54,700.17\nDeposits \t18 \t25,803.43 \t21,427.15\nSubordinated debts \t19 \t3,898.61 \t4,141.75", 2));
+  assert.deepEqual(r.periods.map((p) => p.fields.total_debt?.value), [131645.38, 129806.43]);
+});
