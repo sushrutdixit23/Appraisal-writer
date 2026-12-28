@@ -1,0 +1,75 @@
+Compiling the fake backend (about a minute the first time)...
+FAKE_BACKEND_READY http://127.0.0.1:4010
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of /home/runner/work/Appraisal-writer/Appraisal-writer/package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * /home/runner/work/Appraisal-writer/Appraisal-writer/after/package-lock.json
+
+   ▲ Next.js 15.5.29
+   - Local:        http://localhost:3100
+   - Network:      http://10.1.0.71:3100
+
+ ✓ Starting...
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+ ✓ Ready in 1037ms
+ ○ Compiling /demo-signin ...
+ ✓ Compiled /demo-signin in 2.2s (629 modules)
+ GET /demo-signin 200 in 2400ms
+
+  Open  http://localhost:3100/demo-signin   (fictional data; Ctrl+C stops both servers)
+
+ ✓ Compiled /middleware in 323ms (166 modules)
+ ○ Compiling /sentinel/projects ...
+ ✓ Compiled /sentinel/projects in 2.6s (1764 modules)
+ GET /sentinel/projects 200 in 2910ms
+ ✓ Compiled /login in 221ms (1725 modules)
+ GET /login 200 in 299ms
+ GET /demo-signin 200 in 97ms
+ GET /sentinel/projects 200 in 37ms
+ GET /sentinel/projects 200 in 95ms
+ ○ Compiling /sentinel/projects/[id] ...
+ ✓ Compiled /sentinel/projects/[id] in 941ms (1838 modules)
+ GET /sentinel/projects/10000000-0000-4000-8000-000000000001 200 in 1587ms
+ ○ Compiling /api/sentinel/covenants ...
+ ✓ Compiled /api/sentinel/covenants in 545ms (1910 modules)
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 688ms
+ ✓ Compiled /api/sentinel/decisions in 287ms (1940 modules)
+ GET /api/sentinel/decisions?workspace_id=10000000-0000-4000-8000-000000000001 200 in 395ms
+ ✓ Compiled /sentinel/statements in 310ms (1963 modules)
+ GET /sentinel/statements?workspace=10000000-0000-4000-8000-000000000001 200 in 530ms
+ ✓ Compiled /sentinel/kpi in 488ms (1994 modules)
+ GET /sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001 200 in 695ms
+ ○ Compiling /sentinel/reviews ...
+ ✓ Compiled /sentinel/reviews in 565ms (2005 modules)
+ GET /sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001 200 in 694ms
+ ○ Compiling /sentinel/export ...
+ ✓ Compiled /sentinel/export in 1105ms (2016 modules)
+ GET /sentinel/export?workspace=10000000-0000-4000-8000-000000000001 200 in 1261ms
+ ✓ Compiled /sentinel/portfolio in 387ms (2023 modules)
+ GET /sentinel/portfolio 200 in 565ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 78ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 82ms
+ ✓ Compiled /api/sentinel/holdings in 314ms (2027 modules)
+ GET /api/sentinel/holdings 200 in 395ms
+ GET /sentinel/projects 200 in 119ms
+ GET /login 200 in 36ms
+ GET /demo-signin 200 in 52ms
+ GET /sentinel/projects 200 in 29ms
+ GET /sentinel/projects 200 in 55ms
+ GET /sentinel/projects/10000000-0000-4000-8000-000000000001 200 in 186ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 39ms
+ GET /api/sentinel/decisions?workspace_id=10000000-0000-4000-8000-000000000001 200 in 40ms
+ GET /sentinel/statements?workspace=10000000-0000-4000-8000-000000000001 200 in 105ms
+ GET /sentinel/kpi?workspace=10000000-0000-4000-8000-000000000001 200 in 78ms
+ GET /sentinel/reviews?workspace=10000000-0000-4000-8000-000000000001 200 in 79ms
+ GET /sentinel/export?workspace=10000000-0000-4000-8000-000000000001 200 in 71ms
+ GET /sentinel/portfolio 200 in 63ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 40ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 44ms
+ GET /api/sentinel/holdings 200 in 22ms
