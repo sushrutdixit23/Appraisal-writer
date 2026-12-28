@@ -2,6 +2,8 @@
 
 **A forensic reader for Indian financial statements. It reads the notes nobody reads, and shows its work.**
 
+**Public page:** [sushrutdixit23.github.io/Appraisal-writer](https://sushrutdixit23.github.io/Appraisal-writer/), a walk through four real reports, including the one Sentinel missed.
+
 Sentinel reads an annual report the way a forensic analyst would: the auditor's statutory answers, the receivables ageing, related-party transactions, contingent liabilities and when borrowings fall due. Each finding comes back with **the page it came from and the words as printed**, and every number is checked in code. A number that cannot be checked is dropped, never repaired. "Not read" is reported separately from "clean".
 
 ![Sentinel's notes findings for a project: a high finding on the auditor's fraud answer, quoted with its page, and a list of the notes it could not read](docs/screenshots/findings.jpg)
