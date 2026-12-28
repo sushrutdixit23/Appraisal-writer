@@ -18,6 +18,19 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --edge: max(var(--s3), calc((100vw - 1280px) / 2));
 }
+/* Night: follows the visitor's system setting. Same hue for every neutral; the report pages stay white paper. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #090E16; --surface: #101826; --ink: #EAF0F7; --ink-2: #A3B3C9; --line: #1F2B3C; --dot: #1A2536;
+    --mark: #FFB800; --high: #FF7A6B; --missed: #F0A54A; --false: #A3B3C9;
+    --shadow: 0 24px 48px -16px rgba(0, 6, 20, 0.7), 0 8px 16px -8px rgba(0, 6, 20, 0.6);
+  }
+  .button { background: #FFB800; color: #090E16; box-shadow: 0 8px 16px -8px rgba(255, 184, 0, 0.35); }
+  .button:hover { box-shadow: 0 16px 24px -12px rgba(255, 184, 0, 0.45); }
+  :focus-visible { outline-color: #FFB800; }
+  .skip { background: #FFB800; color: #090E16; }
+  .sheet { background: #fff; }
+}
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
