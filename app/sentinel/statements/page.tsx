@@ -29,6 +29,7 @@ import { Segmented } from "../lib/motion";
 const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.positive, color: "#fff", whiteSpace: "nowrap" };
 const ghostBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8125rem", fontWeight: 600, height: 36, padding: "0 0.85rem", border: `1px solid ${T.rule}`, borderRadius: 8, background: T.card, color: T.ink, whiteSpace: "nowrap", cursor: "pointer" };
 import type { FinancialStatement, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 type RowDef = {
   label: string;
@@ -131,7 +132,7 @@ export default function FinancialStatementsPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const { data: wsData, error: wsError } = await supabase.from("sentinel_workspaces").select("*");

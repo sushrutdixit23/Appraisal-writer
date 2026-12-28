@@ -14,6 +14,7 @@ import { useShell } from "../lib/shell/ShellData";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink, width: "100%", boxSizing: "border-box" };
 const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
@@ -46,7 +47,7 @@ export default function CovenantsPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       const ids = workspaces.map((w) => w.id);
       const st = ids.length ? await supabase.from("sentinel_statements").select("*").in("workspace_id", ids) : { data: [] };

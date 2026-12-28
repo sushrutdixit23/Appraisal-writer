@@ -19,6 +19,7 @@ import { useShell } from "../../../lib/shell/ShellData";
 import { SERIF, T } from "../../../lib/theme";
 import { sendFile, UploadError, type SendProgress } from "../../../lib/uploadClient";
 import { UNIT_OPTIONS, normaliseUnit, unitLabel, type CurrencyUnit } from "../../../lib/units";
+import { signInHref } from "../../../lib/session";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem", marginBottom: "1.2rem" };
 const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 500, padding: "0.55rem 1.2rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
@@ -56,7 +57,7 @@ export default function ImportPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) router.push("/login");
+    if (!signedIn) router.push(signInHref());
   }, [shellLoading, signedIn, router]);
 
   async function loadExisting() {
@@ -136,7 +137,7 @@ export default function ImportPage() {
           added.push({ name: f.name, result, unit: result.unit.unit });
         } catch (e) {
           if (e instanceof UploadError && e.unauthenticated) {
-            router.push("/login");
+            router.push(signInHref());
             return;
           }
           if (ctrl.signal.aborted && !(e instanceof UploadError && e.timedOut)) {
@@ -166,7 +167,7 @@ export default function ImportPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
-      if (!token) { router.push("/login"); return; }
+      if (!token) { router.push(signInHref()); return; }
       const form = new FormData();
       form.append("file", file);
       form.append("pages", ocrPages);
@@ -193,7 +194,7 @@ export default function ImportPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
-      if (!token) { router.push("/login"); return; }
+      if (!token) { router.push(signInHref()); return; }
       const res = await fetch("/api/sentinel/annual-report", { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ workspace_id: workspace.id, ...(bseUrl.trim() ? { url: bseUrl.trim() } : {}) }) });
       const body = (await res.json().catch(() => ({}))) as { name?: string; result?: AutofillResult; source?: { url: string; headline: string | null; filed_at: string | null }; error?: string };
       if (!res.ok || !body.result || !body.name) { setErrors([body.error ?? "The annual report could not be fetched."]); return; }
@@ -234,7 +235,7 @@ export default function ImportPage() {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token;
     if (!token) {
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     const results: Record<string, Outcome> = {};

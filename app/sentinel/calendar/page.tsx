@@ -11,6 +11,7 @@ import { useShell } from "../lib/shell/ShellData";
 import { buildResultsCalendar, describeRow, STATUS_TEXT, type ResultsStatus } from "../lib/resultsCalendar";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const CHIP: Record<ResultsStatus, { bg: string; fg: string }> = {
   filed: { bg: "rgba(11,107,95,0.12)", fg: "#0b6b5f" },
@@ -27,7 +28,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       const ids = workspaces.map((w) => w.id);
       const st = ids.length ? await supabase.from("sentinel_statements").select("*").in("workspace_id", ids) : { data: [] };

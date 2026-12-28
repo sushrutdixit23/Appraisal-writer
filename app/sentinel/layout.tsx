@@ -12,10 +12,13 @@
 //
 // Scoped to /sentinel/* only. See docs/sentinel-ux.md for the reasoning.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MotionConfig } from "framer-motion";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { supabase } from "../lib/supabase";
+import { signInHref } from "./lib/session";
+import { SignInDialog, SignInMark } from "./lib/shell/SignInDialog";
 import { CommandPalette } from "./lib/shell/CommandPalette";
 import { DisplayUnitControl } from "./lib/shell/DisplayUnitControl";
 import { bookNav, isActive, projectNav } from "./lib/shell/nav";
@@ -83,15 +86,68 @@ export default function SentinelLayout({ children }: { children: React.ReactNode
   return (
     // reducedMotion "user": animations that move things are skipped for anyone whose system asks for less motion.
     <MotionConfig reducedMotion="user">
-      <ShellProvider>
-        <Shell>{children}</Shell>
-      </ShellProvider>
+      <Chooser>{children}</Chooser>
     </MotionConfig>
+  );
+}
+
+// The public page, once GitHub Pages is on (see .github/workflows/pages.yml).
+const PUBLIC_PAGE = "https://sushrutdixit23.github.io/Appraisal-writer/";
+
+function Chooser({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? "";
+  // Signing in has its own plain page with Sentinel's own top bar, so a signed-out analyst never sees Zyntask.
+  if (pathname.startsWith("/sentinel/sign-in") || pathname.startsWith("/sentinel/auth")) return <SignedOutShell>{children}</SignedOutShell>;
+  return (
+    <ShellProvider>
+      <Shell>{children}</Shell>
+    </ShellProvider>
+  );
+}
+
+function SignedOutShell({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const navLink: React.CSSProperties = { color: T.ink, textDecoration: "none", fontWeight: 500, fontSize: "0.9375rem", padding: "0.5rem 0" };
+  return (
+    <div className={`sn-root ${fontVariables}`} style={{ minHeight: "100vh", background: T.card, fontFamily: SANS, color: T.ink }}>
+      <style>{GLOBAL_CSS}</style>
+      <a href="#sentinel-main" className="sn-skip">Skip to content</a>
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem", padding: "1.25rem max(1.5rem, calc((100vw - 1080px) / 2))", borderBottom: `1px solid ${T.rule}` }}>
+        <Link href="/sentinel/sign-in" style={{ display: "inline-flex", alignItems: "center", gap: 10, color: T.ink, textDecoration: "none", fontFamily: SERIF, fontWeight: 600, fontSize: "1.5rem" }}><SignInMark size={28} />Sentinel</Link>
+        <nav aria-label="Sentinel" style={{ display: "flex", alignItems: "center", gap: "1.75rem" }}>
+          <a href={PUBLIC_PAGE} style={navLink}>What it does</a>
+          <a href={`${PUBLIC_PAGE}#test`} style={navLink}>Back-test</a>
+          <button type="button" onClick={() => setOpen(true)} data-testid="sign-in-open" style={{ fontFamily: "inherit", fontSize: "0.9375rem", fontWeight: 600, height: 40, padding: "0 1rem", border: `1px solid ${T.ink}`, borderRadius: 8, background: T.card, color: T.ink, cursor: "pointer" }}>Sign in</button>
+        </nav>
+      </header>
+      <main id="sentinel-main" tabIndex={-1} style={{ padding: "2rem 1.5rem 4rem" }}>{children}</main>
+      <SignInDialog open={open} onClose={() => setOpen(false)} />
+    </div>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  // If the session ends while a page is open (it expired, or another tab signed out), ask to sign in again in place,
+  // so the page and anything typed on it stay put. Signing out on purpose goes to the sign-in page instead.
+  const [expired, setExpired] = useState(false);
+  const [email, setEmail] = useState("");
+  const leaving = useRef(false);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user?.email ?? ""));
+    const sub = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user?.email) setEmail(session.user.email);
+      if (event === "SIGNED_OUT" && !leaving.current) setExpired(true);
+      if (event === "SIGNED_IN") setExpired(false);
+    });
+    return () => sub.data.subscription.unsubscribe();
+  }, []);
+  const signOut = async () => {
+    leaving.current = true;
+    await supabase.auth.signOut();
+    router.replace("/sentinel/sign-in");
+  };
   const { workspaces, userId, loading } = useShell();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Open by default. A remembered choice wins; with none, a narrow window starts closed so the page gets the room.
@@ -260,7 +316,13 @@ function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <p style={{ marginTop: "auto", paddingTop: "1.2rem", fontSize: "0.68rem", lineHeight: 1.5, color: T.sidebarTextMuted }}>
+        {email && (
+          <div data-testid="account" style={{ marginTop: "auto", paddingTop: "1rem", borderTop: `1px solid ${T.sidebarRule}` }}>
+            <p style={{ margin: 0, fontSize: "0.78rem", color: T.sidebarTextMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={email}>{email}</p>
+            <button type="button" onClick={signOut} style={{ marginTop: 6, padding: "0.35rem 0", border: 0, background: "none", color: T.sidebarText, fontFamily: "inherit", fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Sign out</button>
+          </div>
+        )}
+        <p style={{ marginTop: email ? "0.9rem" : "auto", paddingTop: email ? 0 : "1.2rem", fontSize: "0.68rem", lineHeight: 1.5, color: T.sidebarTextMuted }}>
           AI-drafted, human-approved.
           <br />
           Nothing is final without sign-off.
@@ -325,6 +387,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette currentId={project ? project.id : null} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <SignInDialog open={expired} onClose={() => { setExpired(false); router.push(signInHref()); }} next={pathname ?? undefined} />
     </div>
   );
 }

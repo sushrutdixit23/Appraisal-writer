@@ -19,6 +19,7 @@ import { writeRecords } from "./lib/recordsClient";
 import { SERIF, T } from "./lib/theme";
 import type { AnomalyFlag, FinancialStatement, Investigation, Recommendation, Workspace } from "./lib/types";
 import { Eyebrow, StatusPill, VerdictHeadline, FindingsBlock, SignedQuote, ConfidenceBar, GroundingWarning, InvestigationExtras, btnBase, btnPrimary, RecommendationCard } from "./InvestigationParts";
+import { signInHref } from "./lib/session";
 
 export default function InvestigationQueuePage() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function InvestigationQueuePage() {
   const loadAll = useCallback(async () => {
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) {
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     const [wsRes, invRes, recRes] = await Promise.all([
