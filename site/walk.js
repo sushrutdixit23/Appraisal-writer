@@ -72,7 +72,7 @@
 
   function centre(frame, s) {
     var sheet = frame.firstChild;
-    var y = sheet.offsetHeight * (s.box[1] / 100) - frame.clientHeight * 0.3;
+    var y = sheet.offsetHeight * (s.box[1] / 100) - frame.clientHeight * 0.35;
     frame.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
   }
 
@@ -87,7 +87,11 @@
     var swap = function () {
       panel.textContent = "";
       render(stops[i]).forEach(function (n) { panel.appendChild(n); });
-      requestAnimationFrame(function () { panel.classList.remove("leaving"); });
+      requestAnimationFrame(function () {
+        panel.classList.remove("leaving");
+        var f = panel.querySelector(".frame"), im = f && f.querySelector("img");
+        if (im && im.complete) centre(f, stops[i]);
+      });
     };
     if (reduce || !panel.firstChild) { swap(); return; }
     panel.classList.add("leaving");
