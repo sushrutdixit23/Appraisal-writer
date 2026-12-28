@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/checkout@v4
-        with: { ref: 78f0dee, path: before }
+        with: { ref: 78f0dee599eaa96bc119ae38ad12cbce1d2e2b0f, path: before }
       - uses: actions/checkout@v4
         with: { ref: main, path: after }
       - uses: actions/checkout@v4
