@@ -9,7 +9,7 @@ import { ESTIMATE_METRICS, METRIC_LABEL, parseEstimatesCsv, waitingForResults, t
 import { T } from "./theme";
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink, width: "100%", boxSizing: "border-box" };
-const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer" };
+const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
 const ghost: React.CSSProperties = { ...btn, background: "transparent", color: T.ink, border: `1px solid ${T.rule}` };
 const label: React.CSSProperties = { fontSize: "0.74rem", color: T.inkSoft, display: "block", marginBottom: 3 };
 

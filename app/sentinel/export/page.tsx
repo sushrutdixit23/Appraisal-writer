@@ -19,7 +19,7 @@ import type { Workspace } from "../lib/types";
 
 /** The three files a credit committee reads; the page leads with these, and lists the rest under More formats. */
 const FEATURED = ["export-kpi-pdf", "export-kpi-pptx", "export-memo"];
-const eyebrow: React.CSSProperties = { fontFamily: SANS, fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: T.inkSoft, margin: 0 };
+const eyebrow: React.CSSProperties = { fontFamily: SANS, fontSize: "0.8125rem", fontWeight: 600, color: T.inkSoft, margin: 0 };
 
 function FormatTag({ filename }: { filename: string }) {
   const ext = (filename.split(".").pop() ?? "").toUpperCase();
@@ -109,7 +109,7 @@ export default function ExportPage() {
   return (
     <div data-testid="export-page">
       <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Export and share</h1>
-      <p style={{ fontSize: "0.7rem", fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, margin: "0.45rem 0 1.4rem 0" }}>{workspace.company_name}</p>
+      <p style={{ fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: "0.45rem 0 1.4rem 0" }}>{workspace.company_name}</p>
       <div style={{ marginBottom: "1.6rem" }}>
         <select aria-label="Company" value={subjectId} onChange={(e) => setSubjectId(e.target.value)} style={selectStyle}>
           {workspaces.map((x) => <option key={x.id} value={x.id}>{workspaceOptionLabel(x, userId)}</option>)}
@@ -130,7 +130,7 @@ export default function ExportPage() {
         </div>
         <ul aria-label="What every file opens with" style={{ listStyle: "none", margin: "1.1rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {["Verdict", "Read first, with pages", "Covenant headroom", "What was not read", "Five-year trend", "Sign-off block"].map((t) => (
-            <li key={t} style={{ fontSize: "0.72rem", color: T.inkSoft, border: `1px solid ${T.rule}`, borderRadius: 999, padding: "0.18rem 0.6rem", background: T.background }}>{t}</li>
+            <li key={t} style={{ fontSize: "0.8125rem", color: T.inkSoft }}>{t}</li>
           ))}
         </ul>
       </section>

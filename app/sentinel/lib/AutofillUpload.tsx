@@ -172,7 +172,7 @@ export function AutofillUpload({
                 Uploading - {(progress.loaded / (1024 * 1024)).toFixed(1)} of {(progress.total / (1024 * 1024)).toFixed(1)} MB ({progress.percentage.toFixed(0)}%)
               </p>
               <div style={{ height: 4, background: T.rule, borderRadius: 2, overflow: "hidden", maxWidth: 260 }}>
-                <div style={{ height: "100%", width: `${progress.percentage}%`, background: T.accent, transition: "width 150ms ease" }} />
+                <div style={{ height: "100%", width: `${progress.percentage}%`, background: T.progress, transition: "width 150ms ease" }} />
               </div>
             </>
           ) : (

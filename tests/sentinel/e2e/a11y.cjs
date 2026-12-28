@@ -38,12 +38,13 @@ const PAGES = [
     await page.addScriptTag({ path: axePath });
     const res = await page.evaluate(async () => {
       const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, exclude: [["nextjs-portal"]] });
-      return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => ({ target: n.target.join(" "), html: n.html.slice(0, 140) })) }));
+      return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, count: v.nodes.length, sample: v.nodes.slice(0, 3).map((n) => ({ target: n.target.join(" "), html: n.html.slice(0, 140), why: (n.failureSummary || "").replace(/\s+/g, " ").slice(0, 220) })) }));
     });
     report[u] = res;
     const bad = res.filter((v) => v.impact === "serious" || v.impact === "critical");
     serious += bad.length;
     console.log(`${bad.length ? "FAIL" : "ok  "} ${u}  ${res.length ? res.map((v) => `${v.id}(${v.impact},${v.count})`).join(" ") : "no violations"}`);
+    for (const v of bad) for (const n of v.sample) console.log(`     ${v.id}: ${n.html} -- ${n.why}`);
   }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
   await browser.close();

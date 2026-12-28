@@ -44,13 +44,19 @@ const GLOBAL_CSS = `
   /* Links inside running text are underlined so they do not rely on colour alone (WCAG 1.4.1). */
   #sentinel-main p a, #sentinel-main li a { text-decoration: underline; text-underline-offset: 2px; }
   /* Fonts are self-hosted by next/font - see ./fonts.ts for why the old @import here never loaded. */
-  /* Cormorant Garamond's default figures are oldstyle (uneven height, can read as letters at
-     display size - "100" looked like "lOO"). Lining, tabular numerals everywhere, matching the
-     brand spec, also keeps ledger columns aligned. */
+  /* Lining, tabular numerals everywhere keep ledger columns aligned. */
   .sn-root { font-variant-numeric: lining-nums tabular-nums; }
-  .sn-root a:focus-visible, .sn-root button:focus-visible, .sn-root select:focus-visible, .sn-root input:focus-visible { outline: 2px solid ${T.accent}; outline-offset: 2px; }
+  .sn-root a:focus-visible, .sn-root button:focus-visible, .sn-root select:focus-visible, .sn-root input:focus-visible, .sn-root textarea:focus-visible, .sn-root summary:focus-visible, .sn-root [tabindex]:focus-visible { outline: 2px solid ${T.link}; outline-offset: 2px; }
+  /* Quoted findings hang their opening quote mark outside the text edge, so every line starts on one edge. */
+  .sn-quote { text-indent: -0.45em; hanging-punctuation: first; }
+  /* Margin: every page heading carries a pencil-red underline, drawn once from the left. */
+  #sentinel-main h1 { letter-spacing: -0.015em; }
+  #sentinel-main h1::after { content: ""; display: block; width: 56px; height: 3px; margin-top: 12px; border-radius: 2px; background: ${T.mark}; transform-origin: left; animation: sn-mark 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes sn-mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { #sentinel-main h1::after { animation: none; } }
   .sn-nav a { transition: background 120ms ease, color 120ms ease; }
-  .sn-nav a:hover { background: rgba(0,33,71,0.06); color: ${T.sidebarText}; }
+  .sn-nav a:hover { background: rgba(255,255,255,0.06); color: ${T.sidebarText}; }
+  .sn-aside a:focus-visible, .sn-aside button:focus-visible { outline-color: ${T.sidebarText}; }
   .sn-unit-btn:hover { background: ${T.accentSoft}; }
   .sn-switcher:hover, .sn-palette-btn:hover { background: ${T.accentSoft}; }
   .sn-skip { position: absolute; left: -9999px; top: 0; background: ${T.ink}; color: ${T.background}; padding: 0.6rem 1rem; z-index: 100; }
@@ -154,17 +160,17 @@ function Shell({ children }: { children: React.ReactNode }) {
     textDecoration: "none",
     fontSize: "0.86rem",
     fontWeight: active ? 600 : 400,
-    color: active ? T.sidebarText : T.sidebarTextMuted,
-    padding: "0.36rem 0.7rem",
-    background: active ? "rgba(0,33,71,0.09)" : "transparent",
-    borderLeft: active ? `2px solid ${T.accent}` : "2px solid transparent",
+    color: T.sidebarText,
+    padding: "0.4rem 0.7rem",
+    borderRadius: 6,
+    background: active ? "rgba(255,255,255,0.10)" : "transparent",
   });
   const groupLabel: React.CSSProperties = {
-    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.64rem", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
+    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8125rem", fontWeight: 600, color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
   };
-  // A small gold diamond before each stage: the identity's own marker (decoration only, the word carries the meaning).
+  // A short pencil-red tick before each stage: the identity's own marker (decoration only, the word carries the meaning).
   const stage = (text: string) => (
-    <p style={groupLabel}><span aria-hidden="true" style={{ width: 5, height: 5, background: T.gold, transform: "rotate(45deg)", flexShrink: 0 }} />{text}</p>
+    <p style={groupLabel}><span aria-hidden="true" style={{ width: 8, height: 2, background: T.markOnDark, borderRadius: 1, flexShrink: 0 }} />{text}</p>
   );
   const book = bookNav();
 
@@ -174,7 +180,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}
       {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
-        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.74rem", letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
+        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.8125rem", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
           {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
         </div>
       )}
@@ -189,23 +195,20 @@ function Shell({ children }: { children: React.ReactNode }) {
           position: "sticky", top: 0, alignSelf: "flex-start", height: "100vh", overflowY: collapsed ? "hidden" : "auto", overflowX: "hidden",
           width: collapsed ? 0 : 232, flexShrink: 0, boxSizing: "border-box", background: T.sidebar,
           // No border at all when closed: a border-box cannot be narrower than its own border, which left a 1px sliver.
-          borderRight: collapsed ? "none" : `1px solid ${T.rule}`,
+          borderRight: "none",
           padding: collapsed ? "1.4rem 0" : "1.4rem 1.1rem", display: "flex", flexDirection: "column",
         }}
       >
         <div className="sn-aside-inner" style={{ width: 195, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
-        <div style={{ paddingBottom: "0.9rem", borderBottom: `1px solid ${T.rule}`, marginBottom: "0.9rem" }}>
-          <Link href="/" style={{ textDecoration: "none" }}>
-            <p style={{ fontSize: "0.62rem", fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0 0 0.15rem 0" }}>Zyntask</p>
-          </Link>
+        <div style={{ paddingBottom: "0.9rem", borderBottom: `1px solid ${T.sidebarRule}`, marginBottom: "0.9rem" }}>
           <Link href="/sentinel/projects" style={{ textDecoration: "none" }}>
-            <p style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.5rem", color: T.accent, margin: 0, letterSpacing: "-0.01em" }}>Sentinel</p>
+            <p style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: SERIF, fontWeight: 600, fontSize: "1.5rem", color: T.sidebarText, margin: 0, letterSpacing: "-0.01em" }}><svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" style={{ flexShrink: 0 }}><path d="M12 7H8v18h4" fill="none" stroke={T.markOnDark} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 12.5h9M15.5 19.5h6" stroke={T.sidebarText} strokeWidth="3" strokeLinecap="round" /></svg>Sentinel</p>
           </Link>
         </div>
 
         <Link
           href="/sentinel/new-project"
-          style={{ display: "block", textAlign: "center", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, color: T.background, background: T.accent, padding: "0.55rem 0.7rem", borderRadius: 3, marginBottom: "0.7rem" }}
+          style={{ display: "block", textAlign: "center", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, color: "#FFFFFF", background: T.positive, padding: "0.6rem 0.7rem", borderRadius: 8, marginBottom: "0.7rem" }}
         >
           + New project
         </Link>
@@ -218,7 +221,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
         {project && (
           <>
-            <div style={{ margin: "1.1rem 0 0.2rem 0", padding: "0.75rem 0.8rem 0.7rem", background: T.card, border: `1px solid ${T.rule}`, borderLeft: `3px solid ${T.accent}`, borderRadius: 3 }} data-testid="project-block">
+            <div style={{ margin: "1.1rem 0 0.2rem 0", padding: "0.75rem 0.8rem 0.7rem", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.sidebarRule}`, borderRadius: 8 }} data-testid="project-block">
               <p style={{ fontFamily: SERIF, fontSize: "1.02rem", fontWeight: 500, color: T.sidebarText, margin: "0 0 0.25rem 0", lineHeight: 1.25 }}>{project.company_name}</p>
               <p style={{ fontSize: "0.7rem", color: T.sidebarTextMuted, margin: 0, lineHeight: 1.5 }}>
                 {canWrite ? "Your project" : "Reference company, read-only"}

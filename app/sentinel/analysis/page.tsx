@@ -401,7 +401,7 @@ export default function DeepAnalysisPage() {
             rows={peerRows}
             rowKey={(r) => r.workspace_id}
             isSubject={(r) => r.is_subject}
-            subjectLabel="you"
+            subjectLabel="You"
             ariaLabel={`Peer benchmark for ${primaryWorkspace.company_name}`}
             csvName={`${primaryWorkspace.company_name.replace(/[^A-Za-z0-9]+/g, "_")}_peer_benchmark`}
             initialSort={{ key: "revenue", dir: "desc" }}

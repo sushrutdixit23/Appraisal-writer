@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel: the line in an annual report a lender can't afford to miss</title>
+<meta name="description" content="Sentinel reads an Indian company's annual report and points to the lines a lender should worry about, each with the page it is printed on. Built by Sushrut Dixit.">
+<meta name="author" content="Sushrut Dixit">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1116" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sentinel: the line a lender can't afford to miss">
+<meta property="og:description" content="It reads an annual report and points to the risky lines, each with its page. Tested on 7 failed companies it was never tuned on: it flagged 6.">
+<meta property="og:url" content="https://sushrutdixit23.github.io/Appraisal-writer/">
+<meta property="og:image" content="https://sushrutdixit23.github.io/Appraisal-writer/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#walk">Skip to the walk-through</a>
+<header class="top">
+  <a class="mark" href="#top" aria-label="Sentinel, back to top"><svg class="mark-icon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M12 7H8v18h4" fill="none" stroke="var(--mark)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 12.5h9M15.5 19.5h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Sentinel</span></a>
+  <nav aria-label="Main">
+    <a href="#walk">Walk-through</a>
+    <a href="#test">Back-test</a>
+    <a href="https://github.com/sushrutdixit23/Appraisal-writer">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Every warning, with its page.</h1>
+      <p class="lede">Sentinel reads an Indian company's annual report and points to the lines a lender can't afford to miss, each with the page it is printed on.</p>
+      <a class="button" href="#walk" data-open="lanco">Open Lanco's 2015-16 report</a>
+      <p class="stat"><strong>6 of 7</strong> <span>failed companies it was never tuned on were flagged. <em>So were 2 of 16 healthy ones.</em></span></p>
+      <p class="byline">Built by <a href="https://www.linkedin.com/in/sushrut-dixit">Sushrut Dixit</a></p>
+    </div>
+    <figure class="print" aria-label="Page 80 of Lanco Infratech's 2015-16 annual report, printed as a cyanotype, with the auditor's sentence bracketed">
+      <div class="print-sheet">
+        <img src="pages/lanco-cyan.webp" srcset="pages/lanco-cyan-720.webp 720w, pages/lanco-cyan.webp 1440w" sizes="(max-width: 880px) 100vw, 50vw" width="1440" height="1800" alt="Page 80 of Lanco Infratech's 2015-16 annual report: the auditor's answers under the Companies (Auditor's Report) Order, with a table of bank defaults.">
+        <span class="develop" aria-hidden="true"></span>
+        <svg class="pencil" viewBox="0 0 1000 1250" preserveAspectRatio="none" aria-hidden="true">
+          <path class="bracket" d="M58 128 H36 V193 H58" />
+          <path class="under u1" d="M762 151 H940" />
+          <path class="under u2" d="M94 172 H607" />
+        </svg>
+        <figcaption class="slip">
+          <span class="tag tag-high">High, page 80</span>
+          <blockquote>&ldquo;the Company has defaulted in repayment of principal of &#8377;42.33 Crores to the lenders&rdquo;</blockquote>
+          <span class="then">RBI named Lanco for insolvency in June 2017.</span>
+        </figcaption>
+      </div>
+    </figure>
+  </section>
+
+  <section id="walk" class="walk" aria-labelledby="walk-title">
+    <h2 id="walk-title">Four real reports, including the one it missed</h2>
+    <p class="section-lede">Each page is from the company's published annual report. Pick one to see what Sentinel raised, and where.</p>
+    <div class="tabs" role="tablist" aria-label="Reports"></div>
+    <div class="panel" role="tabpanel" tabindex="0" aria-live="polite"></div>
+    <noscript><p>The walk-through needs JavaScript. The findings are also listed in walkthrough.json.</p></noscript>
+  </section>
+
+  <section id="test" class="test" aria-labelledby="test-title">
+    <h2 id="test-title">How it did on companies it had never seen</h2>
+    <div class="numbers">
+      <div class="number">
+        <strong>6 of 7</strong>
+        <span>failed companies flagged from their last report before the failure</span>
+        <small>Likely range 49% to 97%</small>
+      </div>
+      <div class="number">
+        <strong>2 of 16</strong>
+        <span>healthy companies flagged by mistake</span>
+        <small>Likely range 3% to 36%</small>
+      </div>
+    </div>
+    <ul class="limits">
+      <li>The samples are small, and I picked the companies knowing how they ended.</li>
+      <li>In 5 of the 6 it caught, the report already admitted a loan default. Sentinel makes sure that sentence isn't missed; it doesn't predict.</li>
+      <li>No outside reviewer has marked its findings yet.</li>
+    </ul>
+    <a class="text-link" href="https://github.com/sushrutdixit23/Appraisal-writer/blob/main/docs/backtest/runs/2026-12-13-all-37/scorecard.md">Read the full scorecard on GitHub</a>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Sentinel is a project by Sushrut Dixit. Report pages are reproduced from the companies' published annual reports.</p>
+  <p><a href="https://github.com/sushrutdixit23/Appraisal-writer">Source on GitHub</a></p>
+</footer>
+<script src="walk.js" defer></script>
+</body>
+</html>

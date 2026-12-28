@@ -16,7 +16,7 @@ import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement } from "../lib/types";
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink, width: "100%", boxSizing: "border-box" };
-const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer" };
+const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
 const ghost: React.CSSProperties = { ...btn, background: "transparent", color: T.ink, border: `1px solid ${T.rule}` };
 const lab: React.CSSProperties = { fontSize: "0.74rem", color: T.inkSoft, display: "block", marginBottom: 3 };
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1rem 1.3rem", marginBottom: "1.1rem" };
@@ -107,7 +107,7 @@ export default function CovenantsPage() {
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Testing the covenants...</p>;
   if (!ws) return <p style={{ color: T.inkSoft }}>No company selected.</p>;
 
-  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.68rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
+  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.55rem 0.7rem", borderBottom: `1px solid ${T.rule}`, textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
   return (

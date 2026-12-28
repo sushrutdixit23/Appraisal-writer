@@ -36,9 +36,9 @@ const btnPrimary: React.CSSProperties = {
   fontSize: "0.88rem",
   fontWeight: 500,
   padding: "0.6rem 1.4rem",
-  border: `1px solid ${T.accent}`,
+  border: `1px solid ${T.positive}`,
   borderRadius: 3,
-  background: T.accent,
+  background: T.positive,
   color: T.background,
   cursor: "pointer",
 };
@@ -383,10 +383,8 @@ export default function AddPeriodPage() {
       <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Manage Periods</h1>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.6rem 0",
         }}
@@ -400,7 +398,7 @@ export default function AddPeriodPage() {
       {errors.length > 0 && (
         <div
           role="alert"
-          style={{ fontSize: "0.85rem", color: T.ink, background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem", maxWidth: 640 }}
+          style={{ fontSize: "0.85rem", color: T.ink, background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem", maxWidth: 640 }}
         >
           {errors.map((e, i) => (
             <p key={i} style={{ margin: i === 0 ? 0 : "0.3rem 0 0 0" }}>{e}</p>
@@ -417,7 +415,7 @@ export default function AddPeriodPage() {
             {selectedWs?.company_name} now reflects this change. Trend charts and YoY comparisons update automatically wherever this company appears.
           </p>
           {saveWarnings.length > 0 && (
-            <div style={{ background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}>
+            <div style={{ background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}>
               <p style={{ fontSize: "0.75rem", fontWeight: 600, color: T.ink, margin: "0 0 0.4rem 0" }}>Saved — but worth a second look:</p>
               {saveWarnings.map((w, i) => (
                 <p key={i} style={{ fontSize: "0.8rem", color: T.ink, margin: "0.2rem 0", lineHeight: 1.5 }}>{w}</p>
@@ -425,7 +423,7 @@ export default function AddPeriodPage() {
             </div>
           )}
           {remainingPeriods.length > 0 && (
-            <div style={{ background: T.accentSoft, borderLeft: `2px solid ${T.ochre}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}>
+            <div style={{ background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}>
               <p style={{ fontSize: "0.75rem", fontWeight: 600, color: T.ink, margin: "0 0 0.4rem 0" }}>
                 {autofillResult?.source_file} also has {remainingPeriods.length} more period{remainingPeriods.length === 1 ? "" : "s"} not yet saved:
               </p>

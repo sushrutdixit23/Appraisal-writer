@@ -24,7 +24,7 @@ import type { Basis, Workspace } from "../lib/types";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const btnPrimary: React.CSSProperties = {
-  fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 500, padding: "0.65rem 1.5rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer",
+  fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 500, padding: "0.65rem 1.5rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer",
 };
 
 export default function NewProjectPage() {
@@ -84,7 +84,7 @@ export default function NewProjectPage() {
       </p>
 
       {error && (
-        <p role="alert" style={{ fontSize: "0.85rem", color: T.ink, background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
+        <p role="alert" style={{ fontSize: "0.85rem", color: T.ink, background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
           {error}
         </p>
       )}

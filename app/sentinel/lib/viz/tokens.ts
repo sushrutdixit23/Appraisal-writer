@@ -21,10 +21,10 @@ export const VIZ = {
   // For small text in the subject colour: #B0652B is 4.4:1 on white, just under the 4.5:1 that text needs. Marks keep #B0652B.
   subjectText: "#A55C25",
   secondary: "#2B6CB0",
-  context: "#BDB6A8",
-  contextLine: "#8F897D",
-  ink: "#161616",
-  total: "#161616",
+  context: "#B7C2D3",
+  contextLine: "#7D8CA3",
+  ink: "#0E1D33",
+  total: "#0E1D33",
   favorable: "#2B6CB0",
   unfavorable: "#C2571A",
   // The same two hues, darkened for small TEXT (a chip's figures): text never wears the mark colour, it wears
@@ -34,15 +34,15 @@ export const VIZ = {
   // The pale ground behind a delta chip. The chip text must clear 4.5:1 on it (checked in the tests).
   favorableWash: "#EAF1F9",
   unfavorableWash: "#FBEEE6",
-  neutralWash: "#F3EFE7",
+  neutralWash: "#EEF2F8",
   // Part-to-whole ring: three blues stepped in lightness (largest slice darkest), a fourth in the subject bronze, then a neutral for "Other". Every step clears 3:1 on the white card (checked in the tests). Slices are also told apart by
   // size order, a surface-coloured gap, and a direct label with the value and share beside the ring, so colour is never the only channel.
   ramp: ["#14355A", "#2B6CB0", "#5C93C9", "#B0652B"],
-  other: "#8F897D",
-  grid: "#ECE6DA",
-  axis: "#CFC7B6",
-  textSoft: "#6B6660",
-  wash: "#FBF8F2",
+  other: "#7D8CA3",
+  grid: "#E3E9F1",
+  axis: "#C7D1DE",
+  textSoft: "#4A5D7A",
+  wash: "#F4F6FA",
 } as const;
 
 export const MOTION = {

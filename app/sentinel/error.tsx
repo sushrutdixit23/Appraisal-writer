@@ -15,13 +15,13 @@ export default function SentinelError({ error, reset }: { error: Error & { diges
 
   return (
     <div role="alert" data-testid="sentinel-error" style={{ maxWidth: 560, margin: "4rem auto", padding: "1.6rem 1.8rem", background: T.card, border: `1px solid ${T.rule}`, borderLeft: `3px solid ${T.oxblood}`, borderRadius: 3 }}>
-      <p style={{ fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.inkSoft, margin: "0 0 0.4rem 0" }}>Something went wrong</p>
+      <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: T.inkSoft, margin: "0 0 0.4rem 0" }}>Something went wrong</p>
       <h1 style={{ fontFamily: SERIF, fontSize: "1.7rem", fontWeight: 600, color: T.accent, margin: "0 0 0.7rem 0" }}>This page could not be shown</h1>
       <p style={{ fontSize: "0.92rem", lineHeight: 1.6, color: T.ink, margin: "0 0 1.2rem 0" }}>
         Figures and findings you have already saved are safe: they live on the server, not in this page. Anything typed into a form here and not yet saved may be lost. Try again, or go back to your projects.
       </p>
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-        <button type="button" onClick={reset} style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.accent, border: "none", borderRadius: 3, padding: "0.55rem 1rem", cursor: "pointer" }}>
+        <button type="button" onClick={reset} style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.positive, border: "none", borderRadius: 3, padding: "0.55rem 1rem", cursor: "pointer" }}>
           Try again
         </button>
         <Link href="/sentinel/projects" style={{ fontSize: "0.85rem", fontWeight: 600, color: T.accent, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0.5rem 1rem", textDecoration: "none" }}>

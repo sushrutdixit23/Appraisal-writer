@@ -133,7 +133,7 @@ export function MonthlyGst({ workspace, statements, canWrite }: { workspace: Wor
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={busy || !previews.some((p) => p.ok)} onClick={() => void saveAll()} style={{ background: T.accent, color: "#fff", border: 0, padding: "0.45rem 0.9rem", cursor: "pointer" }} data-testid="gst-save">
+              <button type="button" disabled={busy || !previews.some((p) => p.ok)} onClick={() => void saveAll()} style={{ background: T.positive, color: "#fff", border: 0, padding: "0.45rem 0.9rem", cursor: "pointer" }} data-testid="gst-save">
                 Save {previews.filter((p) => p.ok).length} return{previews.filter((p) => p.ok).length === 1 ? "" : "s"}
               </button>{" "}
               <button type="button" disabled={busy} onClick={() => setPreviews([])} style={{ background: "transparent", border: `1px solid ${T.rule}`, padding: "0.45rem 0.9rem", cursor: "pointer" }}>Discard</button>

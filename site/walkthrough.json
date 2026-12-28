@@ -1,0 +1,58 @@
+{
+  "stops": [
+    {
+      "id": "lanco",
+      "verdict": "caught",
+      "label": "Caught",
+      "company": "Lanco Infratech",
+      "year": "2015-16",
+      "image": "pages/lanco.webp",
+      "w": 1188, "h": 1512,
+      "box": [5.56, 6.86, 88.9, 5.46],
+      "pdfPage": 80, "pdfPages": 212, "printedPage": 78,
+      "reader": "Auditor's CARO answer on loan defaults",
+      "quote": "the Company has defaulted in repayment of principal of \u20b942.33 Crores to the lenders as on the reporting date.",
+      "then": "The auditor signed this on 27 May 2016. On 13 June 2017, RBI named Lanco among the first accounts sent for insolvency."
+    },
+    {
+      "id": "sintex",
+      "verdict": "caught",
+      "label": "Caught",
+      "company": "Sintex Industries",
+      "year": "2019-20",
+      "image": "pages/sintex.webp",
+      "w": 1191, "h": 1560,
+      "box": [7.12, 64.6, 34.24, 3.0],
+      "pdfPage": 42, "pdfPages": 150, "printedPage": 40,
+      "reader": "Ratios the company prints itself",
+      "quote": "Interest Coverage Ratio (Times) (0.90) 1.19",
+      "then": "Earnings no longer covered interest: the company's own table shows -0.90, down from 1.19. Insolvency was admitted in May 2021."
+    },
+    {
+      "id": "dhfl",
+      "verdict": "missed",
+      "label": "Missed",
+      "company": "Dewan Housing Finance",
+      "year": "2017-18",
+      "image": null,
+      "pdfPages": 267,
+      "reader": "Every reader",
+      "quote": null,
+      "then": "Sentinel raised no high or medium finding. The report came out on 29 June 2018, and RBI took over DHFL's board on 20 November 2019. DHFL is a lender. Its trouble showed in the quality of its loans and in borrowing short to lend long, and Sentinel does not read either yet."
+    },
+    {
+      "id": "bajajfinserv",
+      "verdict": "false",
+      "label": "False alarm",
+      "company": "Bajaj Finserv",
+      "year": "2021-22",
+      "image": "pages/bajajfinserv.webp",
+      "w": 1191, "h": 1684,
+      "box": [8.07, 32.04, 81.08, 5.19],
+      "pdfPage": 261, "pdfPages": 322, "printedPage": 261,
+      "reader": "Events the company discloses",
+      "quote": "the statutory auditors of the Company have resigned with effect from 27 October 2021. As informed, there have been no issues, objections or concerns raised by the outgoing auditors.",
+      "then": "Sentinel treats any auditor resignation as high. Here the report itself says why it was not a worry, and Bajaj Finserv was one of the healthy companies in the test."
+    }
+  ]
+}

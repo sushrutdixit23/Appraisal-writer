@@ -49,10 +49,8 @@ const inputStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  fontSize: "0.7rem",
+  fontSize: "0.8125rem",
   fontWeight: 500,
-  letterSpacing: "0.04em",
-  textTransform: "uppercase",
   color: T.inkSoft,
   marginBottom: "0.3rem",
 };
@@ -79,9 +77,9 @@ const btnPrimary: React.CSSProperties = {
   fontSize: "0.88rem",
   fontWeight: 500,
   padding: "0.6rem 1.4rem",
-  border: `1px solid ${T.accent}`,
+  border: `1px solid ${T.positive}`,
   borderRadius: 3,
-  background: T.accent,
+  background: T.positive,
   color: T.background,
   cursor: "pointer",
 };
@@ -223,10 +221,8 @@ export default function ReviewCyclesPage() {
       </h1>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.6rem 0",
         }}
@@ -240,7 +236,7 @@ export default function ReviewCyclesPage() {
             fontSize: "0.85rem",
             color: T.ink,
             background: T.accentSoft,
-            borderLeft: `2px solid ${T.accent}`,
+            border: `1px solid ${T.rule}`, 
             padding: "0.6rem 0.9rem",
             marginBottom: "1.2rem",
           }}
@@ -358,10 +354,8 @@ export default function ReviewCyclesPage() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
-                    fontSize: "0.68rem",
+                    fontSize: "0.8125rem",
                     fontWeight: 600,
-                    letterSpacing: "0.05em",
-                    textTransform: "uppercase",
                     padding: "0.28rem 0.7rem",
                     border: `1px solid ${T.accent}`,
                     color: T.accent,
