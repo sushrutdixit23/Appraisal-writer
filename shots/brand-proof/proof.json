@@ -1,0 +1,69 @@
+{
+  "site": [
+    {
+      "check": "reduced motion: running animations right after load",
+      "value": 0
+    },
+    {
+      "label": "site desktop",
+      "url": "http://localhost:8099/",
+      "windowMs": 3305,
+      "cpuMs": 84,
+      "scriptMs": 4,
+      "heapMB": 1.1,
+      "fpsAvg": 58.3,
+      "worstFrameMs": 92.4,
+      "framesOver20ms": 2
+    },
+    {
+      "label": "site phone, CPU 4x slower",
+      "url": "http://localhost:8099/",
+      "windowMs": 3337,
+      "cpuMs": 273,
+      "scriptMs": 9,
+      "heapMB": 1.1,
+      "fpsAvg": 57.8,
+      "worstFrameMs": 86.1,
+      "framesOver20ms": 3
+    }
+  ],
+  "app": [
+    {
+      "label": "app overview",
+      "url": "http://localhost:3100/sentinel/projects/10000000-0000-4000-8000-000000000001",
+      "windowMs": 3517,
+      "cpuMs": 461,
+      "scriptMs": 243,
+      "heapMB": 31.4,
+      "fpsAvg": 57.6,
+      "worstFrameMs": 100,
+      "framesOver20ms": 5
+    },
+    {
+      "label": "app statements",
+      "url": "http://localhost:3100/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+      "windowMs": 3415,
+      "cpuMs": 26,
+      "scriptMs": -46,
+      "heapMB": 61.7,
+      "fpsAvg": 57.1,
+      "worstFrameMs": 133.3,
+      "framesOver20ms": 3
+    },
+    {
+      "label": "app statements, CPU 4x slower",
+      "url": "http://localhost:3100/sentinel/statements?workspace=10000000-0000-4000-8000-000000000001",
+      "windowMs": 3892,
+      "cpuMs": 1592,
+      "scriptMs": 788,
+      "heapMB": 65.2,
+      "fpsAvg": 43.7,
+      "worstFrameMs": 566.7,
+      "framesOver20ms": 12
+    },
+    {
+      "check": "reduced motion: running animations on the app overview",
+      "value": 0
+    }
+  ]
+}
