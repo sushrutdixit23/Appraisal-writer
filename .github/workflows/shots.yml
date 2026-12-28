@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/checkout@v4
-        with: { ref: main, path: before }
+        with: { ref: 78f0dee, path: before }
       - uses: actions/checkout@v4
-        with: { ref: claude/sentinel-app-cleanup, path: after }
+        with: { ref: main, path: after }
       - uses: actions/checkout@v4
         with: { ref: claude/sentinel-public-page, path: page }
       - name: Install
