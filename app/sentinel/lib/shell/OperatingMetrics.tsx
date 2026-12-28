@@ -147,7 +147,7 @@ export function OperatingMetrics({ workspaceId, canWrite }: { workspaceId: strin
               <label style={{ display: "grid", gap: 3, fontSize: "0.72rem", color: T.inkSoft, flex: "1 1 14rem" }}>Where you read it
                 <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Q3 investor deck, p.12" maxLength={200} style={input} aria-label="Source" />
               </label>
-              <button type="submit" disabled={busy || !period.trim() || !value.trim() || (metric === OTHER && !custom.trim())} style={{ ...input, background: T.accent, color: T.background, border: `1px solid ${T.accent}`, cursor: "pointer", fontWeight: 600 }}>
+              <button type="submit" disabled={busy || !period.trim() || !value.trim() || (metric === OTHER && !custom.trim())} style={{ ...input, background: T.positive, color: T.background, border: `1px solid ${T.positive}`, cursor: "pointer", fontWeight: 600 }}>
                 Add metric
               </button>
             </form>

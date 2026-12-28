@@ -214,7 +214,7 @@ export function StatementFields({ values, onChange, verify = [], issues = [], so
       {issues.length > 0 && (
         <div
           role="status"
-          style={{ background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}
+          style={{ background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.7rem 0.9rem", marginBottom: "1.2rem" }}
         >
           <p style={{ fontSize: "0.75rem", fontWeight: 600, color: T.ink, margin: "0 0 0.4rem 0" }}>
             Worth checking before you save:

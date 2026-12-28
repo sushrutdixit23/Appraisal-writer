@@ -21,7 +21,7 @@ export default function SentinelError({ error, reset }: { error: Error & { diges
         Figures and findings you have already saved are safe: they live on the server, not in this page. Anything typed into a form here and not yet saved may be lost. Try again, or go back to your projects.
       </p>
       <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-        <button type="button" onClick={reset} style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.accent, border: "none", borderRadius: 3, padding: "0.55rem 1rem", cursor: "pointer" }}>
+        <button type="button" onClick={reset} style={{ fontSize: "0.85rem", fontWeight: 600, color: T.background, background: T.positive, border: "none", borderRadius: 3, padding: "0.55rem 1rem", cursor: "pointer" }}>
           Try again
         </button>
         <Link href="/sentinel/projects" style={{ fontSize: "0.85rem", fontWeight: 600, color: T.accent, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0.5rem 1rem", textDecoration: "none" }}>

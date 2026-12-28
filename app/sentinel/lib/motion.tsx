@@ -21,14 +21,14 @@ export function Segmented<V extends string>({ label, value, options, onChange, i
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            style={{ position: "relative", fontFamily: "inherit", fontSize: "0.875rem", fontWeight: 600, height: 36, padding: "0 1rem", border: 0, background: "transparent", color: on ? T.ink : T.inkSoft, borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap" }}
+            style={{ position: "relative", fontFamily: "inherit", fontSize: "0.875rem", fontWeight: 600, height: 36, padding: "0 1rem", border: 0, background: "transparent", color: on ? "#FFFFFF" : T.inkSoft, borderRadius: 7, cursor: "pointer", whiteSpace: "nowrap" }}
           >
             {on && (
               <motion.span
                 layoutId={`seg-${id}`}
                 aria-hidden="true"
                 transition={reduce ? { duration: 0 } : { duration: 0.38, ease: EASE }}
-                style={{ position: "absolute", inset: 0, borderRadius: 7, background: T.mark }}
+                style={{ position: "absolute", inset: 0, borderRadius: 7, background: T.ink }}
               />
             )}
             <span style={{ position: "relative" }}>{o.label}</span>

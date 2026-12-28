@@ -11,7 +11,7 @@ import { T } from "./theme";
 export type StoredCommentary = { id: string; period_end_date: string; source_label: string | null; items: CommentaryItem[]; dropped_count: number; dropped_reasons: string[] };
 
 const input: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.84rem", padding: "0.35rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink, width: "100%", boxSizing: "border-box" };
-const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer" };
+const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500, padding: "0.4rem 0.9rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
 const ghost: React.CSSProperties = { ...btn, background: "transparent", color: T.ink, border: `1px solid ${T.rule}` };
 const DIRECTION: Record<string, { text: string; bg: string; fg: string }> = {
   positive: { text: "Positive", bg: "rgba(11,107,95,0.12)", fg: "#0b6b5f" },

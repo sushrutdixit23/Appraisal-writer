@@ -29,6 +29,7 @@ jobs:
         run: |
           ! grep -nP '[^\x00-\x7F]' site/*.html site/*.css site/*.js site/*.json
           python3 -c "import json; d=json.load(open('site/walkthrough.json')); assert len(d['stops'])==4"
+          node scripts/brand-tokens.mjs --check
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

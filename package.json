@@ -16,6 +16,7 @@
     "ocr:bench": "node scripts/ocr-bench.mjs",
     "review:sample": "node scripts/review-sample.mjs",
     "check:bank-pdf": "node scripts/check-bank-pdf.mjs",
+    "check:brand": "node scripts/brand-tokens.mjs --check",
     "score:confidence": "node scripts/score-confidence.mjs",
     "seed:reference": "node scripts/seed-reference-universe.mjs",
     "seed:reports": "node scripts/make-report-seed.cjs",

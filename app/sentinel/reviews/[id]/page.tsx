@@ -200,7 +200,7 @@ export default function ReviewOverviewPage() {
             fontSize: "0.85rem",
             color: T.ink,
             background: T.accentSoft,
-            borderLeft: `2px solid ${T.accent}`,
+            border: `1px solid ${T.rule}`, 
             padding: "0.6rem 0.9rem",
             margin: "1.2rem 0",
           }}

@@ -26,7 +26,7 @@ import { VIZ } from "../lib/viz/tokens";
 import { SERIF, T } from "../lib/theme";
 import { Segmented } from "../lib/motion";
 
-const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.accent, color: "#fff", whiteSpace: "nowrap" };
+const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.positive, color: "#fff", whiteSpace: "nowrap" };
 const ghostBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8125rem", fontWeight: 600, height: 36, padding: "0 0.85rem", border: `1px solid ${T.rule}`, borderRadius: 8, background: T.card, color: T.ink, whiteSpace: "nowrap", cursor: "pointer" };
 import type { FinancialStatement, Workspace } from "../lib/types";
 
@@ -345,7 +345,7 @@ export default function FinancialStatementsPage() {
               <p style={{ fontSize: "0.88rem", color: T.inkSoft, margin: "0 auto 1.1rem auto", maxWidth: 480, lineHeight: 1.55 }}>
                 Import an annual report or results PDF, a CSV or an Excel sheet. Every period found is previewed with the line each figure came from before anything is saved.
               </p>
-              <Link href={`/sentinel/projects/${workspace.id}/import`} style={{ display: "inline-block", textDecoration: "none", fontSize: "0.88rem", fontWeight: 600, color: T.background, background: T.accent, padding: "0.6rem 1.4rem", borderRadius: 3 }}>
+              <Link href={`/sentinel/projects/${workspace.id}/import`} style={{ display: "inline-block", textDecoration: "none", fontSize: "0.88rem", fontWeight: 600, color: T.background, background: T.positive, padding: "0.6rem 1.4rem", borderRadius: 3 }}>
                 Import a file
               </Link>
             </>

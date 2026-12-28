@@ -132,7 +132,7 @@ export function FacilityTerms({ workspaceId, canWrite, onChange }: { workspaceId
             </>
           )}
           <label style={{ fontSize: "0.8rem", gridColumn: "1 / -1" }}>Notes<br /><input style={{ ...input, width: "100%" }} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
-          <div style={{ gridColumn: "1 / -1" }}><button type="button" onClick={() => void save()} style={{ ...input, cursor: "pointer", background: T.accent, color: "#fff" }}>Save terms</button></div>
+          <div style={{ gridColumn: "1 / -1" }}><button type="button" onClick={() => void save()} style={{ ...input, cursor: "pointer", background: T.positive, color: "#fff" }}>Save terms</button></div>
         </div>
       )}
       {message && <p style={{ fontSize: "0.82rem", color: message.ok ? T.inkSoft : T.oxblood }}>{message.text}</p>}

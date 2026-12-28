@@ -90,7 +90,7 @@ export function StatementTable({
                 Line item
               </th>
               {periods.map((p, i) => (
-                <th key={p.id ?? `${p.period_label}-${p.basis}`} scope="col" style={{ ...th, borderTop: `3px solid ${i === lastIndex ? T.mark : "transparent"}`, background: i === lastIndex ? T.markSoft : th.background }}>
+                <th key={p.id ?? `${p.period_label}-${p.basis}`} scope="col" style={{ ...th, borderTop: `3px solid ${i === lastIndex ? T.ink : "transparent"}`, background: i === lastIndex ? T.markSoft : th.background }}>
                   <span style={{ display: "block", ...figureStyle, fontSize: "0.95rem", fontWeight: 600, color: T.ink }}>{p.period_label}</span>
                   <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 400, color: VIZ.textSoft }}>{p.basis}</span>
                 </th>
@@ -133,7 +133,7 @@ export function StatementTable({
                       <td
                         key={p.id ?? `${p.period_label}-${p.basis}`}
                         onPointerEnter={() => setHover({ row: row.key, col: ci })}
-                        style={{ ...base, background: rowHot && colHot ? "#FFE7A3" : rowHot || colHot ? VIZ.wash : ci === lastIndex ? T.markSoft : VIZ.surface, color: row.kind === "percent" ? VIZ.textSoft : T.ink, fontStyle: "normal", ...figureStyle, transition: "background 100ms" }}
+                        style={{ ...base, background: rowHot && colHot ? "#DCE5F2" : rowHot || colHot ? VIZ.wash : ci === lastIndex ? T.markSoft : VIZ.surface, color: row.kind === "percent" ? VIZ.textSoft : T.ink, fontStyle: "normal", ...figureStyle, transition: "background 100ms" }}
                       >
                         {cellValue(row, p)}
                       </td>

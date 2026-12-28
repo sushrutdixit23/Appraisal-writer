@@ -29,9 +29,9 @@ const btnPrimary: React.CSSProperties = {
   fontSize: "0.88rem",
   fontWeight: 500,
   padding: "0.6rem 1.4rem",
-  border: `1px solid ${T.accent}`,
+  border: `1px solid ${T.positive}`,
   borderRadius: 3,
-  background: T.accent,
+  background: T.positive,
   color: T.background,
   cursor: "pointer",
 };

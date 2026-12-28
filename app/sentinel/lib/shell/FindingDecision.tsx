@@ -37,8 +37,8 @@ export default function FindingDecision({ workspaceId, item, current, setUp, onC
     <div style={{ marginTop: "0.45rem" }} data-testid="finding-decision">
       {current && <p data-testid="decision-line" style={{ fontSize: "0.76rem", color: current.decision === "dismiss" ? T.oxblood : T.green, margin: "0 0 0.3rem 0" }}>{decisionLine(current)}</p>}
       <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-        <button type="button" style={btn} disabled={busy} data-testid="decision-keep" onClick={() => call("POST", { workspace_id: workspaceId, finding_key: key, title: item.title, decision: "keep" })}>Keep</button>
-        <button type="button" style={btn} disabled={busy} data-testid="decision-dismiss" onClick={() => setOpen((v) => !v)} aria-expanded={open}>Dismiss…</button>
+        <button type="button" style={{ ...btn, background: T.positive, border: `1px solid ${T.positive}`, color: "#FFFFFF" }} disabled={busy} data-testid="decision-keep" onClick={() => call("POST", { workspace_id: workspaceId, finding_key: key, title: item.title, decision: "keep" })}>Keep</button>
+        <button type="button" style={{ ...btn, border: `1px solid ${T.negative}`, color: T.negative }} disabled={busy} data-testid="decision-dismiss" onClick={() => setOpen((v) => !v)} aria-expanded={open}>Dismiss…</button>
         {current && <button type="button" style={btn} disabled={busy} data-testid="decision-clear" onClick={() => call("DELETE")}>Clear</button>}
       </div>
       {open && (

@@ -1,4 +1,4 @@
-// Sentinel - its three typefaces, self-hosted with next/font instead of a runtime Google Fonts @import.
+// Sentinel - its typefaces, self-hosted with next/font instead of a runtime Google Fonts @import.
 //
 // Why: the old @import sat after other rules inside the shell's <style> block, and CSS ignores an @import that
 // is not at the top of a stylesheet, so Source Serif 4 and Source Sans 3 never actually loaded - every label and
@@ -7,16 +7,17 @@
 // the page does not jump when the font arrives.
 //
 // All three are SIL Open Font License 1.1, free for commercial use:
-//   Inter              - Rasmus Andersson, fonts.google.com/specimen/Inter
+//   Newsreader         - Production Type, fonts.google.com/specimen/Newsreader (headings and the wordmark)
 //   JetBrains Mono     - JetBrains, fonts.google.com/specimen/JetBrains+Mono
 //   Source Serif 4     - Adobe, fonts.google.com/specimen/Source+Serif+4
 //   Source Sans 3      - Adobe, fonts.google.com/specimen/Source+Sans+3
 
-import { Inter, JetBrains_Mono, Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { JetBrains_Mono, Newsreader, Source_Sans_3, Source_Serif_4 } from "next/font/google";
 
-export const displaySerif = Inter({
+export const displaySerif = Newsreader({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
+  style: ["normal"],
   display: "swap",
   variable: "--sn-font-display",
 });

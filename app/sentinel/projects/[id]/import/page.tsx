@@ -21,7 +21,7 @@ import { sendFile, UploadError, type SendProgress } from "../../../lib/uploadCli
 import { UNIT_OPTIONS, normaliseUnit, unitLabel, type CurrencyUnit } from "../../../lib/units";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem", marginBottom: "1.2rem" };
-const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 500, padding: "0.55rem 1.2rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: T.background, cursor: "pointer" };
+const btn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 500, padding: "0.55rem 1.2rem", border: `1px solid ${T.positive}`, borderRadius: 3, background: T.positive, color: T.background, cursor: "pointer" };
 const small: React.CSSProperties = { fontSize: "0.78rem", color: T.inkSoft, margin: "0.4rem 0 0 0", lineHeight: 1.5 };
 const selectStyle: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8rem", padding: "0.3rem 0.5rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
 
@@ -273,7 +273,7 @@ export default function ImportPage() {
       </p>
 
       {errors.length > 0 && (
-        <div role="alert" style={{ fontSize: "0.85rem", background: T.accentSoft, borderLeft: `2px solid ${T.accent}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
+        <div role="alert" style={{ fontSize: "0.85rem", background: T.accentSoft, border: `1px solid ${T.rule}`, padding: "0.6rem 0.9rem", marginBottom: "1.2rem" }}>
           {errors.map((e, i) => <p key={i} style={{ margin: i === 0 ? 0 : "0.3rem 0 0 0" }}>{e}</p>)}
         </div>
       )}
@@ -300,7 +300,7 @@ export default function ImportPage() {
                   Uploading {readingFile} - {(progress.loaded / (1024 * 1024)).toFixed(1)} of {(progress.total / (1024 * 1024)).toFixed(1)} MB ({progress.percentage.toFixed(0)}%)
                 </p>
                 <div style={{ height: 4, background: T.rule, borderRadius: 2, overflow: "hidden", maxWidth: 320 }}>
-                  <div style={{ height: "100%", width: `${progress.percentage}%`, background: T.accent, transition: "width 150ms ease" }} />
+                  <div style={{ height: "100%", width: `${progress.percentage}%`, background: T.progress, transition: "width 150ms ease" }} />
                 </div>
               </>
             ) : (
