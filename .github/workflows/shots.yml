@@ -12,7 +12,7 @@ concurrency:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,27 +20,28 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: main, path: before }
       - uses: actions/checkout@v4
-        with: { ref: claude/sentinel-ledger, path: after }
-      - uses: actions/checkout@v4
-        with: { ref: claude/sentinel-public-page, path: page }
+        with: { ref: claude/sentinel-brand, path: after }
       - name: Install
         run: |
           (cd before && npm ci) && (cd after && npm ci)
           (cd after && npx playwright install --with-deps chromium)
       - name: Before
         run: |
+          (cd before/site && python3 -m http.server 8099 > /dev/null 2>&1 &)
           cd before
           (node scripts/demo.mjs > ../demo-before.log 2>&1 &)
           for i in $(seq 1 120); do curl -sf http://localhost:3100/demo-signin > /dev/null && break; sleep 3; done
-          node ../shots-tool/shots.cjs ../shots/ledger-before
+          node ../shots-tool/shots.cjs ../shots/brand-before ../before/site
+          pkill -f "http.server 8099" || true
           pkill -f "next dev" || true; pkill -f serve-fake || true; sleep 5
       - name: After
         run: |
-          (cd page/site && python3 -m http.server 8099 > /dev/null 2>&1 &)
+          (cd after/site && python3 -m http.server 8099 > /dev/null 2>&1 &)
           cd after
           (node scripts/demo.mjs > ../demo-after.log 2>&1 &)
           for i in $(seq 1 120); do curl -sf http://localhost:3100/demo-signin > /dev/null && break; sleep 3; done
-          node ../shots-tool/shots.cjs ../shots/ledger-after
+          node ../shots-tool/shots.cjs ../shots/brand-after ../after/site
+          node ../shots-tool/proof.cjs ../shots/brand-proof
       - name: Commit the screenshots to this branch
         if: always()
         run: |
