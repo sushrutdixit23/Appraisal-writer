@@ -113,7 +113,7 @@ export default function PortfolioPage() {
   }
 
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Building your portfolio...</p>;
-  const th: React.CSSProperties = { textAlign: "left", fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
+  const th: React.CSSProperties = { textAlign: "left", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.65rem 0.7rem", borderBottom: `1px solid ${T.rule}`, verticalAlign: "top" };
   const field: React.CSSProperties = { font: "inherit", fontSize: "0.88rem", padding: "0.4rem 0.55rem", border: `1px solid ${T.rule}`, borderRadius: 3, background: T.card, color: T.ink };
   const button: React.CSSProperties = { font: "inherit", fontSize: "0.85rem", padding: "0.45rem 0.9rem", border: `1px solid ${T.accent}`, borderRadius: 3, background: T.accent, color: "#fff", cursor: "pointer" };
@@ -260,7 +260,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div style={{ fontFamily: SERIF, fontSize: "1.5rem", color: T.accent, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: "0.72rem", color: T.inkSoft, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: "0.2rem" }}>{label}</div>
+      <div style={{ fontSize: "0.8125rem", color: T.inkSoft, marginTop: "0.2rem" }}>{label}</div>
     </div>
   );
 }

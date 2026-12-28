@@ -97,7 +97,7 @@ export function OperatingMetrics({ workspaceId, canWrite }: { workspaceId: strin
           {rows.length > 0 && (
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", marginBottom: "0.8rem" }}>
               <thead>
-                <tr style={{ textAlign: "left", borderBottom: `1px solid ${T.rule}`, fontFamily: SANS, fontSize: "0.68rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft }}>
+                <tr style={{ textAlign: "left", borderBottom: `1px solid ${T.rule}`, fontFamily: SANS, fontSize: "0.8125rem", color: T.inkSoft }}>
                   <th scope="col" style={{ padding: "0.4rem 0.6rem 0.4rem 0" }}>Period</th>
                   <th scope="col" style={{ padding: "0.4rem 0.6rem" }}>Metric</th>
                   <th scope="col" style={{ padding: "0.4rem 0.6rem", textAlign: "right" }}>Value</th>

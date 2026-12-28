@@ -25,10 +25,8 @@ export const inputStyle: React.CSSProperties = {
 
 export const labelStyle: React.CSSProperties = {
   display: "block",
-  fontSize: "0.7rem",
+  fontSize: "0.8125rem",
   fontWeight: 500,
-  letterSpacing: "0.04em",
-  textTransform: "uppercase",
   color: T.inkSoft,
   marginBottom: "0.3rem",
 };
@@ -89,7 +87,7 @@ const infoBtnStyle: React.CSSProperties = {
   lineHeight: 1,
   fontSize: "0.62rem",
   fontWeight: 700,
-  fontStyle: "italic",
+  fontStyle: "normal",
   borderRadius: "50%",
   border: `1px solid ${T.inkSoft}`,
   color: T.inkSoft,

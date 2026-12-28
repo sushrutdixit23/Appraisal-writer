@@ -56,7 +56,7 @@ export function ChartShell({
             <thead>
               <tr>
                 {table.head.map((h, i) => (
-                  <th key={h + i} scope="col" style={{ textAlign: i === 0 ? "left" : "right", padding: "0.45rem 0.7rem", fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600, borderBottom: `1px solid ${T.rule}` }}>
+                  <th key={h + i} scope="col" style={{ textAlign: i === 0 ? "left" : "right", padding: "0.45rem 0.7rem", fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600, borderBottom: `1px solid ${T.rule}` }}>
                     {h}
                   </th>
                 ))}

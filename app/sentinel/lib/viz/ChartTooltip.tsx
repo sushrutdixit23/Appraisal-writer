@@ -33,7 +33,7 @@ export function ChartTooltip({ show, x, y, flip, children, width = 190 }: { show
 }
 
 export function TipTitle({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: "0 0 0.35rem 0", fontSize: "0.7rem", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: VIZ.textSoft }}>{children}</p>;
+  return <p style={{ margin: "0 0 0.35rem 0", fontSize: "0.8125rem", fontWeight: 600, color: VIZ.textSoft }}>{children}</p>;
 }
 
 /** One row: a short line-key in the series colour, the NAME in secondary ink, the VALUE strong on the right. */

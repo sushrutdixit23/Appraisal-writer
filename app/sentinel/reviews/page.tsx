@@ -49,10 +49,8 @@ const inputStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  fontSize: "0.7rem",
+  fontSize: "0.8125rem",
   fontWeight: 500,
-  letterSpacing: "0.04em",
-  textTransform: "uppercase",
   color: T.inkSoft,
   marginBottom: "0.3rem",
 };
@@ -223,10 +221,8 @@ export default function ReviewCyclesPage() {
       </h1>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.6rem 0",
         }}
@@ -358,10 +354,8 @@ export default function ReviewCyclesPage() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
-                    fontSize: "0.68rem",
+                    fontSize: "0.8125rem",
                     fontWeight: 600,
-                    letterSpacing: "0.05em",
-                    textTransform: "uppercase",
                     padding: "0.28rem 0.7rem",
                     border: `1px solid ${T.accent}`,
                     color: T.accent,

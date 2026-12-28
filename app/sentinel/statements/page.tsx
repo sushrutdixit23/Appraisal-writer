@@ -276,10 +276,8 @@ export default function FinancialStatementsPage() {
       </h1>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.5rem 0",
         }}

@@ -160,7 +160,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     borderLeft: active ? `2px solid ${T.accent}` : "2px solid transparent",
   });
   const groupLabel: React.CSSProperties = {
-    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.64rem", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
+    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8125rem", fontWeight: 600, color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
   };
   // A small gold diamond before each stage: the identity's own marker (decoration only, the word carries the meaning).
   const stage = (text: string) => (
@@ -174,7 +174,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}
       {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
-        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.74rem", letterSpacing: "0.06em", textTransform: "uppercase", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
+        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.8125rem", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
           {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
         </div>
       )}
@@ -196,7 +196,6 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="sn-aside-inner" style={{ width: 195, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
         <div style={{ paddingBottom: "0.9rem", borderBottom: `1px solid ${T.rule}`, marginBottom: "0.9rem" }}>
           <Link href="/" style={{ textDecoration: "none" }}>
-            <p style={{ fontSize: "0.62rem", fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0 0 0.15rem 0" }}>Zyntask</p>
           </Link>
           <Link href="/sentinel/projects" style={{ textDecoration: "none" }}>
             <p style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.5rem", color: T.accent, margin: 0, letterSpacing: "-0.01em" }}>Sentinel</p>

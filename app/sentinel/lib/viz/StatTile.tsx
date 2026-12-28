@@ -53,7 +53,7 @@ export function StatTile({
       }
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.4rem" }}>
-        <p data-stat-label style={{ fontFamily: SANS, fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.09em", textTransform: "uppercase", color: T.inkSoft, margin: "0 0 0.4rem 0" }}>{label}</p>
+        <p data-stat-label style={{ fontFamily: SANS, fontSize: "0.8125rem", fontWeight: 600, color: T.inkSoft, margin: "0 0 0.4rem 0" }}>{label}</p>
         {formula && (
           <button
             type="button"

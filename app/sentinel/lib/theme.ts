@@ -1,4 +1,5 @@
-// Sentinel — academic-press identity, ported from the companion Python prototype's
+// Sentinel - daylight identity (Dec 2026), replacing the parchment academic-press look:
+// cool white paper, Oxford-blue ink, every neutral in the same hue. Was: academic-press identity, ported from the companion Python prototype's
 // docs/brand.md: "the product is careful reading, citation and a human signature, so it
 // should look like a journal that has been checked, not like a control panel."
 //
@@ -14,18 +15,18 @@
 // docs/sentinel-viz.md for the validator output.
 
 export const T = {
-  background: "#F5F0E4", // paper
-  card: "#FBF8F1", // surface: cards, quotes, notes
-  ink: "#1D1B16",
-  inkSoft: "#585245", // muted
-  sidebar: "#ECE4D2", // the table-of-contents rail - light, not a dark glass panel
-  sidebarText: "#1D1B16",
-  sidebarTextMuted: "#585245",
+  background: "#F7F9FC", // paper
+  card: "#FFFFFF", // surface: cards, quotes, notes
+  ink: "#0E1D33",
+  inkSoft: "#3C5273", // muted
+  sidebar: "#EEF2F8", // the table-of-contents rail - light, not a dark glass panel
+  sidebarText: "#0E1D33",
+  sidebarTextMuted: "#3C5273",
   accent: "#002147", // oxford: wordmark, headings, primary buttons, active state
   accentStrong: "#0B3566", // oxford-2: hover
   accentSoft: "#E3E8EF", // a light oxford wash for highlighted rows/backgrounds
-  rule: "#D2C9B2",
-  faint: "#8C8470", // decoration only - rules, borders; never text
+  rule: "#D6DEEA",
+  faint: "#8A9AB2", // decoration only - rules, borders; never text
   gold: "#A67C1F", // decoration only - diamond markers, focus rings; never text
   slate: "#46597A", // secondary brand accent
   green: "#25593A", // approved / healthy
@@ -33,14 +34,14 @@ export const T = {
   oxblood: "#7A1E2C", // rejected / critical / negative
   concern: "#A14A1E", // a step between watch and critical
   info: "#2D4A78",
-  chartPrimary: "#1D1B16",
+  chartPrimary: "#0E1D33",
   chartAccent: "#002147",
 } as const;
 
-// Display and figures: an elegant serif with lining numerals, used for the wordmark,
-// headings and the big ledger-style figures.
-export const SERIF = `var(--sn-font-display), "Cormorant Garamond", Georgia, "Times New Roman", serif`;
+// Display and figures: Inter (was Cormorant Garamond), used for the wordmark, headings and the big figures.
+// The constant keeps its old name so every page picks the change up.
+export const SERIF = `var(--sn-font-display), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
 // Reading text: a sturdier serif for commentary - the AI-drafted and signed-off narrative.
 export const READING = `var(--sn-font-reading), "Source Serif 4", Georgia, "Times New Roman", serif`;
-// Labels and controls: quiet contrast to the two serifs, used for small-caps metadata.
+// Labels and controls: quiet contrast to the reading serif, in sentence case.
 export const SANS = `var(--sn-font-sans), "Source Sans 3", -apple-system, "Segoe UI", sans-serif`;

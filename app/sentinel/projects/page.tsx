@@ -62,7 +62,7 @@ export default function ProjectsPage() {
       <Link href={`/sentinel/projects/${ws.id}`} style={card} data-testid="project-card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.6rem" }}>
           <p style={{ fontFamily: SERIF, fontSize: "1.1rem", fontWeight: 500, margin: 0, lineHeight: 1.25 }}>{ws.company_name}</p>
-          {!own && <span style={{ fontSize: "0.62rem", letterSpacing: "0.06em", textTransform: "uppercase", color: T.inkSoft, border: `1px solid ${T.rule}`, padding: "0.1rem 0.4rem", whiteSpace: "nowrap" }}>Reference</span>}
+          {!own && <span style={{ fontSize: "0.8125rem", color: T.inkSoft, border: `1px solid ${T.rule}`, padding: "0.1rem 0.4rem", whiteSpace: "nowrap" }}>Reference</span>}
         </div>
         <p style={{ fontSize: "0.74rem", color: T.inkSoft, margin: "0.3rem 0 0.9rem 0" }}>
           {ws.sector} - {unitLabel(ws.currency_unit)} - {ws.comparison_basis}

@@ -66,7 +66,7 @@ export default function CalibrationPage() {
       </section>
       <table style={{ width: "100%", borderCollapse: "collapse", background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3 }}>
         <thead>
-          <tr>{["Confidence", "Decided", "Kept", "Kept rate", "95% interval"].map((h) => <th key={h} style={{ ...cell, borderTop: "none", fontWeight: 600, color: T.inkSoft, fontSize: "0.74rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>)}</tr>
+          <tr>{["Confidence", "Decided", "Kept", "Kept rate", "95% interval"].map((h) => <th key={h} style={{ ...cell, borderTop: "none", fontWeight: 600, color: T.inkSoft, fontSize: "0.8125rem" }}>{h}</th>)}</tr>
         </thead>
         <tbody>
           {report.buckets.map((b) => (
