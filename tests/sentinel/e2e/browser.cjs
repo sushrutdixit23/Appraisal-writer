@@ -1531,7 +1531,8 @@ async function ready(page, url, waitFor) {
     await g.waitForURL(/\/sentinel\/sign-in/, { timeout: 60000 });
     assert.match(decodeURIComponent(g.url()), /next=\/sentinel\/statements\?workspace=/, "the page you were going to is kept");
     await g.waitForSelector('[data-testid="sign-in-form"]', { timeout: 60000 });
-    assert.ok(!/Zyntask/.test(await g.locator("body").textContent()), "no Zyntask wording on Sentinel's sign-in");
+    assert.ok(!/Zyntask/.test(await g.locator("body").innerText()), "no Zyntask wording on Sentinel's sign-in");
+    assert.ok(!/Zyntask/.test(await g.title()), "the tab says Sentinel, not Zyntask: " + (await g.title()));
     await g.getByRole("button", { name: "Email me a sign-in link" }).click();
     await g.waitForSelector("text=Enter the email address you use for Sentinel.");
     await g.getByTestId("sign-in-open").click();
