@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel Statements: two directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+/* Direction A: Highlighter (daylight, the marker is the brand) */
+body.a { --bg:#F7F9FC; --rail:#FFFFFF; --rail-ink:#0E1D33; --rail-mute:#3C5273; --surface:#FFFFFF; --ink:#0E1D33; --mute:#3C5273; --line:#D6DEEA; --accent:#002147; --mark:#FFD600; --mark-soft:#FFF6C2; --fig:"Inter"; --active-ink:#0E1D33; --pill:#002147; --pill-ink:#fff; --up:#1F5C99; --down:#A94512; }
+/* Direction B: Ledger (Oxford night rail, amber rule, mono figures) */
+body.b { --bg:#F4F6FA; --rail:#001A38; --rail-ink:#EAF0F7; --rail-mute:#A3B3C9; --surface:#FFFFFF; --ink:#0B1A30; --mute:#3C5273; --line:#D6DEEA; --accent:#002147; --mark:#FFB800; --mark-soft:#FFF1CC; --fig:"JetBrains Mono"; --active-ink:#FFB800; --pill:#FFB800; --pill-ink:#0B1A30; --up:#1F5C99; --down:#A94512; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, system-ui, sans-serif; font-size:16px; }
+.app { display:flex; flex-wrap:wrap; min-height:100svh; }
+.rail { flex:0 0 232px; background:var(--rail); color:var(--rail-ink); padding:24px 16px; border-right:1px solid var(--line); }
+body.b .rail { border-right:none; }
+.word { font-weight:700; font-size:25px; letter-spacing:-0.02em; margin:0 8px 24px; display:flex; align-items:center; gap:8px; }
+.word i { display:inline-block; width:12px; height:20px; background:var(--mark); border-radius:2px; }
+.group { font-size:13px; font-weight:600; color:var(--rail-mute); margin:24px 8px 8px; }
+.nav a { display:block; position:relative; padding:8px 12px; border-radius:8px; color:var(--rail-ink); text-decoration:none; font-size:15px; font-weight:500; }
+.nav a:hover { background:rgba(127,150,180,0.12); }
+.nav a.on { color:var(--active-ink); font-weight:600; }
+body.a .nav a.on::before { content:""; position:absolute; left:6px; right:30%; bottom:6px; height:9px; background:var(--mark); border-radius:3px; z-index:0; transform-origin:left; animation: sweep 600ms var(--ease) both; }
+body.a .nav a.on span { position:relative; z-index:1; }
+body.b .nav a.on { background:rgba(255,184,0,0.12); }
+body.b .nav a.on::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; background:var(--mark); border-radius:2px; }
+.main { flex:999 1 560px; min-width:0; padding:24px 40px 64px; }
+.crumbs { display:flex; gap:8px; align-items:center; font-size:15px; color:var(--mute); }
+.crumbs b { color:var(--ink); font-weight:600; }
+.head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:24px; margin-top:32px; }
+h1 { margin:0; font-size:39px; line-height:1.1; letter-spacing:-0.025em; font-weight:700; }
+h1 span { position:relative; z-index:0; }
+body.a h1 span::after { content:""; position:absolute; left:-4px; right:-4px; bottom:4px; height:14px; background:var(--mark); z-index:-1; border-radius:3px; transform-origin:left; animation: sweep 700ms var(--ease) 200ms both; }
+body.b .head { padding-bottom:24px; border-bottom:2px solid var(--mark); }
+.sub { margin:8px 0 0; color:var(--mute); font-size:16px; }
+.tools { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-top:32px; }
+select, .btn { font:inherit; font-size:15px; height:44px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:0 16px; }
+select { min-width:220px; }
+.seg { position:relative; display:inline-flex; padding:4px; border-radius:10px; background:var(--surface); border:1px solid var(--line); }
+.seg button { position:relative; z-index:1; font:inherit; font-size:15px; font-weight:600; height:36px; padding:0 16px; border:0; background:none; color:var(--mute); border-radius:7px; cursor:pointer; white-space:nowrap; transition: color 200ms var(--ease); }
+.seg button[aria-pressed="true"] { color:var(--pill-ink); }
+.seg .thumb { position:absolute; top:4px; bottom:4px; border-radius:7px; background:var(--pill); transition: left 380ms var(--ease), width 380ms var(--ease); }
+.spacer { flex:1; }
+.btn { display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.menu { position:relative; }
+.menu .list { position:absolute; right:0; top:52px; width:300px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; box-shadow:0 24px 48px -16px rgba(0,33,71,0.28); opacity:0; transform:translateY(-6px) scale(0.98); transform-origin:top right; pointer-events:none; transition: opacity 180ms var(--ease), transform 220ms var(--ease); z-index:5; }
+.menu.open .list { opacity:1; transform:none; pointer-events:auto; }
+.menu .list a { display:block; padding:10px 12px; border-radius:8px; color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; }
+.menu .list a small { display:block; font-weight:400; color:var(--mute); font-size:13px; margin-top:2px; }
+.menu .list a:hover { background:var(--mark-soft); }
+.card { margin-top:24px; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:0 16px 32px -20px rgba(0,33,71,0.25); }
+.scroll { overflow-x:auto; }
+table { border-collapse:separate; border-spacing:0; width:100%; min-width:760px; font-variant-numeric: tabular-nums; }
+th, td { padding:14px 16px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+thead th { font-size:13px; font-weight:600; color:var(--mute); background:var(--surface); vertical-align:bottom; }
+thead th b { display:block; font-size:16px; color:var(--ink); font-family:var(--fig), Inter, sans-serif; font-weight:600; }
+th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:var(--surface); }
+td { font-family: var(--fig), Inter, sans-serif; font-size:15px; font-feature-settings: "zero" 1, "tnum" 1; }
+tr.bold td { font-weight:700; }
+tr.sub td:first-child { padding-left:32px; color:var(--mute); }
+tr.pct td { color:var(--mute); }
+td:first-child { font-family:Inter, sans-serif; }
+.cur { background:var(--mark-soft) !important; }
+body.b .cur { box-shadow: inset 2px 0 0 var(--mark), inset -2px 0 0 var(--mark); }
+tbody tr { animation: rowin 520ms var(--ease) both; }
+tbody tr:hover td { background:#EEF3FA; }
+.spark path { fill:none; stroke:var(--accent); stroke-width:2; stroke-dasharray:120; stroke-dashoffset:120; animation: draw 900ms var(--ease) 400ms forwards; }
+.spark circle { fill:var(--mark); stroke:var(--accent); stroke-width:1.5; }
+.val { display:inline-block; transition: opacity 220ms var(--ease), transform 260ms var(--ease); }
+table.swap .val { opacity:0; transform: translateY(6px); }
+.foot { padding:16px; color:var(--mute); font-size:14px; }
+.switch { position:fixed; right:16px; bottom:16px; display:flex; gap:8px; background:#0E1D33; padding:6px; border-radius:12px; z-index:9; }
+.switch button { font:inherit; font-weight:600; font-size:14px; border:0; border-radius:8px; padding:10px 14px; background:transparent; color:#C9D4E3; cursor:pointer; }
+.switch button[aria-pressed="true"] { background:#fff; color:#0E1D33; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+@keyframes sweep { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes rowin { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@keyframes draw { to { stroke-dashoffset:0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .spark path { stroke-dashoffset:0; } }
+@media (max-width: 760px) { .rail { flex-basis:100%; padding:16px; } .nav, .group { display:none; } .word { margin:0; } .main { padding:16px 16px 48px; } h1 { font-size:31px; } .spacer { display:none; } }
+</style>
+</head>
+<body class="a">
+<div class="app">
+  <aside class="rail">
+    <div class="word"><i aria-hidden="true"></i>Sentinel</div>
+    <div class="group">Read</div>
+    <nav class="nav" aria-label="Read">
+      <a href="#" class="on"><span>Statements</span></a>
+      <a href="#"><span>KPIs</span></a>
+      <a href="#"><span>Peers and trends</span></a>
+    </nav>
+    <div class="group">Decide</div>
+    <nav class="nav" aria-label="Decide">
+      <a href="#"><span>Investigations</span></a>
+      <a href="#"><span>Covenants</span></a>
+      <a href="#"><span>Reviews</span></a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="crumbs">Projects <span aria-hidden="true">/</span> <b>Alpha Tyres</b> <span aria-hidden="true">/</span> Statements</div>
+    <div class="head">
+      <div>
+        <h1><span>Financial statements</span></h1>
+        <p class="sub">Income statement, Rs crore, as reported. FY26 is the latest year.</p>
+      </div>
+    </div>
+    <div class="tools">
+      <label class="sr" for="co" style="position:absolute;left:-9999px">Company</label>
+      <select id="co"><option>Alpha Tyres</option><option>Meridian Reference Tyres</option></select>
+      <div class="seg" role="group" aria-label="Show figures as">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" aria-pressed="true" data-mode="abs">Rs crore</button>
+        <button type="button" aria-pressed="false" data-mode="pct">% of revenue</button>
+      </div>
+      <span class="spacer"></span>
+      <div class="menu">
+        <button class="btn primary" type="button" aria-expanded="false" aria-haspopup="true">Download <span aria-hidden="true">&#9662;</span></button>
+        <div class="list" role="menu">
+          <a href="#" role="menuitem">Excel workbook<small>Statements with formulas and notes</small></a>
+          <a href="#" role="menuitem">Data for Excel and Power BI<small>Excel Tables with a Read me sheet</small></a>
+          <a href="#" role="menuitem">CSV<small>One row per period and line</small></a>
+          <a href="#" role="menuitem">Findings as CSV<small>With page and printed words</small></a>
+          <a href="#" role="menuitem">SQL or JSON<small>For code and databases</small></a>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="scroll">
+        <table id="t">
+          <thead><tr><th scope="col">Line item</th><th scope="col"><b>FY22</b>consolidated</th><th scope="col"><b>FY23</b>consolidated</th><th scope="col"><b>FY24</b>consolidated</th><th scope="col"><b>FY25</b>consolidated</th><th scope="col" class="cur"><b>FY26</b>consolidated</th><th scope="col">Trend</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="foot">Fictional demo company. Negatives in brackets; a dash means no figure on file.</div>
+    </div>
+  </main>
+</div>
+<div class="switch" role="group" aria-label="Direction">
+  <button type="button" aria-pressed="true" data-dir="a">A: Highlighter</button>
+  <button type="button" aria-pressed="false" data-dir="b">B: Ledger</button>
+</div>
+<script>
+var rows = [
+  ["Revenue from operations", [620,760,880,1000,1300], "bold"],
+  ["Total expenses", [549,673,779,885,1150], "sub"],
+  ["EBITDA", [105,134,160,190,260], "bold"],
+  ["Depreciation and amortisation", [25,30,35,40,52], "sub"],
+  ["Finance costs", [12,15,18,20,26], "sub"],
+  ["Profit before tax", [57,70,81,100,130], "bold"],
+  ["Tax expense", [14,17,19,20,30], "sub"],
+  ["Profit after tax", [43,53,62,80,100], "bold"]
+];
+var mode = "abs";
+function fmt(v, i, r) {
+  if (mode === "pct") { var p = v / rows[0][1][i] * 100; return r === 0 ? "100.0%" : p.toFixed(1) + "%"; }
+  return v.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function spark(vals) {
+  var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), pts = vals.map(function (v, i) { return [4 + i * 22, 26 - (v - mn) / ((mx - mn) || 1) * 20]; });
+  var d = "M" + pts.map(function (p) { return p[0] + " " + p[1].toFixed(1); }).join(" L");
+  var last = pts[pts.length - 1];
+  return '<svg class="spark" width="100" height="30" viewBox="0 0 100 30" aria-hidden="true"><path d="' + d + '"/><circle cx="' + last[0] + '" cy="' + last[1].toFixed(1) + '" r="3.5"/></svg>';
+}
+function draw() {
+  var tb = document.querySelector("#t tbody"); var html = "";
+  rows.forEach(function (r, ri) {
+    html += '<tr class="' + r[2] + '" style="animation-delay:' + (ri * 45) + 'ms"><td>' + r[0] + '</td>' + r[1].map(function (v, i) { return '<td' + (i === 4 ? ' class="cur"' : '') + '><span class="val">' + fmt(v, i, ri) + '</span></td>'; }).join("") + '<td>' + spark(r[1]) + '</td></tr>';
+  });
+  html += '<tr class="pct"><td>EBITDA margin</td>' + [16.9,17.6,18.2,19.0,20.0].map(function (v, i) { return '<td' + (i === 4 ? ' class="cur"' : '') + '>' + v.toFixed(1) + '%</td>'; }).join("") + '<td></td></tr>';
+  tb.innerHTML = html;
+}
+function placeThumb() {
+  var on = document.querySelector('.seg button[aria-pressed="true"]'), th = document.querySelector(".seg .thumb");
+  th.style.left = on.offsetLeft + "px"; th.style.width = on.offsetWidth + "px";
+}
+document.querySelectorAll(".seg button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    document.querySelectorAll(".seg button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    placeThumb(); mode = b.dataset.mode; var t = document.getElementById("t"); t.classList.add("swap");
+    setTimeout(function () { document.querySelectorAll("#t tbody tr").forEach(function (tr, ri) { if (ri < rows.length) tr.querySelectorAll(".val").forEach(function (s, i) { s.textContent = fmt(rows[ri][1][i], i, ri); }); }); t.classList.remove("swap"); }, 220);
+  });
+});
+var menu = document.querySelector(".menu"), mb = menu.querySelector("button");
+mb.addEventListener("click", function () { var o = menu.classList.toggle("open"); mb.setAttribute("aria-expanded", o ? "true" : "false"); });
+document.querySelectorAll(".switch button").forEach(function (b) {
+  b.addEventListener("click", function () { document.body.className = b.dataset.dir; document.querySelectorAll(".switch button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); draw(); placeThumb(); });
+});
+var q = new URLSearchParams(location.search);
+if (q.get("d") === "b") document.querySelector('.switch [data-dir="b"]').click();
+if (q.get("menu") === "1") mb.click();
+if (q.get("pct") === "1") document.querySelector('[data-mode="pct"]').click();
+draw(); requestAnimationFrame(placeThumb);
+</script>
+</body>
+</html>
