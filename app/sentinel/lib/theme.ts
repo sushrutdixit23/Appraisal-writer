@@ -19,9 +19,12 @@ export const T = {
   card: "#FFFFFF", // surface: cards, quotes, notes
   ink: "#0E1D33",
   inkSoft: "#3C5273", // muted
-  sidebar: "#EEF2F8", // the table-of-contents rail - light, not a dark glass panel
-  sidebarText: "#0E1D33",
-  sidebarTextMuted: "#3C5273",
+  sidebar: "#001A38", // Ledger: the dark Oxford rail
+  sidebarText: "#EAF0F7",
+  sidebarTextMuted: "#A3B3C9",
+  sidebarRule: "rgba(163,179,201,0.22)", // hairlines on the dark rail
+  mark: "#FFB800", // Ledger amber: the brand mark - active page, rule under headings, latest year, switch marker
+  markSoft: "#FFF3D1", // amber wash for the latest-year column and hovers
   accent: "#002147", // oxford: wordmark, headings, primary buttons, active state
   accentStrong: "#0B3566", // oxford-2: hover
   accentSoft: "#E3E8EF", // a light oxford wash for highlighted rows/backgrounds
@@ -44,4 +47,6 @@ export const SERIF = `var(--sn-font-display), Inter, ui-sans-serif, system-ui, -
 // Reading text: a sturdier serif for commentary - the AI-drafted and signed-off narrative.
 export const READING = `var(--sn-font-reading), "Source Serif 4", Georgia, "Times New Roman", serif`;
 // Labels and controls: quiet contrast to the reading serif, in sentence case.
+// Figures: a code font with a slashed zero, so ledger columns read like a ledger.
+export const FIGURES = `var(--sn-font-figures), "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace`;
 export const SANS = `var(--sn-font-sans), "Source Sans 3", -apple-system, "Segoe UI", sans-serif`;

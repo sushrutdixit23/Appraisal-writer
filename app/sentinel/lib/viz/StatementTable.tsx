@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { figureStyle } from "../motion";
 import { T } from "../theme";
 import { formatAccounting, formatPercent, formatPoints, formatSignedPercent } from "./format";
 import { cagr, deltaTone, pctChange, pointChange, yearsBetween, type Desirability } from "./semantics";
@@ -89,8 +90,8 @@ export function StatementTable({
                 Line item
               </th>
               {periods.map((p, i) => (
-                <th key={p.id ?? `${p.period_label}-${p.basis}`} scope="col" style={{ ...th, borderTop: `2px solid ${i === lastIndex ? VIZ.subject : "transparent"}` }}>
-                  <span style={{ display: "block", fontFamily: "var(--font-serif, inherit)", fontSize: "0.95rem", fontWeight: 600, color: T.ink }}>{p.period_label}</span>
+                <th key={p.id ?? `${p.period_label}-${p.basis}`} scope="col" style={{ ...th, borderTop: `3px solid ${i === lastIndex ? T.mark : "transparent"}`, background: i === lastIndex ? T.markSoft : th.background }}>
+                  <span style={{ display: "block", ...figureStyle, fontSize: "0.95rem", fontWeight: 600, color: T.ink }}>{p.period_label}</span>
                   <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 400, color: VIZ.textSoft }}>{p.basis}</span>
                 </th>
               ))}
@@ -98,13 +99,13 @@ export function StatementTable({
               {showYoy && (
                 <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.subjectText, fontWeight: 600 }}>
                   YoY
-                  <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "none", letterSpacing: 0, color: VIZ.textSoft }}>{latest!.period_label} vs {prior!.period_label}</span>
+                  <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 400, textTransform: "none", letterSpacing: 0, color: VIZ.textSoft }}>{latest!.period_label} vs {prior!.period_label}</span>
                 </th>
               )}
               {showTrend && showCagr && (
                 <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>
                   CAGR
-                  <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{years} yrs</span>
+                  <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{years} yrs</span>
                 </th>
               )}
               {showPeers && <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>vs closest peer</th>}
@@ -123,7 +124,7 @@ export function StatementTable({
               const g = showCagr && kind === "amount" ? cagr(values[0], values[lastIndex], years) : null;
               return (
                 <motion.tr key={row.key} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : ri * 0.025, duration: MOTION.base, ease: MOTION.ease }}>
-                  <th scope="row" style={{ ...base, textAlign: "left", position: "sticky", left: 0, zIndex: 1, background: wash, paddingLeft: row.indent ? "1.7rem" : "0.9rem", fontStyle: row.kind === "percent" ? "italic" : "normal", fontWeight: row.bold ? 600 : 400, transition: "background 100ms" }}>
+                  <th scope="row" style={{ ...base, textAlign: "left", position: "sticky", left: 0, zIndex: 1, background: wash, paddingLeft: row.indent ? "1.7rem" : "0.9rem", fontStyle: "normal", color: row.kind === "percent" ? VIZ.textSoft : undefined, fontWeight: row.bold ? 600 : 400, transition: "background 100ms" }}>
                     {row.label}
                   </th>
                   {periods.map((p, ci) => {
@@ -132,7 +133,7 @@ export function StatementTable({
                       <td
                         key={p.id ?? `${p.period_label}-${p.basis}`}
                         onPointerEnter={() => setHover({ row: row.key, col: ci })}
-                        style={{ ...base, background: rowHot && colHot ? "#F1E9DA" : rowHot || colHot ? VIZ.wash : ci === lastIndex ? "#FDFBF7" : VIZ.surface, color: row.bold ? T.ink : T.ink, fontStyle: row.kind === "percent" ? "italic" : "normal", transition: "background 100ms" }}
+                        style={{ ...base, background: rowHot && colHot ? "#FFE7A3" : rowHot || colHot ? VIZ.wash : ci === lastIndex ? T.markSoft : VIZ.surface, color: row.kind === "percent" ? VIZ.textSoft : T.ink, fontStyle: "normal", ...figureStyle, transition: "background 100ms" }}
                       >
                         {cellValue(row, p)}
                       </td>

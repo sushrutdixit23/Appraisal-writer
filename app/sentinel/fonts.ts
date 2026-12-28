@@ -8,10 +8,11 @@
 //
 // All three are SIL Open Font License 1.1, free for commercial use:
 //   Inter              - Rasmus Andersson, fonts.google.com/specimen/Inter
+//   JetBrains Mono     - JetBrains, fonts.google.com/specimen/JetBrains+Mono
 //   Source Serif 4     - Adobe, fonts.google.com/specimen/Source+Serif+4
 //   Source Sans 3      - Adobe, fonts.google.com/specimen/Source+Sans+3
 
-import { Inter, Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { Inter, JetBrains_Mono, Source_Sans_3, Source_Serif_4 } from "next/font/google";
 
 export const displaySerif = Inter({
   subsets: ["latin"],
@@ -35,5 +36,12 @@ export const labelSans = Source_Sans_3({
   variable: "--sn-font-sans",
 });
 
+export const figuresMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--sn-font-figures",
+});
+
 /** Put on the shell's root element so every page under /sentinel gets the three CSS variables. */
-export const fontVariables = `${displaySerif.variable} ${readingSerif.variable} ${labelSans.variable}`;
+export const fontVariables = `${displaySerif.variable} ${readingSerif.variable} ${labelSans.variable} ${figuresMono.variable}`;
