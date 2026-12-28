@@ -19,6 +19,7 @@ const SITES = [
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" });
   for (const [name, url] of SITES) {
+    if (fs.existsSync(path.join(out, `${name}.png`))) continue;
     const page = await ctx.newPage();
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -30,11 +31,11 @@ const SITES = [
   }
   const dir = path.join(process.cwd(), "mock", "brand");
   if (fs.existsSync(dir)) {
-    for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".html"))) {
-      const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+    for (const f of fs.readdirSync(dir).filter((f) => f.startsWith("s-") && f.endsWith(".html"))) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
       await page.goto("file://" + path.join(dir, f), { waitUntil: "networkidle", timeout: 60000 });
       await page.waitForTimeout(1500);
-      await page.screenshot({ path: path.join(out, f.replace(".html", ".png")), fullPage: true });
+      await page.screenshot({ path: path.join(out, f.replace(".html", ".png")), fullPage: false });
       console.log("board", f);
       await page.close();
     }
