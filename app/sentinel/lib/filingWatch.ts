@@ -12,6 +12,9 @@ export type WatchResult = { checked: number; stored: number; failed: string[]; n
 
 const notSetUp = (e: { code?: string; message?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message ?? ""));
 
+/** Kinds the database accepts only after 20261226000000_sentinel_filing_risk_kinds.sql. */
+const NEWEST_KINDS = new Set<string>(["results_delayed", "investigation"]);
+
 export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[], deps: { now?: Date; fetchFn?: typeof fetch } = {}): Promise<WatchResult> {
   const result: WatchResult = { checked: 0, stored: 0, failed: [], fresh: [], alerts_raised: 0 };
   for (const t of targets) {
@@ -27,9 +30,18 @@ export async function watchFilings(admin: SupabaseClient, targets: WatchTarget[]
       continue;
     }
     const seen = new Set((have.data ?? []).map((r: { external_id: string }) => r.external_id));
-    const fresh = found.filings.filter((f) => !seen.has(f.external_id));
+    let fresh = found.filings.filter((f) => !seen.has(f.external_id));
     if (fresh.length === 0) continue;
-    const { error } = await admin.from("sentinel_filings").insert(fresh.map((f) => ({ workspace_id: t.id, source: "bse", external_id: f.external_id, kind: f.kind, headline: f.headline, filed_at: f.filed_at, url: f.url, status: "new" })));
+    const insert = (rows: typeof fresh) => admin.from("sentinel_filings").insert(rows.map((f) => ({ workspace_id: t.id, source: "bse", external_id: f.external_id, kind: f.kind, headline: f.headline, filed_at: f.filed_at, url: f.url, status: "new" })));
+    let { error } = await insert(fresh);
+    // A database without the newest kinds (20261226000000_sentinel_filing_risk_kinds.sql) refuses the whole batch. Keep the rest and say what was left out.
+    if (error?.code === "23514") {
+      const held = fresh.filter((f) => NEWEST_KINDS.has(f.kind));
+      fresh = fresh.filter((f) => !NEWEST_KINDS.has(f.kind));
+      if (held.length) result.failed.push(`${t.id}: ${held.length} announcement(s) not stored until 20261226000000_sentinel_filing_risk_kinds.sql is run: ${held.map((f) => f.headline.slice(0, 80)).join("; ")}`);
+      if (fresh.length === 0) continue;
+      ({ error } = await insert(fresh));
+    }
     // A second run racing the first hits the unique key: the rows are already there, which is the goal.
     if (error && error.code !== "23505") { result.failed.push(`${t.id}: ${error.message}`); continue; }
     result.stored += fresh.length;

@@ -21,7 +21,7 @@ import { readAnnualNotes, summarise as summariseNotes } from "./notes";
 import { readUnbilledTotals, type UnbilledRead } from "./unbilled";
 import { checkAndDowngrade, deriveFields, type Raw } from "./derive";
 import { matchLabel, normaliseLabel, statementOfHeading, type StatementKind, type Target } from "./labels";
-import { findDates, findFiscalYearRanges, periodForEndDate } from "./periods";
+import { findDates, findFiscalYearRanges, isPeriodEdge, periodForEndDate } from "./periods";
 import { AutofillError, type AutofillOptions, type AutofillPeriod, type AutofillResult, type Confidence } from "./types";
 import type { Basis, PeriodType } from "../types";
 
@@ -105,7 +105,9 @@ const SPAN_START = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a
 
 export function readColumns(headerLines: string[], fyStartMonth = 4): Column[] {
   const text = headerLines.join("\n").replace(SPAN_START, "");
-  const dates = [...findDates(text), ...findFiscalYearRanges(text, fyStartMonth)].sort((a, b) => a.index - b.index);
+  // A column is headed by a month's last day, or by its first for an opening balance sheet ("As at 1 April 2022"), which must be kept or the other columns shift. Any other date is
+  // the day the accounts were signed (Shriram Transport FY2020-21 prints its signature block above the figures: "April 29, 2021" four times), never a column.
+  const dates = [...findDates(text).filter((d) => isPeriodEdge(d.iso)), ...findFiscalYearRanges(text, fyStartMonth)].sort((a, b) => a.index - b.index);
   if (dates.length === 0) return [];
   const phrases: { index: number; kind: ColKind }[] = [];
   for (const [re, kind] of KIND_PHRASES) for (const m of text.matchAll(re)) phrases.push({ index: m.index ?? 0, kind });
@@ -225,6 +227,8 @@ export function bareYearColumns(headerLines: string[]): Column[] {
   return [];
 }
 
+const WORKING_CAPITAL = new Set<string>(["trade_receivables", "trade_payables", "inventory"]);
+
 function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number): PageRead {
   const rawLines = page.text.split(/\r?\n/);
   const lines = joinWrappedLines(rawLines);
@@ -235,7 +239,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   // ended 31 March 2026") repeats the first column's date, so it is only used if nothing else carries one.
   const header: string[] = [];
   const titles: string[] = [];
-  const top = rawLines.slice(0, 40);
+  const top = rawLines.slice(0, 70); // a signature block can fill forty lines above the column heads (Mahindra Finance FY2018-19)
   for (let i = 0; i < top.length; i++) {
     const l = top[i];
     // The running head of an annual report ("Integrated Annual Report 2025-26   282") names a fiscal year and is not a column: read as one, it shifts every
@@ -290,7 +294,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   // one column to the right. It is dropped when the lines left still name at least two columns.
   // The same for a balance sheet's "as at 31 March 2016" printed under its title, over columns headed "31-Mar-16" and "31-Mar-15".
   const titleDate = (l: string) =>
-    ((/^\s*for\s+the\s+(?:financial\s+)?(?:year|period|twelve\s+months)\s+end(?:ed|ing)\b/i.test(l) || /^\s*as\s+(?:at|on)\s+\S.{0,30}$/i.test(l.trim())) && findDates(l).length === 1) ||
+    ((/^\s*for\s+(?:the\s+)?(?:financial\s+)?(?:year|period|twelve\s+months)\s+end(?:ed|ing)\b/i.test(l) || /^\s*as\s+(?:at|on)\s+\S.{0,30}$/i.test(l.trim())) && findDates(l).length === 1) ||
     // "For the period 1st January, 2016 to 31st March, 2017" (Videocon's fifteen months) names the span, not two columns.
     (/^\s*for\s+the\s+(?:financial\s+)?(?:year|period)\s+(?:from\s+)?\S.{0,40}\bto\b/i.test(l) && findDates(l).length === 2);
   if (header.some(titleDate)) {
@@ -332,7 +336,10 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     if (!noteColumn && expected === 1) {
       const noteAndTwo = rows.filter((r) => r.tokens.length === 3 && small(r.tokens[0])).length;
       const two = rows.filter((r) => r.tokens.length === 2).length;
-      noteColumn = noteAndTwo > 0 && noteAndTwo >= two * 0.4;
+      // The same with a third, opening-balance column (Cholamandalam FY2018-19): "Cash and Cash Equivalents  5  3,13,893  25,379  27,404".
+      const noteAndThree = rows.filter((r) => r.tokens.length === 4 && small(r.tokens[0])).length;
+      const three = rows.filter((r) => r.tokens.length === 3 && !small(r.tokens[0])).length;
+      noteColumn = (noteAndTwo > 0 && noteAndTwo >= two * 0.4) || (noteAndThree >= 3 && noteAndThree >= three * 0.4);
     }
   } else {
     const wide = rows.filter((r) => r.tokens.length >= 3);
@@ -352,7 +359,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     notes.push(`Page ${page.num} names one date but prints two columns; the second was read as the previous year.`);
   }
 
-  const notePageColumns = header.some((l) => /\bnotes?\s+page\b/i.test(l));
+  const notePageColumns = /\bnotes?\s+(?:no\.?\s+)?page\b/i.test(header.join(" ").replace(/\s+/g, " ")); // on one line, or "Note / No. / Page No." over three (Trent)
   const candidates: Candidate[] = [];
   // The same, with the net figures on a line of their own under the excise row: "Less : Excise Duty  1,979,156,243  2,498,297,385" / "18,271,084,594  31,856,182,191".
   if (statement === "pl" && columns.length >= 2) {
@@ -374,16 +381,26 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     }
     const match = matchLabel(row.label, statement);
     if (!match) continue;
+    // On a cash flow statement a bare "Payables  13,728  (3,895)" or "Stock" is the year's movement, not the balance.
+    if (statement === "cf" && WORKING_CAPITAL.has(match.target)) continue;
     let tokens = row.tokens;
     const cols = columns.length;
     // A note column and a page column ("Note  Page  Year ended ...", Tata Steel): "(b) Other income  22  183  3,890.70  582.78".
     if (notePageColumns && cols >= 2 && tokens.length === cols + 2 && NOTE_REF.test(tokens[0]) && /^\d{1,3}$/.test(tokens[1])) tokens = tokens.slice(2);
-    if (noteColumn && tokens.length >= 2 && small(tokens[0]) && (cols === 0 || tokens.length === cols + 1)) tokens = tokens.slice(1);
+    if (noteColumn && tokens.length >= 2 && small(tokens[0]) && (cols === 0 || tokens.length === cols + 1 || (cols === 1 && tokens.length === 4))) tokens = tokens.slice(1);
     // A note number on a page where most lines carry none (totals and subtotals have no note), so the page-wide test above did not see a note column:
     // one figure too many, and the first is a note reference ("26", "2.27") while a figure after it is not.
     else if (cols >= 2 && tokens.length === cols + 1 && NOTE_REF.test(tokens[0]) && tokens.slice(1).some((t) => !NOTE_REF.test(t))) tokens = tokens.slice(1);
     // "Trade payables 21": a heading that carries only its note number, with the figures on the lines below.
     else if (noteColumn && tokens.length === 1 && small(tokens[0]) && cols !== 1) tokens = [];
+    // "(ii) Trade receivables  12  210": the same under a note and a page column.
+    else if (notePageColumns && tokens.length === 2 && tokens.every((t) => /^\d{1,3}$/.test(t))) tokens = [];
+    // Last guard, whatever the columns were taken to be: a bare whole number under 100 in front of figures all a thousand times larger is a note or schedule number
+    // ("Fixed assets  10  93,379,618  87,134,646", ICICI Bank) or a footnote mark ("Purchase of fixed assets  (1)  (11,485.89)  (13,492.37)", Tata Steel), never this year's figure.
+    else if (tokens.length >= 2 && /^(?:\d{1,2}|\(\d{1,2}\))$/.test(tokens[0]) && tokenValue(tokens[0]) !== 0 && tokens.slice(1).every((t) => Math.abs(tokenValue(t)) >= 1000 * Math.abs(tokenValue(tokens[0])))) tokens = tokens.slice(1);
+    // The same told by precision: figures on a row are printed alike, so a bare whole number in front of two or more that all carry decimals is a note number
+    // ("Exceptional items  57  98.10  53.16", Coffee Day).
+    else if (tokens.length >= 3 && /^\d{1,2}$/.test(tokens[0]) && tokens.slice(1).some((t) => /\d\.\d/.test(t)) && tokens.slice(1).every((t) => /\d\.\d/.test(t) || !/\d/.test(t))) tokens = tokens.slice(1);
     if (tokens.length === 0) continue;
     candidates.push({
       target: match.target,

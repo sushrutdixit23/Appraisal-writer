@@ -141,7 +141,7 @@ export const RULES: Rule[] = [
   // liabilities printed too), since a manufacturer can print a "Deposits" line that is not debt.
   R("debt_securities", "bs", /^debt securities$/, 3, true),
   R("lender_deposits", "bs", /^deposits$/, 3, true),
-  R("subordinated_liabilities", "bs", /^subordinated (liabilities|debt)$/, 3, true),
+  R("subordinated_liabilities", "bs", /^subordinated (liabilities|debts?)$/, 3, true),
 
   // ---- cash flow -------------------------------------------------------------------------------
   R("cash_from_operations", "cf", /^net cash( flows?)?( .*)? operating activities$/, 5),

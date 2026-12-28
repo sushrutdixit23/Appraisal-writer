@@ -91,15 +91,18 @@ export type BacktestRow = {
   seen?: boolean;
   /** The id of every check that raised a high finding on this report ("auditor_opinion" for the auditor's report), so a false alarm can be traced to the check that raised it. */
   flags?: string[];
+  /** Why a case is left out of every rate: it has no recorded event, or its report came after it (docs/backtest/PROTOCOL.md). It is still run and listed. */
+  not_counted?: string;
 };
 
 /** Catch rate over the cases and false-alarm rate over the controls, each with a 95% Wilson interval, as the protocol defines them (docs/backtest/PROTOCOL.md): a report is
  * flagged when it has at least one high finding. Hard controls (distressed companies that survived) are reported on their own as well. Cases the readers were tuned on
  * ("seen") are counted apart from unseen ones (amendment of 2026-12-13): only the unseen catch rate says anything about a failure nobody has looked at yet. */
-export function summariseBacktest(rows: BacktestRow[]) {
+export function summariseBacktest(all: BacktestRow[]) {
+  const rows = all.filter((r) => !r.not_counted);
   const cases = rows.filter((r) => r.label === "case"), controls = rows.filter((r) => r.label === "control"), hard = controls.filter((r) => r.hard);
   const rate = (xs: BacktestRow[]) => ({ n: xs.length, flagged: xs.filter((r) => r.flagged).length, rate: xs.length ? xs.filter((r) => r.flagged).length / xs.length : null, interval: wilson(xs.filter((r) => r.flagged).length, xs.length) });
-  return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows) };
+  return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows), left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
 }
 
 export type CheckTally = { check: string; cases: number; controls: number; case_files: string[]; control_files: string[] };
