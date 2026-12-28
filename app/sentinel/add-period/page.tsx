@@ -383,10 +383,8 @@ export default function AddPeriodPage() {
       <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Manage Periods</h1>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.6rem 0",
         }}

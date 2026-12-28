@@ -40,7 +40,7 @@ import { unitLabel } from "../../lib/units";
 import type { FinancialStatement } from "../../lib/types";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
-const eyebrow: React.CSSProperties = { fontSize: "0.68rem", fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, margin: 0 };
+const eyebrow: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: 0 };
 const btn: React.CSSProperties = {
   display: "inline-block", fontFamily: "inherit", fontSize: "0.85rem", fontWeight: 500, padding: "0.5rem 1.1rem", border: `1px solid ${T.accent}`, borderRadius: 3,
   background: T.accent, color: T.background, textDecoration: "none", cursor: "pointer",
@@ -239,7 +239,7 @@ export default function ProjectOverviewPage() {
                   <li key={i.rank} data-testid="verdict-item" style={{ display: "flex", gap: "0.8rem", alignItems: "baseline", padding: "0.55rem 0", borderTop: i.rank === top[0].rank ? "none" : `1px solid ${T.rule}` }}>
                     <span aria-hidden="true" style={{ fontFamily: SERIF, fontSize: "1.2rem", color: T.gold, minWidth: "1.1rem" }}>{i.rank}</span>
                     <span style={{ fontSize: "0.86rem", lineHeight: 1.45, minWidth: 0 }}>
-                      <span style={{ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: i.severity === "high" ? T.oxblood : T.ochre, marginRight: "0.5rem" }}>{i.severity === "high" ? "High" : "Medium"}</span>
+                      <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: i.severity === "high" ? T.oxblood : T.ochre, marginRight: "0.5rem" }}>{i.severity === "high" ? "High" : "Medium"}</span>
                       {i.title}
                       <span style={{ color: T.inkSoft }}>{i.page != null ? ` (p.${i.page})` : " (from the statements)"}</span>
                     </span>
@@ -322,21 +322,33 @@ export default function ProjectOverviewPage() {
       {health && health.categories.length > 0 && (
         <section aria-label="Health checks" style={{ marginBottom: "1.8rem" }}>
           <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Health checks</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.8rem" }}>
-            {health.categories.map((c) => {
-              const s = HEALTH_STYLE[c.status];
-              return (
-                <div key={c.key} style={{ ...card, padding: "0.8rem 1rem" }}>
-                  <p style={{ margin: 0, fontSize: "0.85rem", fontWeight: 600 }}>
-                    {c.label} <span style={{ color: s.color, fontWeight: 600, marginLeft: 6 }}>{s.label}</span>
-                  </p>
-                  <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }}>
-                    {c.detail ?? (c.status === "no_data" ? "Needs figures this project does not have yet." : "")}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
+          {(() => {
+            // One list that raises only the problems; the healthy checks and the ones without data are a line each.
+            const problems = health.categories.filter((c) => c.status === "watch" || c.status === "concern" || c.status === "critical");
+            const fine = health.categories.filter((c) => c.status === "healthy");
+            const noData = health.categories.filter((c) => c.status === "no_data");
+            return (
+              <div style={{ ...card, padding: "0.4rem 1.1rem" }}>
+                {problems.length === 0 ? (
+                  <p style={{ margin: "0.6rem 0", fontSize: "0.95rem", fontWeight: 600 }}>No check raises a problem.</p>
+                ) : (
+                  <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {problems.map((c) => {
+                      const st = HEALTH_STYLE[c.status];
+                      return (
+                        <li key={c.key} style={{ display: "flex", gap: "1rem", alignItems: "baseline", padding: "0.65rem 0", borderBottom: `1px solid ${T.rule}` }}>
+                          <span style={{ minWidth: 76, color: st.color, fontWeight: 700, fontSize: "0.85rem" }}>{st.label}</span>
+                          <span style={{ fontSize: "0.95rem", lineHeight: 1.5 }}><strong style={{ fontWeight: 600 }}>{c.label}:</strong> {c.detail ?? ""}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {fine.length > 0 && <p style={{ margin: "0.6rem 0", fontSize: "0.85rem", color: T.inkSoft, lineHeight: 1.5 }}>Healthy: {fine.map((c) => c.label).join(", ")}.</p>}
+                {noData.length > 0 && <p style={{ margin: "0.6rem 0", fontSize: "0.85rem", color: T.inkSoft, lineHeight: 1.5 }}>No figures yet for {noData.map((c) => c.label).join(", ")}.</p>}
+              </div>
+            );
+          })()}
         </section>
       )}
 
@@ -350,7 +362,7 @@ export default function ProjectOverviewPage() {
             <ol style={{ ...card, listStyle: "none", margin: 0, padding: "0.5rem 1.1rem", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.2rem 1rem" }}>
               {steps.map((st, n) => (
                 <li key={st.id} data-testid="credit-step" data-state={st.state} style={{ padding: "0.5rem 0" }}>
-                  <div style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: st.state === "done" ? T.green : T.inkSoft, fontWeight: 600 }}>{n + 1}. {mark[st.state]}</div>
+                  <div style={{ fontSize: "0.8125rem", color: st.state === "done" ? T.green : T.inkSoft, fontWeight: 600 }}>{n + 1}. {mark[st.state]}</div>
                   <Link href={st.href} style={{ color: T.accent, fontWeight: 600, fontSize: "0.88rem" }}>{st.label}</Link>
                   <div style={{ fontSize: "0.76rem", color: T.inkSoft, lineHeight: 1.45 }}>{st.detail}</div>
                 </li>
@@ -418,7 +430,7 @@ export default function ProjectOverviewPage() {
               {brief.more > 0 && <p style={{ margin: "0.5rem 0 0 0", fontSize: "0.8rem", color: T.inkSoft }}>{brief.more} more at medium or high are in the cards below.</p>}
               {brief.not_read.length > 0 && (
                 <div style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="brief-not-read">
-                  <div style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600 }}>Not read (not the same as clean)</div>
+                  <div style={{ fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 600 }}>Not read (not the same as clean)</div>
                   <ul style={{ margin: "0.3rem 0 0 0", paddingLeft: "1.1rem", fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55 }}>{brief.not_read.map((t, k) => <li key={k}>{t}</li>)}</ul>
                 </div>
               )}
@@ -468,7 +480,7 @@ export default function ProjectOverviewPage() {
         const shown = notes.findings.filter((f) => f.severity !== "info");
         const info = notes.findings.filter((f) => f.severity === "info");
         const notRead = NOTE_KINDS.filter((k) => notes.read[k] === 0);
-        const chip = (sev: string) => ({ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" as const, padding: "0.1rem 0.45rem", borderRadius: 2, marginRight: 8, color: sev === "high" ? T.oxblood : sev === "medium" ? T.ochre : T.inkSoft, background: sev === "high" ? "rgba(140,30,30,0.12)" : sev === "medium" ? "rgba(176,110,0,0.14)" : "rgba(0,0,0,0.06)" });
+        const chip = (sev: string) => ({ fontSize: "0.8125rem", fontWeight: 700, padding: "0.1rem 0.45rem", borderRadius: 2, marginRight: 8, color: sev === "high" ? T.oxblood : sev === "medium" ? T.ochre : T.inkSoft, background: sev === "high" ? "rgba(140,30,30,0.12)" : sev === "medium" ? "rgba(176,110,0,0.14)" : "rgba(0,0,0,0.06)" });
         return (
           <section aria-label="Notes to the accounts" style={{ marginBottom: "1.8rem" }} data-testid="annual-notes">
             <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Read from the notes, {withNotes.period_label}</h2>
@@ -514,7 +526,7 @@ export default function ProjectOverviewPage() {
           not_read: { bg: "rgba(122,82,0,0.13)", fg: T.ochre },
           not_readable: { bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
         };
-        const chip = (st: EwsStatus) => ({ display: "inline-block", minWidth: 74, textAlign: "center" as const, fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" as const, padding: "0.12rem 0.45rem", borderRadius: 2, marginRight: 10, background: color[st].bg, color: color[st].fg });
+        const chip = (st: EwsStatus) => ({ display: "inline-block", minWidth: 74, textAlign: "center" as const, fontSize: "0.8125rem", fontWeight: 700, padding: "0.12rem 0.45rem", borderRadius: 2, marginRight: 10, background: color[st].bg, color: color[st].fg });
         const group = (g: "rbi_list" | "also_read") => ews.items.filter((i) => i.group === g);
         const row = (i: (typeof ews.items)[number]) => (
           <div key={i.id} style={{ padding: "0.65rem 0", borderTop: `1px solid ${T.rule}` }} data-testid="ews-item" data-status={i.status} data-id={i.id}>
@@ -536,9 +548,9 @@ export default function ProjectOverviewPage() {
                 <span style={{ color: T.inkSoft }}>&quot;Clear&quot; means the note or figures were read and the signal was absent; &quot;not read&quot; is not clear.</span>
               </p>
               <p style={{ margin: "0.5rem 0 0.2rem 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="ews-source">{EWS_SOURCE_NOTE}</p>
-              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From RBI&rsquo;s 2015 illustrative list</h3>
+              <h3 style={{ fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From RBI&rsquo;s 2015 illustrative list</h3>
               {group("rbi_list").map(row)}
-              <h3 style={{ fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 600, margin: "1rem 0 0.1rem 0" }}>Also read from the filing (Sentinel&apos;s own, not on that list)</h3>
+              <h3 style={{ fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 600, margin: "1rem 0 0.1rem 0" }}>Also read from the filing (Sentinel&apos;s own, not on that list)</h3>
               {group("also_read").map(row)}
             </div>
           </section>
@@ -565,7 +577,7 @@ export default function ProjectOverviewPage() {
           prior_unread: { text: "Cannot compare", bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
           now_unread: { text: "Cannot compare", bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
         };
-        const chip = (st: ChangeStatus) => ({ display: "inline-block", minWidth: 96, textAlign: "center" as const, fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" as const, padding: "0.12rem 0.45rem", borderRadius: 2, marginRight: 10, background: label[st].bg, color: label[st].fg });
+        const chip = (st: ChangeStatus) => ({ display: "inline-block", minWidth: 96, textAlign: "center" as const, fontSize: "0.8125rem", fontWeight: 700, padding: "0.12rem 0.45rem", borderRadius: 2, marginRight: 10, background: label[st].bg, color: label[st].fg });
         const note = (st: ChangeStatus) => st === "prior_unread" ? `This note was not read in ${c.prior_label}, so it cannot be called new.` : st === "now_unread" ? `This note was not read in ${c.current_label}, so it cannot be called resolved.` : null;
         const oneYearOnly = c.coverage.filter((x) => x.read_prior !== x.read_current);
         const nothing = c.items.length === 0 && c.clauses.length === 0 && !c.opinion;
@@ -580,7 +592,7 @@ export default function ProjectOverviewPage() {
               {c.opinion && <p style={{ margin: "0.7rem 0 0 0", fontSize: "0.88rem", fontWeight: 600 }} data-testid="notes-change-opinion">The auditor&apos;s opinion moved from {c.opinion.from} to {c.opinion.to}.</p>}
               {c.items.map((i, k) => (
                 <div key={k} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="change-item" data-status={i.status}>
-                  <div style={{ fontWeight: 600, fontSize: "0.88rem", lineHeight: 1.45 }}><span style={chip(i.status)}>{label[i.status].text}</span>{i.title}{i.escalated ? <span style={{ color: T.oxblood, marginLeft: 8, fontSize: "0.72rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>escalated</span> : null}</div>
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem", lineHeight: 1.45 }}><span style={chip(i.status)}>{label[i.status].text}</span>{i.title}{i.escalated ? <span style={{ color: T.oxblood, marginLeft: 8, fontSize: "0.8125rem" }}>escalated</span> : null}</div>
                   <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>
                     {i.where}{i.page != null ? `, p.${i.page}` : ""}
                     {i.status === "changed" && i.figure ? `. ${i.figure.from} in ${c.prior_label} to ${i.figure.to} in ${c.current_label}${i.prior_page != null ? ` (p.${i.prior_page} last year)` : ""}` : ""}
@@ -615,7 +627,7 @@ export default function ProjectOverviewPage() {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
               <caption style={{ position: "absolute", left: -9999 }}>Periods on file for {workspace.company_name}</caption>
               <thead>
-                <tr style={{ textAlign: "left", color: T.inkSoft, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+                <tr style={{ textAlign: "left", color: T.inkSoft, fontSize: "0.8125rem" }}>
                   <th scope="col" style={{ padding: "0.6rem 1rem", fontWeight: 600 }}>Period</th>
                   <th scope="col" style={{ padding: "0.6rem 1rem", fontWeight: 600 }}>Basis</th>
                   <th scope="col" style={{ padding: "0.6rem 1rem", fontWeight: 600 }}>Ends</th>

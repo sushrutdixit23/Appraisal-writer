@@ -116,11 +116,11 @@ export function CommentaryPanel({ workspaceId, periodEnd, periodLabel, previousE
           )}
           {TOPICS.filter((t) => current.items.some((i) => i.topic === t.key)).map((t) => (
             <div key={t.key} style={{ marginBottom: "0.9rem" }}>
-              <div style={{ fontFamily: "inherit", fontSize: "0.72rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, borderBottom: `1px solid ${T.rule}`, paddingBottom: 3, marginBottom: 4 }}>{t.label}</div>
+              <div style={{ fontFamily: "inherit", fontSize: "0.8125rem", color: T.inkSoft, borderBottom: `1px solid ${T.rule}`, paddingBottom: 3, marginBottom: 4 }}>{t.label}</div>
               {current.items.filter((i) => i.topic === t.key).map((i, n) => (
                 <div key={n} style={{ padding: "0.45rem 0" }}>
-                  <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><Chip d={i.direction} /><span style={{ fontSize: "0.7rem", color: T.inkSoft, textTransform: "uppercase", letterSpacing: "0.06em" }}>{i.kind}</span><span style={{ fontSize: "0.9rem", fontWeight: 500 }}>{i.statement}</span></div>
-                  <div style={{ fontSize: "0.8rem", color: T.inkSoft, fontStyle: "italic", marginTop: 2, lineHeight: 1.5 }}>&ldquo;{i.quote}&rdquo;{i.speaker ? ` - ${i.speaker}` : ""}</div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}><Chip d={i.direction} /><span style={{ fontSize: "0.8125rem", color: T.inkSoft }}>{i.kind}</span><span style={{ fontSize: "0.9rem", fontWeight: 500 }}>{i.statement}</span></div>
+                  <div className="sn-quote" style={{ fontSize: "0.8125rem", color: T.inkSoft, fontStyle: "normal", marginTop: 2, lineHeight: 1.5 }}>&ldquo;{i.quote}&rdquo;{i.speaker ? ` - ${i.speaker}` : ""}</div>
                 </div>
               ))}
             </div>

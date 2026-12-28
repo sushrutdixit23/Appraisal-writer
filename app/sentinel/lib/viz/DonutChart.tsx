@@ -60,7 +60,7 @@ export function DonutChart({ parts, format, ariaLabel, centreLabel, centreValue,
               </motion.path>
             );
           })}
-          <text x={c} y={c - 4} textAnchor="middle" style={{ fontSize: 11, fill: VIZ.textSoft, letterSpacing: "0.04em", textTransform: "uppercase" }}>{centreLabel}</text>
+          <text x={c} y={c - 4} textAnchor="middle" style={{ fontSize: 11, fill: VIZ.textSoft }}>{centreLabel}</text>
           <text x={c} y={c + 18} textAnchor="middle" style={{ fontSize: 20, fontWeight: 600, fill: VIZ.ink, fontVariantNumeric: "tabular-nums" }}>{centreValue}</text>
         </svg>
         <ul style={{ listStyle: "none", margin: 0, padding: 0, flex: "1 1 220px", minWidth: 200 }}>

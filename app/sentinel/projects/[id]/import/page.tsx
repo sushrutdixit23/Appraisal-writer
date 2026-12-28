@@ -406,7 +406,7 @@ export default function ImportPage() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.84rem" }}>
             <caption style={{ position: "absolute", left: -9999 }}>Periods found in the files</caption>
             <thead>
-              <tr style={{ textAlign: "left", color: T.inkSoft, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase" }}>
+              <tr style={{ textAlign: "left", color: T.inkSoft, fontSize: "0.8125rem" }}>
                 <th scope="col" style={{ padding: "0.6rem 1rem" }}><span style={{ position: "absolute", left: -9999 }}>Import</span></th>
                 <th scope="col" style={{ padding: "0.6rem 0.6rem", fontWeight: 600 }}>Period</th>
                 <th scope="col" style={{ padding: "0.6rem 0.6rem", fontWeight: 600 }}>Basis</th>

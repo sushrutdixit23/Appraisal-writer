@@ -41,7 +41,7 @@ export default function CalendarPage() {
   const unlisted = workspaces.filter((w) => w.owner_id === userId && !w.is_public_reference && !w.ticker && !w.bse_code);
 
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Building the calendar...</p>;
-  const th: React.CSSProperties = { textAlign: "left", fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
+  const th: React.CSSProperties = { textAlign: "left", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.65rem 0.7rem", borderBottom: `1px solid ${T.rule}`, verticalAlign: "top" };
 
   return (

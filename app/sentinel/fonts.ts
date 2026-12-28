@@ -7,16 +7,15 @@
 // the page does not jump when the font arrives.
 //
 // All three are SIL Open Font License 1.1, free for commercial use:
-//   Cormorant Garamond - Christian Thalmann (Catharsis Fonts), fonts.google.com/specimen/Cormorant+Garamond
+//   Inter              - Rasmus Andersson, fonts.google.com/specimen/Inter
 //   Source Serif 4     - Adobe, fonts.google.com/specimen/Source+Serif+4
 //   Source Sans 3      - Adobe, fonts.google.com/specimen/Source+Sans+3
 
-import { Cormorant_Garamond, Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { Inter, Source_Sans_3, Source_Serif_4 } from "next/font/google";
 
-export const displaySerif = Cormorant_Garamond({
+export const displaySerif = Inter({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
   variable: "--sn-font-display",
 });
@@ -24,7 +23,7 @@ export const displaySerif = Cormorant_Garamond({
 export const readingSerif = Source_Serif_4({
   subsets: ["latin"],
   weight: ["400", "600"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   display: "swap",
   variable: "--sn-font-reading",
 });

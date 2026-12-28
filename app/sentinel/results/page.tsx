@@ -125,7 +125,7 @@ export default function ResultsPage() {
     "in line": { text: "In line", bg: "rgba(0,0,0,0.06)", fg: T.inkSoft },
   };
 
-  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.68rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
+  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.55rem 0.7rem", borderBottom: `1px solid ${T.rule}`, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1rem 1.3rem", marginBottom: "1.1rem" };
   const h2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" };

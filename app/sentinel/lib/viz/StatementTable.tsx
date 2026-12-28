@@ -85,29 +85,29 @@ export function StatementTable({
           <caption style={{ position: "absolute", left: -9999 }}>Comparative income statement in {unitLabel}</caption>
           <thead>
             <tr>
-              <th scope="col" style={{ ...th, textAlign: "left", position: "sticky", left: 0, zIndex: 2, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600 }}>
+              <th scope="col" style={{ ...th, textAlign: "left", position: "sticky", left: 0, zIndex: 2, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>
                 Line item
               </th>
               {periods.map((p, i) => (
                 <th key={p.id ?? `${p.period_label}-${p.basis}`} scope="col" style={{ ...th, borderTop: `2px solid ${i === lastIndex ? VIZ.subject : "transparent"}` }}>
                   <span style={{ display: "block", fontFamily: "var(--font-serif, inherit)", fontSize: "0.95rem", fontWeight: 600, color: T.ink }}>{p.period_label}</span>
-                  <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "uppercase", color: VIZ.textSoft }}>{p.basis}</span>
+                  <span style={{ display: "block", fontSize: "0.8125rem", fontWeight: 400, color: VIZ.textSoft }}>{p.basis}</span>
                 </th>
               ))}
-              {showTrend && <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600 }}>Trend</th>}
+              {showTrend && <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>Trend</th>}
               {showYoy && (
-                <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.subjectText, fontWeight: 600 }}>
+                <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.subjectText, fontWeight: 600 }}>
                   YoY
                   <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "none", letterSpacing: 0, color: VIZ.textSoft }}>{latest!.period_label} vs {prior!.period_label}</span>
                 </th>
               )}
               {showTrend && showCagr && (
-                <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600 }}>
+                <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>
                   CAGR
                   <span style={{ display: "block", fontSize: "0.62rem", fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>{years} yrs</span>
                 </th>
               )}
-              {showPeers && <th scope="col" style={{ ...th, fontSize: "0.7rem", letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, fontWeight: 600 }}>vs closest peer</th>}
+              {showPeers && <th scope="col" style={{ ...th, fontSize: "0.8125rem", color: VIZ.textSoft, fontWeight: 600 }}>vs closest peer</th>}
             </tr>
           </thead>
           <tbody>

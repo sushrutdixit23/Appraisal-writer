@@ -107,7 +107,7 @@ export default function CovenantsPage() {
   if (shellLoading || !loaded) return <p style={{ color: T.inkSoft }}>Testing the covenants...</p>;
   if (!ws) return <p style={{ color: T.inkSoft }}>No company selected.</p>;
 
-  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.68rem", letterSpacing: "0.08em", textTransform: "uppercase", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
+  const th: React.CSSProperties = { textAlign: "right", fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 500, padding: "0.5rem 0.7rem", borderBottom: `1px solid ${T.rule}`, whiteSpace: "nowrap" };
   const td: React.CSSProperties = { fontSize: "0.88rem", padding: "0.55rem 0.7rem", borderBottom: `1px solid ${T.rule}`, textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
   return (

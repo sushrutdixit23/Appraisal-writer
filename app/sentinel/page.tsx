@@ -202,10 +202,8 @@ export default function InvestigationQueuePage() {
       </div>
       <p
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.45rem 0 1.6rem 0",
         }}
@@ -227,10 +225,8 @@ export default function InvestigationQueuePage() {
           <div key={label} style={{ background: T.card, padding: "1rem 1.1rem" }}>
             <p
               style={{
-                fontSize: "0.62rem",
+                fontSize: "0.8125rem",
                 fontWeight: 500,
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
                 color: T.inkSoft,
                 margin: "0 0 0.35rem 0",
               }}

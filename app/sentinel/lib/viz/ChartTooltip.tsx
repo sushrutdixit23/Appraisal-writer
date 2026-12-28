@@ -22,7 +22,7 @@ export function ChartTooltip({ show, x, y, flip, children, width = 190 }: { show
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION.fast, ease: MOTION.ease }}
-            style={{ minWidth: width, maxWidth: 280, background: VIZ.surface, border: `1px solid ${T.rule}`, borderRadius: 3, boxShadow: "0 8px 24px rgba(22,22,22,0.12)", padding: "0.55rem 0.7rem", fontSize: "0.76rem", color: T.ink, lineHeight: 1.45 }}
+            style={{ minWidth: width, maxWidth: 280, background: VIZ.surface, border: `1px solid ${T.rule}`, borderRadius: 3, boxShadow: "0 8px 24px rgba(0,33,71,0.14)", padding: "0.55rem 0.7rem", fontSize: "0.76rem", color: T.ink, lineHeight: 1.45 }}
           >
             {children}
           </motion.div>
@@ -33,7 +33,7 @@ export function ChartTooltip({ show, x, y, flip, children, width = 190 }: { show
 }
 
 export function TipTitle({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: "0 0 0.35rem 0", fontSize: "0.7rem", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: VIZ.textSoft }}>{children}</p>;
+  return <p style={{ margin: "0 0 0.35rem 0", fontSize: "0.8125rem", fontWeight: 600, color: VIZ.textSoft }}>{children}</p>;
 }
 
 /** One row: a short line-key in the series colour, the NAME in secondary ink, the VALUE strong on the right. */

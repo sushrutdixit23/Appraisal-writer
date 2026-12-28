@@ -111,7 +111,7 @@ export function DataTable<R>({
     setStatus("Downloaded.");
   }
 
-  const th: React.CSSProperties = { padding: "0.55rem 0.75rem", textAlign: "right", fontSize: "0.7rem", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: VIZ.textSoft, background: VIZ.surface, borderBottom: `1px solid ${T.rule}`, position: "sticky", top: 0, zIndex: 2, whiteSpace: "nowrap", verticalAlign: "bottom" };
+  const th: React.CSSProperties = { padding: "0.55rem 0.75rem", textAlign: "right", fontSize: "0.8125rem", fontWeight: 600, color: VIZ.textSoft, background: VIZ.surface, borderBottom: `1px solid ${T.rule}`, position: "sticky", top: 0, zIndex: 2, whiteSpace: "nowrap", verticalAlign: "bottom" };
 
   return (
     <div>
@@ -190,7 +190,7 @@ export function DataTable<R>({
                       >
                         {ci === 0 && subject && subjectLabel ? (
                           <>
-                            {cellText(c, r)} <span style={{ fontSize: "0.62rem", fontWeight: 600, color: VIZ.subjectText, letterSpacing: "0.05em", textTransform: "uppercase", marginLeft: 4 }}>{subjectLabel}</span>
+                            {cellText(c, r)} <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: VIZ.subjectText, marginLeft: 4 }}>{subjectLabel}</span>
                           </>
                         ) : (
                           cellText(c, r)
@@ -204,7 +204,7 @@ export function DataTable<R>({
             {medians.some((m) => m != null) && (
               <tr>
                 {columns.map((c, ci) => (
-                  <td key={c.key} style={{ padding: "0.55rem 0.75rem", textAlign: ci === 0 ? "left" : "right", fontVariantNumeric: "tabular-nums", fontStyle: "italic", color: VIZ.textSoft, background: VIZ.wash, borderTop: `1px solid ${T.rule}`, position: ci === 0 ? "sticky" : undefined, left: ci === 0 ? 0 : undefined, whiteSpace: "nowrap" }}>
+                  <td key={c.key} style={{ padding: "0.55rem 0.75rem", textAlign: ci === 0 ? "left" : "right", fontVariantNumeric: "tabular-nums", fontStyle: "normal", color: VIZ.textSoft, background: VIZ.wash, borderTop: `1px solid ${T.rule}`, position: ci === 0 ? "sticky" : undefined, left: ci === 0 ? 0 : undefined, whiteSpace: "nowrap" }}>
                     {ci === 0 ? "Peer median" : medians[ci] != null ? (c.format ? c.format(medians[ci]!) : String(medians[ci])) : "—"}
                   </td>
                 ))}

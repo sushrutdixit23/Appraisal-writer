@@ -17,10 +17,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <p
       style={{
-        fontSize: "0.66rem",
+        fontSize: "0.8125rem",
         fontWeight: 600,
-        letterSpacing: "0.07em",
-        textTransform: "uppercase",
         color: T.accent,
         margin: "1rem 0 0.35rem 0",
       }}
@@ -45,10 +43,8 @@ export function StatusPill({ status }: { status: string }) {
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        fontSize: "0.68rem",
+        fontSize: "0.8125rem",
         fontWeight: 600,
-        letterSpacing: "0.05em",
-        textTransform: "uppercase",
         padding: "0.28rem 0.7rem",
         border: `1px solid ${color}`,
         color,
@@ -92,15 +88,13 @@ export function FlagChip({ flag, n }: { flag: AnomalyFlag; n: number }) {
         fontSize: "0.9rem",
       }}
     >
-      <span aria-hidden="true" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 600, fontSize: "1.15rem", color: T.ochre, lineHeight: 1 }}>
+      <span aria-hidden="true" style={{ fontFamily: SERIF, fontStyle: "normal", fontWeight: 600, fontSize: "1.15rem", color: T.ochre, lineHeight: 1 }}>
         {n}.
       </span>
       <span
         style={{
-          fontSize: "0.66rem",
+          fontSize: "0.8125rem",
           fontWeight: 600,
-          letterSpacing: "0.07em",
-          textTransform: "uppercase",
           color: T.inkSoft,
         }}
       >
@@ -116,10 +110,8 @@ export function FindingsBlock({ flags }: { flags: AnomalyFlag[] }) {
     <div style={{ marginBottom: "0.4rem", borderTop: `1px solid ${T.rule}` }}>
       <p
         style={{
-          fontSize: "0.66rem",
+          fontSize: "0.8125rem",
           fontWeight: 600,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
           color: T.inkSoft,
           margin: "0.5rem 0 0.1rem 0",
         }}
@@ -146,16 +138,14 @@ export function SignedQuote({ text, signedAt }: { text: string; signedAt: string
         borderLeft: `4px solid ${T.green}`,
       }}
     >
-      <p style={{ fontFamily: READING, fontStyle: "italic", fontSize: "0.97rem", lineHeight: 1.75, margin: 0, whiteSpace: "pre-wrap" }}>{text}</p>
+      <p style={{ fontFamily: READING, fontStyle: "normal", fontSize: "0.97rem", lineHeight: 1.75, margin: 0, whiteSpace: "pre-wrap" }}>{text}</p>
       <p
         style={{
           margin: "0.6rem 0 0 0",
           paddingTop: "0.5rem",
           borderTop: `1px solid ${T.rule}`,
-          fontSize: "0.68rem",
+          fontSize: "0.8125rem",
           fontWeight: 600,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
           color: T.green,
         }}
       >
@@ -173,10 +163,8 @@ export function ConfidenceBar({ score, signals }: { score: number; signals: Reco
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <span
           style={{
-            fontSize: "0.66rem",
+            fontSize: "0.8125rem",
             fontWeight: 600,
-            letterSpacing: "0.07em",
-            textTransform: "uppercase",
             color: T.inkSoft,
           }}
         >
@@ -207,7 +195,7 @@ export function GroundingWarning({ warnings }: { warnings: string[] | null | und
   if (!warnings || warnings.length === 0) return null;
   return (
     <div style={{ margin: "0.7rem 0", padding: "0.5rem 0.8rem", borderLeft: `3px solid ${T.oxblood}`, background: T.card }}>
-      <p style={{ fontSize: "0.7rem", fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase", color: T.oxblood, margin: "0 0 0.3rem 0" }}>
+      <p style={{ fontSize: "0.8125rem", fontWeight: 600, color: T.oxblood, margin: "0 0 0.3rem 0" }}>
         Unverified figure{warnings.length > 1 ? "s" : ""} in this narrative
       </p>
       <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.8rem", lineHeight: 1.55, color: T.inkSoft }}>
@@ -288,10 +276,8 @@ export function RecommendationCard({
         </p>
         <span
           style={{
-            fontSize: "0.64rem",
+            fontSize: "0.8125rem",
             fontWeight: 600,
-            letterSpacing: "0.05em",
-            textTransform: "uppercase",
             color: PRIORITY_COLOR[rec.priority] ?? T.inkSoft,
           }}
         >
@@ -308,10 +294,8 @@ export function RecommendationCard({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span
           style={{
-            fontSize: "0.66rem",
+            fontSize: "0.8125rem",
             fontWeight: 600,
-            letterSpacing: "0.05em",
-            textTransform: "uppercase",
             color: T.inkSoft,
           }}
         >

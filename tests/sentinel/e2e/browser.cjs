@@ -659,7 +659,7 @@ async function ready(page, url, waitFor) {
     const bench = a.locator("section", { hasText: "Peer benchmark" });
     const first = async () => bench.locator("tbody tr td:first-child").allInnerTexts();
     await bench.getByRole("button", { name: /PAT margin/i }).click();
-    assert.deepEqual((await first()).map((t) => t.replace(/\s+/g, " ").trim()), ["Alpha Tyres YOU", "Meridian Reference Tyres", "Apex Reference Tyres", "Zenith Reference Tyres", "Peer median"]);
+    assert.deepEqual((await first()).map((t) => t.replace(/\s+/g, " ").trim()), ["Alpha Tyres You", "Meridian Reference Tyres", "Apex Reference Tyres", "Zenith Reference Tyres", "Peer median"]);
     assert.equal(await bench.locator("th[aria-sort='descending']").count(), 1);
     await bench.getByRole("button", { name: /PAT margin/i }).click();
     assert.equal((await first())[0], "Zenith Reference Tyres");
