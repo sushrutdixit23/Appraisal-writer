@@ -222,13 +222,13 @@ export default function ProjectOverviewPage() {
             <div style={{ display: "flex", border: `1px solid ${T.rule}`, background: tone.wash }}>
               <div style={{ padding: "1.1rem 1.4rem", minWidth: 0, flex: 1 }}>
                 <p style={{ ...eyebrow, margin: 0, display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
-                  <span><span aria-hidden="true" style={{ color: T.gold }}>{"\u25c6"}</span> Credit read{read.period_label ? `, ${read.period_label}` : ""}</span>
+                  <span>Credit read{read.period_label ? `, ${read.period_label}` : ""}</span>
                   <span data-testid="verdict-status" style={{ color: colour, fontWeight: 700 }}>{tone.label}</span>
                 </p>
                 <p data-testid="verdict-headline" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.45rem", lineHeight: 1.3, margin: "0.45rem 0 0 0", color: T.ink }}>{read.verdict.headline}</p>
-                <ul aria-label="Counts" style={{ listStyle: "none", margin: "0.8rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+                <ul aria-label="Counts" style={{ listStyle: "none", margin: "0.8rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.35rem 1.4rem" }}>
                   {verdictChips(read).map((c) => (
-                    <li key={c.key} data-testid="verdict-chip" data-key={c.key} style={{ fontSize: "0.76rem", fontWeight: 600, padding: "0.2rem 0.6rem", borderRadius: 999, border: `1px solid ${BRAND[c.colour]}`, color: BRAND[c.colour], background: T.card }}>{c.text}</li>
+                    <li key={c.key} data-testid="verdict-chip" data-key={c.key} style={{ fontSize: "0.875rem", fontWeight: 600, color: BRAND[c.colour] }}>{c.text}</li>
                   ))}
                 </ul>
               </div>

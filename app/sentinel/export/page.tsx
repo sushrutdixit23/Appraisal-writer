@@ -130,7 +130,7 @@ export default function ExportPage() {
         </div>
         <ul aria-label="What every file opens with" style={{ listStyle: "none", margin: "1.1rem 0 0 0", padding: 0, display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
           {["Verdict", "Read first, with pages", "Covenant headroom", "What was not read", "Five-year trend", "Sign-off block"].map((t) => (
-            <li key={t} style={{ fontSize: "0.72rem", color: T.inkSoft, border: `1px solid ${T.rule}`, borderRadius: 999, padding: "0.18rem 0.6rem", background: T.background }}>{t}</li>
+            <li key={t} style={{ fontSize: "0.8125rem", color: T.inkSoft }}>{t}</li>
           ))}
         </ul>
       </section>

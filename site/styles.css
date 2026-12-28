@@ -30,7 +30,7 @@ a { color: var(--link); text-underline-offset: 4px; }
 .hero-copy { padding: var(--s10) var(--s8) var(--s10) var(--edge); align-self: center; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
 h1 { font-size: clamp(3.052rem, 5.6vw, 4.768rem); line-height: 1.02; margin: 0; max-width: 12ch; }
-.lede { font-size: var(--t1); line-height: 1.55; color: var(--ink-soft); margin: var(--s3) 0 0; max-width: 34ch; }
+.lede { font-size: var(--t1); line-height: 1.55; color: var(--ink-soft); margin: var(--s3) 0 0; max-width: 34ch; text-wrap: pretty; }
 .button {
   display: inline-flex; align-items: center; white-space: nowrap; margin-top: var(--s5);
   min-height: 56px; padding: 0 var(--s4); border-radius: var(--r-control);
@@ -129,9 +129,16 @@ h2 { font-size: var(--t5); line-height: 1.1; margin: 0; max-width: 22ch; }
 /* phone */
 @media (max-width: 880px) {
   .top nav { gap: var(--s3); }
-  .hero { grid-template-columns: 1fr; min-height: auto; }
-  .hero-copy { padding: var(--s4) var(--edge) var(--s6); }
-  .print { max-height: 72svh; }
+  /* on a phone the print sits between the headline and the rest, so it shows on the first screen */
+  .hero { grid-template-columns: 1fr; min-height: auto; padding-bottom: var(--s6); }
+  .hero-copy { display: contents; }
+  .hero-copy > * { margin-left: var(--edge); margin-right: var(--edge); }
+  .hero h1 { order: 1; margin-top: var(--s3); }
+  .print { order: 2; max-height: 320px; margin-top: var(--s3); }
+  .lede { order: 3; }
+  .hero .button { order: 4; justify-self: start; }
+  .stat { order: 5; }
+  .byline { order: 6; }
   .slip { left: 6%; width: 88%; padding: var(--s2); }
   .slip blockquote { font-size: var(--t0); }
   .panel { grid-template-columns: 1fr; gap: var(--s4); }
