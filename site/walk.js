@@ -105,6 +105,8 @@
     return false;
   }
 
+  window.addEventListener("hashchange", function () { if (stops.length) openFromHash(); });
+
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("[data-open]");
     if (!a) return;
