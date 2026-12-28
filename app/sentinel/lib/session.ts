@@ -11,7 +11,7 @@ export function signInHref(next?: string): string {
 /** Only Sentinel paths on this site: never another host, never the sign-in pages themselves. */
 export function safeNext(next: string | null | undefined): string {
   if (!next || typeof next !== "string") return "/sentinel/projects";
-  if (!next.startsWith("/sentinel") || next.startsWith("//") || next.includes("://")) return "/sentinel/projects";
+  if (!/^\/sentinel(?:[/?#]|$)/.test(next) || next.includes("://") || next.includes("\\")) return "/sentinel/projects";
   if (next.startsWith("/sentinel/sign-in") || next.startsWith("/sentinel/auth")) return "/sentinel/projects";
   return next;
 }
