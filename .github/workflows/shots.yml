@@ -1,5 +1,5 @@
 name: Before and after screenshots
-# Temporary, on this branch only: screenshots of main (before) and the clean-up branches (after), committed back here.
+# Temporary, on this branch only: screenshots of main (before) and the brand branch (after), committed back here. Run 2.
 on:
   push:
     branches: [claude/sentinel-shots]
