@@ -434,7 +434,6 @@ function Shell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               className="sn-palette-btn"
-              aria-label="Search or run a command"
               onClick={() => setPaletteOpen(true)}
               aria-keyshortcuts="Control+K Meta+K"
               style={{ fontFamily: "inherit", fontSize: "0.78rem", color: T.inkSoft, background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0.32rem 0.7rem", cursor: "pointer" }}
