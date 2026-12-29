@@ -50,6 +50,7 @@ import type { PeerRow } from "../lib/types";
 import { getBenchmark, type Benchmark } from "../lib/benchmark";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 // One entry per metric, carrying both key namespaces this page needs:
 // peerKey for getBenchmark/PeerRow (revenue_cr/pat_cr for the two
@@ -227,7 +228,7 @@ export default function DeepAnalysisPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const { data: wsData, error: wsError } = await supabase.from("sentinel_workspaces").select("*");

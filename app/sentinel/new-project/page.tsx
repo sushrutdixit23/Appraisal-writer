@@ -20,6 +20,7 @@ import { SERIF, T } from "../lib/theme";
 import { UNIT_OPTIONS, unitLabel } from "../lib/units";
 import { setSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import type { Basis, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -52,7 +53,7 @@ export default function NewProjectPage() {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
       setSaving(false);
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     const made = await writeRecords<{ workspace: Workspace }>({

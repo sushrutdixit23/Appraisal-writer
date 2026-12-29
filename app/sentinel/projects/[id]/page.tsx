@@ -45,6 +45,7 @@ import { unitLabel } from "../../lib/units";
 // A finding whose title already names its pages ("A credit rating was downgraded (p. 41)") is not given its page a second time.
 const HAS_PAGE = /\(p\.\s?\d/;
 import type { FinancialStatement } from "../../lib/types";
+import { signInHref } from "../../lib/session";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
 const eyebrow: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: 0 };
@@ -80,7 +81,7 @@ export default function ProjectOverviewPage() {
   useEffect(() => {
     if (shellLoading) return;
     if (!signedIn) {
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     if (!workspace) {

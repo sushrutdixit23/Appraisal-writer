@@ -16,6 +16,7 @@ import { parseChargeCsv } from "../lib/mcaCharges";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { SANS, SERIF, T } from "../lib/theme";
 import type { Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 /** The three files a credit committee reads; the page leads with these, and lists the rest under More formats. */
 const FEATURED = ["export-kpi-pdf", "export-kpi-pptx", "export-memo"];
@@ -80,7 +81,7 @@ export default function ExportPage() {
   useEffect(() => {
     (async () => {
       const { data } = await supabase.auth.getSession();
-      if (!data.session) { router.push("/login"); return; }
+      if (!data.session) { router.push(signInHref()); return; }
       const { data: ws, error: e } = await supabase.from("sentinel_workspaces").select("*");
       if (e) { setError(e.message); setLoading(false); return; }
       setUserId(data.session.user.id);

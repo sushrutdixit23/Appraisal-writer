@@ -11,6 +11,7 @@ import { buildDigest, type DigestInput } from "../lib/digest";
 import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Investigation, Recommendation } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 type RequestRow = { workspace_id: string; period_end_date: string; due_date: string | null; status: string };
 
@@ -31,7 +32,7 @@ export default function DigestPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       const ids = workspaces.map((w) => w.id);
       const [st, inv, rec] = await Promise.all([

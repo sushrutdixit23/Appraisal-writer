@@ -18,6 +18,7 @@ import { CommentaryPanel, type StoredCommentary } from "../lib/CommentaryPanel";
 import { resultsWindow } from "../lib/resultsCalendar";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const amount = (v: number | null) => (v == null ? "-" : `${v.toLocaleString("en-IN", { maximumFractionDigits: Math.abs(v) < 100 ? 1 : 0 })}`);
 const pct = (v: number | null, dp = 1) => (v == null ? "-" : `${(v * 100).toFixed(dp)}%`);
@@ -45,7 +46,7 @@ export default function ResultsPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       const ids = workspaces.map((w) => w.id);
       const st = ids.length ? await supabase.from("sentinel_statements").select("*").in("workspace_id", ids) : { data: [] };
