@@ -69,3 +69,26 @@ test("a balance sheet with no labelled totals: sub-lines of a wrapped label are 
   assert.equal(fy16?.fields.total_assets?.value, 160954.61);
   assert.equal(fy16?.fields.total_equity?.value, 28478.85);
 });
+
+test("cash flow totals with a step marker, a run-on label and a stray space in the date are read (Alok, Bhushan Steel FY16)", async () => {
+  const { autofillFromPdfPages } = await import("../../app/sentinel/lib/autofill/pdf");
+  const text = [
+    "(` in Lacs)",
+    "Year Ended 31.03. 2016 \tYear Ended 31.03.2015",
+    "(A) \tCASH FLOW FROM OPERATING ACTIVITIES",
+    "Net Profit / (Loss) before tax as per statement of profit and loss \t(357347.32) \t(125821.81)",
+    "Cash Flow from Operating Activities \t(19320.11) \t217323.19",
+    "Direct Tax Paid (Net of Refund) \t(493.51) \t(124.12)",
+    "Net Cash (Used) / Flow in / from Operating",
+    "Activities (A)",
+    "(19813.62) \t217199.07",
+    "(B) \tCASH FLOW FROM INVESTING ACTIVITIES :",
+    "Purchase of Fixed Assets \t(75590.39) \t(172043.58)",
+  ].join("\n");
+  const r = autofillFromPdfPages([{ num: 72, text }]);
+  const fy16 = r.periods.find((p) => p.period_end_date === "2016-03-31");
+  const fy15 = r.periods.find((p) => p.period_end_date === "2015-03-31");
+  assert.equal(fy16?.fields.cash_from_operations?.value, -19813.62);
+  assert.equal(fy15?.fields.cash_from_operations?.value, 217199.07);
+  assert.equal(fy16?.fields.capex?.value, 75590.39);
+});

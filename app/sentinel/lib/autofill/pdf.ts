@@ -86,7 +86,10 @@ export function joinWrappedLines(lines: string[]): string[] {
     // A line that opens with its own item marker ("(i) Borrowings", "(ii) Lease liabilities") is the next item, not the end of the line above: joining it
     // to "a) Financial Liabilities" left KPI Green, Sintex and Gammon with no borrowings read.
     const item = (s: string | undefined) => !!s && /^\((?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
-    if (next && after && !item(next) && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next))) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
+    // A line that stops on a word that cannot end a label ("Net Cash (Used) / Flow in / from Operating" / "Activities (A)" / "(19813.62)  217199.07",
+    // Bhushan Steel FY16) runs on, whatever the case of the next line.
+    const runsOn = (s: string) => /\b(?:of|from|in|and|to|the|for|on|by|before|after|operating|investing|financing)\s*$|[\/&,-]\s*$/i.test(s);
+    if (next && after && !item(next) && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next)) || runsOn(line)) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next} ${after}`);
       i += 2;
     } else if (next && !item(next) && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
@@ -222,8 +225,18 @@ const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\((?:\d{1,2}|[IVX]{1,4})\))?$/;
 const NOTE_PAIR_TAIL = /\s+\d{1,2}(?:\s?\(\w{1,3}\))?\s*(?:&|and|,)\s*\d{1,2}(?:\s?\(\w{1,3}\))?$/i;
 // A note number with a letter ("Equity share capital  23A  16,407", Cholamandalam FY21).
 const NOTE_LETTER_TAIL = /\s+\d{1,2}[A-Z]$/;
+// The step a cash flow total names after its label: "Net cash (used in)/generated from Operating Activities [A]" (Alok), "... operating activities (a)"
+// (Gensol), "... Operating Activities [I]  [E+F] = [G]" (Jyoti Structures). Taken off, one at a time from the end.
+const STEP_TAIL = /\s*(?:\[[A-Z0-9+\-=\s]{1,12}\]|\((?:[A-Za-z]|[IVX]{1,4}|[ivx]{1,4})\)|=)$/;
+const stripSteps = (label: string) => {
+  // "Cash generated from operations [A]" (Coffee Day FY19), printed after the taxes paid, is the section's total: the marker says so.
+  if (/^cash generated from operations\s*[\[(]A[\])]$/i.test(label.trim())) return "Net cash from operating activities";
+  let t = label;
+  for (let i = 0; i < 4 && STEP_TAIL.test(t); i++) t = t.replace(STEP_TAIL, "");
+  return t.trim() || label;
+};
 const stripNoteRefs = (label: string) => {
-  const t = label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(NOTE_LETTER_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
+  const t = stripSteps(label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(NOTE_LETTER_TAIL, "").replace(SCHEDULE_REF_TAIL, ""));
   const m = t.match(NOTE_LIST_TAIL);
   return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
 };
@@ -265,8 +278,9 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   const lines = joinWrappedLines(rawLines);
   // A cash flow statement that opens on its first section ("A. CASH FLOW FROM OPERATING ACTIVITIES") with its title printed after the table (JSW Steel FY16,
   // p.182) is a cash flow statement, not more of the profit and loss account before it.
-  const opensCashFlow = previous !== "cf" && rawLines.slice(0, 12).some((l) => /^\s*(?:[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
-  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (opensCashFlow ? "cf" : previous ? continuedStatement(lines, previous) : inferStatement(lines));
+  // It comes before the heading test, which a row of the page can mislead: "Net profit as per statement of profit & loss before tax" (Gensol FY24, p.192).
+  const opensCashFlow = rawLines.slice(0, 12).some((l) => /^\s*(?:\(?[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
+  const statement = opensCashFlow ? "cf" : statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
   const notes: string[] = [];
 
   // The header is whatever sits between the title and the first line item. The title itself ("... for the year
@@ -285,7 +299,9 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     if (r && matchLabel(r.label, statement)) break;
     // A page that opens with the end of the page before (L&T: the signature block "Mumbai, May 25, 2016" above "Consolidated Statement of Profit and
     // Loss ..."): what sits above the statement's title is not its header.
-    if (statementOfHeading(l)) {
+    // A title carries no figures: "Net profit as per statement of profit & loss before tax  77.90  33.15" (Gensol FY24, p.192) is a row.
+    // A title's own date ("Consolidated Balance Sheet as at March 31, 2016") splits like figures, so a line with a date in it is still a title.
+    if (statementOfHeading(l) && !(r && r.tokens.length >= 2 && findDates(l).length === 0)) {
       titles.push(l);
       header.length = 0;
       // The title's date on the line under it ("... FOR THE YEAR ENDED" / "MARCH 31, 2018  crore", HCC) belongs to the title, not the columns.

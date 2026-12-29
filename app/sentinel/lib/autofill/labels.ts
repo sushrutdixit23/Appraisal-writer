@@ -179,6 +179,8 @@ export const RULES: Rule[] = [
   // ---- cash flow -------------------------------------------------------------------------------
   R("cash_from_operations", "cf", /^net cash( flows?)?( .*)? operating activities$/, 5),
   R("cash_from_operations", "cf", /^net cash (inflow|outflow) .*operat/, 3),
+  R("cash_from_operations", "cf", /^net cash( flows?)?( .*)? operations activities$/, 5), // "Net cash generated from operations activities (A)" (Sintex FY20)
+  R("cash_from_operations", "cf", /^cash (inflow|outflow)( (inflow|outflow))? from operating activities$/, 2), // "CASH INFLOW / (OUTFLOW) FROM OPERATING ACTIVITIES" (Jaypee Infratech FY17)
   R("cash_from_investing", "cf", /^net cash( flows?)?( .*)? investing activities$/, 5),
   R("cash_from_financing", "cf", /^net cash( flows?)?( .*)? financing activities$/, 5),
   R("capex", "cf", /^(purchase|purchases) of property plant and equipment/, 4),
