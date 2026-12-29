@@ -84,11 +84,19 @@ export const RULES: Rule[] = [
   R("finance_costs", "pl", /^(interest and finance (charges|costs)|finance charges|interest expense|interest and other finance costs)$/, 3),
   R("depreciation_amortisation", "pl", /^depreciation and amortisation( expenses?)?$/, 4),
   R("depreciation_amortisation", "pl", /^depreciation amortisation and impairment( expenses?)?$/, 3),
+  R("depreciation_amortisation", "pl", /^depreciation amortisation impairment and obsolescence$/, 3), // L&T FY2015-16
   R("depreciation_amortisation", "pl", /^depreciation( expenses?)?$/, 2),
   R("exceptional_items", "pl", /^exceptional (items?|gains?|losses?|income|expenses?)( net)?$/, 4),
+  // Before Ind AS, a gain or loss outside the ordinary activities was an "extraordinary item" (Videocon FY2016-17: 27,921.64 million). Read as the
+  // exceptional line only when the statement has no exceptional line of its own, and its sign is settled by the profit lines like any other.
+  R("exceptional_items", "pl", /^extraordinary items?( refer)?$/, 2),
   R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional items?( and (share of .+ and )?tax)?$/, 4),
   // "Profit before exceptional item, share of profit of equity accounted investees and tax" (Coffee Day); "Profit before tax and exceptional item" (DHFL).
   R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional items? share of .+ and tax$|^(profit|loss)( loss)? before tax and exceptional items?$/, 4),
+  // "Profit / (Loss) before exceptional and extraordinary items & Tax" (Monnet, L&T); "Profit/(Loss) Before Extraordinary Item and Tax" (Videocon), lower,
+  // so that where both are printed (L&T) the line before the exceptional items is the one used.
+  R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional and extraordinary items? and tax$/, 4),
+  R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before extraordinary items? and tax$/, 2),
   // The line after exceptional items when the share of associates comes between them and profit before tax (HCC, Coffee Day): the sign of exceptional
   // items is settled against this line, not against profit before tax, which has the associates' share in it.
   R("post_exceptional_pbt", "pl", /^(profit|loss)( loss)? before share of .*(associates?|joint ventures?|investees?).* and tax$/, 3),
@@ -112,6 +120,12 @@ export const RULES: Rule[] = [
   R("tax_mat_credit", "pl", /^(less )?mat credit( entitlement)?( availed| recognised| recognized)?$|^(less )?minimum alternate tax credit( entitlement)?$/, 3),
   R("tax_mat_reversal", "pl", /^reversal of mat credit( entitlement)?$|^mat credit( entitlement)? (utilised|utilized|reversed|written off)$/, 3),
   R("tax_earlier_years", "pl", /^((income )?tax(es)?|provision for (income )?tax(es)?|(adjustments? of|adjustments? to) tax(es)?|tax adjustments?) ?(in respect of|related to|relating to|pertaining to|for|of)? (an )?(earlier|prior|previous) (years?|periods?)$|^(short |excess )*provisions? (of|for) (income )?tax(es)? (of|for|in respect of|relating to) (earlier|prior|previous) (years?|periods?)$|^earlier years? tax( adjustments?)?$/, 3),
+  // Group statements. "Share of profit from equity accounted investees (net of income tax)" (Coffee Day), "Share of loss of associates and joint ventures"
+  // (HCC), "Add: Share in Profit of Associates" (Videocon), "SHARE OF (LOSSES) / PROFIT FROM ASSOCIATES (NET)" (JSW Steel). The sign is settled against
+  // the profit lines in derive.ts.
+  R("share_of_associates", "pl", /^(add |less )?share (of|in) (net )?(profits?|loss(es)?|profit loss|loss profit|results?) (of|from|in) (its )?(associates?|joint ventures?|equity accounted investees?)( and (associates?|joint ventures?))?( for the (year|period))?$/, 3),
+  // "SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY INTEREST, (NET)" (JSW Steel), "Add/(Less): Minority Interest" (Videocon), "Minority interest".
+  // Matched in matchNormalised ahead of NEVER, which otherwise turns away every line naming a minority interest.
   R("profit_after_tax", "pl", /^profit for the (year|period)( (year|period))?$/, 5), // "Profit/(Loss) for the Period/Year" (Videocon)
   R("profit_after_tax", "pl", /^(net )?profit after tax( for the (year|period))?$/, 5),
   R("profit_after_tax", "pl", /^net profit for the (year|period)( (year|period))?$/, 4), // "Net Profit/(Loss) for the year/period" (Alok)
@@ -194,6 +208,8 @@ export const RULES: Rule[] = [
 ];
 
 /** Phrases that mean a line is about something else even though a rule's words appear in it. */
+// "SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY INTEREST, (NET)" (JSW Steel), "Add/(Less): Minority Interest" (Videocon), "Minority interest" (GVK).
+const MINORITY = /^(add |less |add less )?(share of (profits?|loss(es)?|profit loss|loss profit) )?(attributable to )?minority interests?$/;
 const NEVER = /\b(attributable|comprehensive|per share|non controlling|minority|discontinued|segment)\b/;
 
 export type LabelMatch = { target: Target; weight: number; sum: boolean };
@@ -221,6 +237,7 @@ function matchNormalised(norm: string, statement: StatementKind | null): LabelMa
   if (!norm || norm.length > 140) return null;
   // "from continuing and discontinued operations" is the whole profit, not the discontinued part.
   // Nor is "Loss before tax, share of profits of associates and minority interest" (GVK) a minority-interest line: it is the profit before tax.
+  if (statement !== "bs" && statement !== "cf" && MINORITY.test(norm)) return { target: "minority_interest", weight: 3, sum: false };
   if (NEVER.test(norm.replace(/\bcontinuing and discontinued operations$/, "").replace(/^((?:profit|loss) before tax\b.*) and minority interests?$/, "$1"))) return null;
   let best: LabelMatch | null = null;
   for (const rule of RULES) {

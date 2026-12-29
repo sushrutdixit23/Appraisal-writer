@@ -41,6 +41,9 @@ import { makeDelta } from "../../lib/viz/delta";
 import { StatTile } from "../../lib/viz/StatTile";
 import { SANS, SERIF, T } from "../../lib/theme";
 import { unitLabel } from "../../lib/units";
+
+// A finding whose title already names its pages ("A credit rating was downgraded (p. 41)") is not given its page a second time.
+const HAS_PAGE = /\(p\.\s?\d/;
 import type { FinancialStatement } from "../../lib/types";
 import { signInHref } from "../../lib/session";
 
@@ -246,7 +249,7 @@ export default function ProjectOverviewPage() {
                     <span style={{ fontSize: "0.86rem", lineHeight: 1.45, minWidth: 0 }}>
                       <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: i.severity === "high" ? T.oxblood : T.ochre, marginRight: "0.5rem" }}>{i.severity === "high" ? "High" : "Medium"}</span>
                       {i.title}
-                      <span style={{ color: T.inkSoft }}>{i.page != null ? ` (p.${i.page})` : " (from the statements)"}</span>
+                      {!HAS_PAGE.test(i.title) && <span style={{ color: T.inkSoft }}>{i.page != null ? ` (p.${i.page})` : " (from the statements)"}</span>}
                     </span>
                   </li>
                 ))}
@@ -462,7 +465,7 @@ export default function ProjectOverviewPage() {
               </p>
               {notable.map((f, i) => (
                 <div key={i} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }}>
-                  <div style={{ fontWeight: 600, fontSize: "0.88rem", color: f.severity === "high" ? T.oxblood : T.ink }}>{f.title}{f.page ? ` (p.${f.page})` : ""}</div>
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem", color: f.severity === "high" ? T.oxblood : T.ink }}>{f.title}{f.page && !HAS_PAGE.test(f.title) ? ` (p.${f.page})` : ""}</div>
                   <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>{f.detail}</div>
                 </div>
               ))}

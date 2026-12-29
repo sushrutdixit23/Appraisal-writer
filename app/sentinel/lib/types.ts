@@ -97,6 +97,11 @@ export type FinancialStatement = {
   // faster than revenue, for an IT-services company especially, is a real, specific revenue-recognition
   // red flag, not a generic one.
   unbilled_revenue?: number | null;
+  // Group statements: the share of associates' and joint ventures' profit, and the minority (non-controlling) interests' share of the
+  // year's profit. Before Ind AS both sit between tax and the profit for the year (JSW Steel FY2015-16); under Ind AS the associates' share
+  // sits above profit before tax and the minority share is an attribution under it. sumChecks (lib/sumChecks.ts) tries both layouts.
+  share_of_associates?: number | null;
+  minority_interest?: number | null;
 
   // Cash Flow — nullable, not yet extracted for the demo set
   cash_from_operations: number | null;

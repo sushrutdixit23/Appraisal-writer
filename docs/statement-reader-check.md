@@ -1,3 +1,22 @@
+# Layouts before Ind AS, group profit lines, and a check on every period (29 December 2026, second part)
+
+| Fault | Where it showed | Now |
+|---|---|---|
+| **Balance sheets before Ind AS were not read**: their section totals have no label ("SHAREHOLDERS' FUNDS" over a bare 21,752.96; "TOTAL" twice) | JSW Steel, Lanco, Alok, Bhushan, DHFL, Jaypee, Jyoti, Parabolic, Videocon: no total assets, equity, current assets or liabilities, so liquidity and leverage said "No data" | Each bare line under its heading is read as that section's total; a group's minority interest section is counted with the liabilities. Total assets read: 76 to 108 periods; whole balance sheets checked: 58 to 82, every one balancing. Still not read: Bajaj Finserv, GVK, L&T, Monnet, Tata Steel |
+| **Schedule letters in place of note numbers** ("Finance costs  P", "Current tax  Q(5)") stopped the label matching | L&T: no finance costs, depreciation or tax | Read: finance costs 1,449.04, tax 1,377.65 |
+| **"Extraordinary item"** and "profit before exceptional and extraordinary items" were not read | Videocon FY2016-17, Monnet, L&T | Read as the exceptional line, signed by the profit lines |
+| **No place for a group's associates' and minority shares**, so a group's profit could not be checked | JSW Steel, GVK, Alok, Coffee Day, HCC | Two new figures, `share_of_associates` and `minority_interest` (database file `20261229000000_sentinel_group_profit_lines.sql`), signed so that profit before tax - tax + associates - minority = profit for the year |
+| A finding whose title names its page showed the page twice ("(p. 41) (p.41)") | JSW Steel's rating downgrade | Shown once |
+
+**Do the figures add up?** The Statements page now shows the four sums for every period, and for any that is off, the gap and the line to check
+(`app/sentinel/lib/sumChecks.ts`). Over the seeded companies, sums that are off fell from 50 to 16 of about 400 checked: income 5, profit before tax 6,
+profit for the year 5, balance sheet 0. Those left: Cigniti prints total income with a line the reader does not add; DHFL FY2016-17 consolidated, IL&FS
+Transportation and Aditya Birla Capital read a total that leaves a line out; Srei FY2019-20 adds discontinued operations; Sasken FY2020-21 prints its
+exceptional total with no label; Videocon FY2016-17 adds a gain on disposal of subsidiaries below profit before tax; Shriram Transport's periods come from
+the earlier copies and were not re-read. They show on the page as "Off by", which is the point.
+
+**Back-test.** The same flags, findings and rates on all 37 reports.
+
 # Accuracy check against the printed pages (29 December 2026)
 
 Every seeded figure, total and finding page was held against the 37 back-test reports in the project folder, read with the same text the app reads

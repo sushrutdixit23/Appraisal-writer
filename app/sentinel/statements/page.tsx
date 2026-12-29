@@ -25,6 +25,8 @@ import { Waterfall } from "../lib/viz/Waterfall";
 import { VIZ } from "../lib/viz/tokens";
 import { SERIF, T } from "../lib/theme";
 import { Segmented } from "../lib/motion";
+import { sumChecks } from "../lib/sumChecks";
+import { formatAccounting } from "../lib/viz/format";
 
 const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.positive, color: "#fff", whiteSpace: "nowrap" };
 const ghostBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.8125rem", fontWeight: 600, height: 36, padding: "0 0.85rem", border: `1px solid ${T.rule}`, borderRadius: 8, background: T.card, color: T.ink, whiteSpace: "nowrap", cursor: "pointer" };
@@ -66,6 +68,8 @@ const TABLE_ROWS: StatementRowDef[] = [
   { key: "exceptional_items", label: "Exceptional Items", indent: true, want: "neutral", get: num("exceptional_items") },
   { key: "profit_before_tax", label: "Profit Before Tax", bold: true, want: "higher", get: num("profit_before_tax") },
   { key: "tax_expense", label: "Tax Expense", indent: true, want: "neutral", get: num("tax_expense") },
+  { key: "share_of_associates", label: "Share of Associates", indent: true, want: "higher", get: num("share_of_associates") },
+  { key: "minority_interest", label: "Minority Interest", indent: true, want: "neutral", get: num("minority_interest") },
   { key: "profit_after_tax", label: "Profit After Tax", bold: true, want: "higher", get: num("profit_after_tax") },
   { key: "ebitda_margin", label: "EBITDA Margin", kind: "percent", want: "higher", get: (s) => (s.ebitda != null && s.revenue_from_operations ? s.ebitda / s.revenue_from_operations : null) },
   { key: "pat_margin", label: "PAT Margin", kind: "percent", want: "higher", get: (s) => (s.revenue_from_operations ? s.profit_after_tax / s.revenue_from_operations : null) },
@@ -358,7 +362,7 @@ export default function FinancialStatementsPage() {
         <>
           <StatementTable
             periods={periods}
-            rows={TABLE_ROWS}
+            rows={TABLE_ROWS.filter((r) => (r.key !== "share_of_associates" && r.key !== "minority_interest") || periods.some((p) => typeof p[r.key as keyof FinancialStatement] === "number"))}
             convert={(v) => du.fromCompany(v, workspace.currency_unit)}
             commonSize={commonSize}
             latest={latestPeriod}
@@ -367,6 +371,8 @@ export default function FinancialStatementsPage() {
             vsPeers={showPeerCol ? vsPeers : undefined}
             unitLabel={du.ownLabel(workspace.currency_unit)}
           />
+
+          <AddsUp periods={periods} convert={(x) => du.fromCompany(x, workspace.currency_unit)} unitLabel={du.ownLabel(workspace.currency_unit)} />
 
           {bridge && latestPeriod && (
             <section aria-label="Revenue to profit" style={{ background: VIZ.surface, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.4rem 1.6rem", marginTop: "1.5rem" }}>
@@ -381,5 +387,50 @@ export default function FinancialStatementsPage() {
       )}
 
     </div>
+  );
+}
+
+/** Do each period's figures add up? The four sums of lib/sumChecks.ts, a line per period, and for any that is off the gap and the line to check. */
+function AddsUp({ periods, convert, unitLabel }: { periods: FinancialStatement[]; convert: (v: number) => number; unitLabel: string }) {
+  const rows = periods.map((p) => ({ p, checks: sumChecks(p) }));
+  const off = rows.flatMap(({ p, checks }) => checks.filter((c) => c.status === "off").map((c) => ({ p, c })));
+  const NAMES: Record<string, string> = { income: "Total income", profit: "Profit before tax", tax: "Profit for the year", balance: "Balance sheet" };
+  const cell: React.CSSProperties = { padding: "0.45rem 0.7rem", borderTop: `1px solid ${T.rule}`, fontSize: "0.82rem", textAlign: "left" };
+  return (
+    <section aria-label="Do the figures add up" data-testid="adds-up" style={{ background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.6rem", marginTop: "1.5rem" }}>
+      <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "1.05rem", margin: "0 0 0.3rem 0" }}>Do the figures add up?</h2>
+      <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0 0 0.8rem 0" }}>
+        Each period&apos;s own lines, checked against each other. A figure that is off is worth reading on its page before any ratio built from it is used.
+      </p>
+      <table style={{ borderCollapse: "collapse", width: "100%" }}>
+        <thead>
+          <tr>
+            <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 600 }}>Period</th>
+            {Object.values(NAMES).map((n) => <th key={n} scope="col" style={{ ...cell, borderTop: "none", fontWeight: 600 }}>{n}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ p, checks }) => (
+            <tr key={p.id} data-period={`${p.period_label} ${p.basis}`}>
+              <th scope="row" style={{ ...cell, fontWeight: 500 }}>{p.period_label} {p.basis}</th>
+              {checks.map((c) => (
+                <td key={c.id} data-check={c.id} data-status={c.status} style={{ ...cell, color: c.status === "off" ? T.oxblood : c.status === "adds_up" ? T.green : T.inkSoft }} title={c.how ?? c.name}>
+                  {c.status === "adds_up" ? "Adds up" : c.status === "off" ? `Off by ${formatAccounting(Math.abs(convert(c.gap ?? 0)), 1)}` : "Not on file"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {off.length > 0 && (
+        <ul style={{ margin: "0.9rem 0 0 0", paddingLeft: "1.1rem", fontSize: "0.8rem", color: T.ink, lineHeight: 1.55 }}>
+          {off.map(({ p, c }) => (
+            <li key={`${p.id}-${c.id}`}>
+              {p.period_label} {p.basis}: {c.name.toLowerCase()} is off by {formatAccounting(Math.abs(convert(c.gap ?? 0)), 1)} {unitLabel}. {c.check}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

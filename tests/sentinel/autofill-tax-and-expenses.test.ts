@@ -181,3 +181,104 @@ test("the journey report, rendered as a real PDF and read back, gives the printe
   assert.equal(val(prior, "tax_expense"), 1082.44);
   assert.equal(val(cur, "total_expenses"), 39706.08);
 });
+
+// ---- Layouts before Ind AS, from JSW Steel FY2015-16 (p.124 and p.181) and L&T FY2015-16 (p.231) -------------------------------------------
+const OLD_BS = pg(124, [
+  "BALANCE SHEET",
+  "(` in crores)",
+  "Note No. As at 31.03.2016 As at 31.03.2015",
+  "I. \tEQUITY AND LIABILITIES",
+  "(1) \tSHAREHOLDERS\u2019 FUNDS",
+  "Share capital \t2 \t1,067.19 \t1,067.19",
+  "Reserves and surplus \t3 \t20,685.77 \t24,657.41",
+  "21,752.96 \t25,724.60",
+  "(2) \tNON-CURRENT LIABILITIES",
+  "Long-term borrowings \t4 \t25,871.16 \t25,496.89",
+  "Other long-term liabilities \t6 \t2,408.56 \t3,259.47",
+  "28,279.72 \t28,756.36",
+  "(3) \tCURRENT LIABILITIES",
+  "Short-term borrowings \t8 \t2,069.90 \t264.34",
+  "Other current liabilities \t10 \t19,663.86 \t20,147.10",
+  "21,733.76 \t20,411.44",
+  "TOTAL \t71,766.44 \t74,892.40",
+  "II \tASSETS",
+  "(1) \tNON-CURRENT ASSETS",
+  "Tangible assets \t58,067.64 \t55,868.44",
+  "58,067.64 \t55,868.44",
+  "(2) \tCURRENT ASSETS",
+  "Inventories \t16 \t6,775.50 \t8,584.74",
+  "Cash and bank balances \t18 \t596.31 \t1,795.06",
+  "Other current assets \t18A \t6,326.99 \t8,644.16",
+  "13,698.80 \t19,023.96",
+  "TOTAL \t71,766.44 \t74,892.40",
+]);
+
+test("a balance sheet before Ind AS, its section totals printed with no label: equity, current assets and liabilities, total assets", () => {
+  const r = autofillFromPdfPages([OLD_BS, MAT_PL], { preferredBasis: "standalone" });
+  const [cur, prior] = r.periods;
+  assert.equal(val(cur, "total_assets"), 71766.44);
+  assert.equal(val(cur, "total_equity"), 21752.96);
+  assert.equal(val(cur, "current_assets"), 13698.8);
+  assert.equal(val(cur, "current_liabilities"), 21733.76);
+  assert.equal(val(cur, "total_liabilities"), 50013.48); // 28,279.72 + 21,733.76
+  assert.equal(val(prior, "total_equity"), 25724.6);
+});
+
+test("a group balance sheet with a minority interest section counts it with the liabilities, so the sheet balances", () => {
+  const lines = OLD_BS.text.split("\n");
+  lines.splice(lines.indexOf("(2) \tNON-CURRENT LIABILITIES"), 0, "MINORITY INTEREST \t6.78 \t97.64");
+  const tot = (l: string) => (l.startsWith("TOTAL") ? "TOTAL \t71,773.22 \t74,990.04" : l);
+  const assets = lines.map(tot).map((l) => (l.startsWith("Tangible assets") || l === "58,067.64 \t55,868.44" ? l.replace("58,067.64", "58,074.42").replace("55,868.44", "55,966.08") : l));
+  const r = autofillFromPdfPages([pg(124, assets), MAT_PL], { preferredBasis: "consolidated" });
+  const cur = r.periods[0];
+  assert.equal(val(cur, "total_assets"), 71773.22);
+  assert.equal(val(cur, "total_liabilities"), 50020.26); // 71,773.22 - 21,752.96, with the 6.78 of minority interest in it
+});
+
+test("schedule letters in place of note numbers, and each year's figure on a line of its own (L&T)", () => {
+  // The page as pdf-parse reads it from the filed report (p.231), from the statement title down to the profit.
+  const PL = pg(231, ["Statement of Profit and Loss for the year ended March 31, 2016", "2015-16", "\t2014-15", "Note \tcrore \tcrore", "\tcrore \tcrore", "REVENUE:", "Revenue from operations (gross) \tK \t60415.00", "\t57558.07", "Less: Excise duty \t635.39", "\t540.66", "Revenue from operations (net) \t59779.61", "\t57017.41", "Other income \tL \t2405.97", "\t2283.37", "Total revenue \t62185.58", "\t59300.78", "EXPENSES:", "Manufacturing, construction and operating expenses: \tM", "Cost of raw materials, components consumed \t7396.35", "\t5496.79", "Construction materials consumed \t17805.37", "\t18426.83", "Purchase of stock-in-trade \t1129.18", "\t1296.75", "Stores, spares and tools consumed \t1448.90", "\t1831.46", "Sub-contracting charges \t14066.80", "\t13240.77", "Changes in inventories of finished goods, work-in-progress and", "stock-in-trade \t114.98", "\t(215.61)", "Other manufacturing, construction and operating expenses \t4667.51", "\t4303.44", "46629.09", "\t44380.43", "Employee benefits expense \tN \t4480.20", "\t4162.46", "Sales, administration and other expenses \tO \t2505.07", "\t2000.99", "Finance costs \tP \t1449.04", "\t1419.65", "Depreciation, amortisation, impairment and obsolescence \t998.88", "\t1009.74", "Less: Transfer from revaluation reserve \t\u2013", "\t1.59", "998.88", "\t1008.15", "56062.28", "\t52971.68", "Less: Overheads charged to fixed assets \t5.53", "\t14.96", "Total expenses \t56056.75", "\t52956.72", "Profit before exceptional and extraordinary items and tax \t6128.83", "\t6344.06", "Exceptional items \tQ(3) \t560.28", "\t357.16", "Profit before extraordinary items and tax \t6689.11", "\t6701.22", "Extraordinary items \t\u2013", "\t\u2013", "Profit before tax \t6689.11", "\t6701.22", "Tax expenses", "Current tax \tQ(5) \t1551.19", "\t1628.74", "Deferred tax \tQ(13) \t(173.54)", "\t16.30", "1377.65", "\t1645.04", "Profit for the period carried to Balance Sheet \t5311.46", "\t5056.18"]);
+  const r = autofillFromPdfPages([pg(230, BS.text.split("\n")), PL], { preferredBasis: "standalone" });
+  const cur = r.periods[0];
+  assert.equal(val(cur, "finance_costs"), 1449.04);
+  assert.equal(val(cur, "depreciation_amortisation"), 998.88);
+  assert.equal(val(cur, "tax_expense"), 1377.65); // 1,551.19 - 173.54
+  assert.equal(val(cur, "exceptional_items"), -560.28); // a gain: profit rises from 6,128.83 to 6,689.11
+});
+
+test("a group statement before Ind AS: the associates' and minority shares are read, with the signs that make the profit for the year (JSW consolidated)", () => {
+  const PL = pg(181, [
+    "CONSOLIDATED STATEMENT OF PROFIT AND LOSS FOR THE YEAR ENDED 31 MARCH 2016",
+    "(` in crores)",
+    "Particulars \tNote \tYear ended 31.03.2016 \tYear ended 31.03.2015",
+    "Revenue from operations \t41,878.94 \t52,971.52",
+    "Other income \t168.15 \t111.35",
+    "Total revenue \t42,047.09 \t53,082.87",
+    "Total expenses \t42,296.49 \t50,496.74",
+    "V. \tPROFIT/(LOSS) BEFORE EXCEPTIONAL ITEMS AND TAX (III-IV) \t(249.40) \t2,586.21",
+    "VI \tEXCEPTIONAL ITEMS \t27(4) \t2,125.41 \t47.10",
+    "VII PROFIT/(LOSS) BEFORE TAX (V-VI) \t(2,374.81) \t2,539.11",
+    "VIII TAX EXPENSES:",
+    "Current tax \t89.00 \t744.03",
+    "MAT credit entitlement \t(45.88) \t(719.15)",
+    "Reversal of MAT credit entitlement \t115.44 \t-",
+    "Deferred tax \t(1,682.61) \t794.53",
+    "(1,524.05) \t819.41",
+    "IX \tPROFIT/(LOSS) AFTER TAXATION BUT BEFORE MINORITY INTERESTS",
+    "AND SHARE OF PROFITS/(LOSS) OF ASSOCIATES (VII-VIII)",
+    "(850.76) \t1,719.70",
+    "X \tSHARE OF (LOSSES) / PROFIT FROM ASSOCIATES (NET) \t13.78 \t2.10",
+    "XI \tSHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY",
+    "INTEREST, (NET)",
+    "(95.03) \t(74.77)",
+    "XII PROFIT/(LOSS) FOR THE YEAR (IX+X-XI) \t(741.95) \t1,796.57",
+  ]);
+  const r = autofillFromPdfPages([pg(180, BS.text.split("\n")), PL], { preferredBasis: "consolidated" });
+  const [cur, prior] = r.periods;
+  assert.equal(val(cur, "share_of_associates"), 13.78);
+  assert.equal(val(cur, "minority_interest"), -95.03); // the minority's share of a loss
+  for (const p of [cur, prior]) {
+    const worked = val(p, "profit_before_tax")! - val(p, "tax_expense")! + val(p, "share_of_associates")! - val(p, "minority_interest")!;
+    assert.ok(Math.abs(worked - val(p, "profit_after_tax")!) < 0.01, `${p.period_label}: profit before tax - tax + associates - minority = profit for the year`);
+  }
+});
