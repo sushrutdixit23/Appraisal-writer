@@ -5,6 +5,18 @@
 import { READING, SERIF, T } from "./lib/theme";
 import type { AnomalyFlag, Investigation, Recommendation } from "./lib/types";
 
+
+/** What each kind of flag is called on screen; the code stays in the data and the exports. */
+const FLAG_LABEL: Record<string, string> = {
+  yoy_swing: "Year-on-year swing",
+  peer_outlier: "Out of line with peers",
+  exceptional_item: "Exceptional item",
+  liquidity: "Liquidity",
+  leverage: "Leverage",
+  working_capital: "Working capital",
+  revenue_recognition: "Revenue recognition",
+};
+
 export const STATUS_LABEL: Record<string, string> = {
   pending: "Pending",
   approved: "Approved",
@@ -98,7 +110,7 @@ export function FlagChip({ flag, n }: { flag: AnomalyFlag; n: number }) {
           color: T.inkSoft,
         }}
       >
-        {flag.flag_type}
+        {FLAG_LABEL[flag.flag_type] ?? flag.flag_type}
       </span>
       <span>{flag.description}</span>
     </div>

@@ -25,7 +25,18 @@ export function findingTiming(id: string): Timing {
 
 export const TIMING_LABEL: Record<Timing, string> = { early: "Early sign", admitted: "The report admits it" };
 
-export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string };
+/** The figure signs by id, as a lender's warning list names them (lib/ewsPolicy.ts). */
+export const FIGURE_SIGN_LABEL: Record<string, string> = {
+  fig_altman_distress: "Altman Z'' below 1.1 (distress zone)",
+  fig_interest_cover: "Interest cover below one: operating profit does not cover finance costs",
+  fig_cfo_negative_twice: "Cash from operations negative two years running",
+  fig_profit_not_cash: "A profit while operations use cash",
+  fig_receivable_days: "Receivable days up by at least 30 days and 25%",
+  fig_net_debt_ebitda: "Net debt over 6 times EBITDA, or no EBITDA to repay it",
+  fig_beneish: "Beneish M above -1.78",
+};
+
+export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string; /** Interest cover only: under one in the year before too. */ twice?: boolean };
 
 const fmt = (v: number, d = 2) => v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
 const days = (s: Stmt) =>
@@ -43,8 +54,9 @@ export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean): Figur
     out.push({ id: "fig_altman_distress", severity: "high", title: `Altman Z'' is ${fmt(z.score)}, in the distress zone (below 1.1)`, detail: "The emerging-market version: working capital, retained earnings, EBIT and book equity against assets and liabilities. A low score has preceded default in Altman's studies; it is a screen, not a verdict." });
 
   const ic = interestCover(s);
+  const pic = p ? interestCover(p) : null;
   if (ic != null && ic < 1)
-    out.push({ id: "fig_interest_cover", severity: "high", title: `Interest cover is ${fmt(ic)}: operating profit does not cover finance costs`, detail: `EBIT (profit before tax plus finance costs) ${fmt(s.profit_before_tax + (s.finance_costs ?? 0))} against finance costs ${fmt(s.finance_costs ?? 0)}. The interest is being paid from something other than this year's earnings.` });
+    out.push({ id: "fig_interest_cover", severity: "high", twice: pic != null && pic < 1, title: `Interest cover is ${fmt(ic)}: operating profit does not cover finance costs`, detail: `EBIT (profit before tax plus finance costs) ${fmt(s.profit_before_tax + (s.finance_costs ?? 0))} against finance costs ${fmt(s.finance_costs ?? 0)}. The interest is being paid from something other than this year's earnings.` });
 
   const cfo = s.cash_from_operations, pcfo = p?.cash_from_operations;
   if (cfo != null && pcfo != null && cfo < 0 && pcfo < 0)
@@ -81,4 +93,10 @@ export function earlyVerdict(noteFindings: { id: string; severity: string }[], s
   const mediumFigs = signs.filter((s) => s.severity === "medium").map((s) => s.id);
   const reasons = [...highNotes, ...highFigs, ...(mediumFigs.length >= 2 ? mediumFigs : [])];
   return { flagged: highNotes.length + highFigs.length > 0 || mediumFigs.length >= 2, reasons };
+}
+
+/** PROTOCOL-v2's early-v2 rule: as earlyVerdict, except that interest cover under one counts as high only when the year before was under one too; a single
+ * bad year counts as medium. Fixed in docs/backtest/PROTOCOL-v2.md before any v2 report was read. */
+export function earlyVerdictV2(noteFindings: { id: string; severity: string }[], signs: FigureSign[]): EarlyVerdict {
+  return earlyVerdict(noteFindings, signs.map((g) => (g.id === "fig_interest_cover" && !g.twice ? { ...g, severity: "medium" as const } : g)));
 }

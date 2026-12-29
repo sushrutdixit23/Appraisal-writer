@@ -479,3 +479,12 @@ export function getSectorConfig(sector: string): SectorConfig {
   }
   return cfg;
 }
+
+/** The sector's own name for display ("NBFC / Lender", not "nbfc"), or the code itself for a sector this build does not know (an old row). */
+export function sectorLabel(sector: string): string {
+  try {
+    return getSectorConfig(sector).display_name;
+  } catch {
+    return sector;
+  }
+}

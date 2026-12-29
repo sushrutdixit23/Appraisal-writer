@@ -25,6 +25,7 @@ const PATHS: Record<NavIcon, string> = {
   executive: "M2.5 13.5h11M4 11l3-3.5 2.5 2 3.5-4.5",
   results: "M4 2h5.5l2.5 2.5v9.5h-8zM9.5 2v2.5h2.5M6 8.5h4M6 11h4",
   calibration: "M8 2.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM8 5.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z",
+  warninglist: "M2.5 3.5l1 1 1.5-1.5M2.5 8l1 1 1.5-1.5M3 12.5h1.5M7 4h6.5M7 8.5h6.5M7 12.5h4.5",
 };
 
 export function NavIconGlyph({ name }: { name: NavIcon | undefined }) {

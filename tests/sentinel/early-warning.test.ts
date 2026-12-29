@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { earlyVerdict, figureSigns, findingTiming } from "../../app/sentinel/lib/earlyWarning";
+import { earlyVerdict, earlyVerdictV2, figureSigns, findingTiming } from "../../app/sentinel/lib/earlyWarning";
 import type { FinancialStatement } from "../../app/sentinel/lib/types";
 
 const fy = (over: Partial<FinancialStatement> = {}): FinancialStatement => ({
@@ -42,4 +42,14 @@ test("flagged early: one high early sign, or two medium figure signs; an admitte
   const med = (id: string) => ({ id, severity: "medium" as const, title: "", detail: "" });
   assert.equal(earlyVerdict([], [med("fig_profit_not_cash")]).flagged, false);
   assert.equal(earlyVerdict([], [med("fig_profit_not_cash"), med("fig_receivable_days")]).flagged, true);
+});
+
+test("early-v2: one bad year of interest cover alone is not a flag; two in a row is", () => {
+  const prior = fy({ period_label: "FY16", period_end_date: "2016-03-31" });
+  const bad = fy({ profit_before_tax: -80, profit_after_tax: -80, finance_costs: 120, ebitda: 300 });
+  const once = figureSigns(bad, prior, false);
+  assert.equal(earlyVerdict([], once).flagged, true);
+  assert.equal(earlyVerdictV2([], once).flagged, false);
+  const twice = figureSigns(bad, fy({ period_label: "FY16", period_end_date: "2016-03-31", profit_before_tax: -10, finance_costs: 100 }), false);
+  assert.equal(earlyVerdictV2([], twice).flagged, true);
 });

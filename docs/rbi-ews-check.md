@@ -22,3 +22,15 @@ Checked on www.rbi.org.in, reading the pages directly: first on 8 December 2026,
 - The list is illustrative and withdrawn. A bank using Sentinel would replace it with the indicators its own committee approved.
 - 35 of the 42 items are not in the checklist. Most need the bank's own records (cheques, stock audits, letters of credit), not a filing.
 - The page text came from the site's HTML, not the PDF. Quote the PDF if you cite the wording publicly.
+
+## Each lender's own list (the Warning list page)
+
+Because paragraph 14 leaves the indicators to each lender's committee, the checklist above is a template. The Warning list page
+(`/sentinel/warning-list`, lib/ewsPolicy.ts, migration `20261230000000_sentinel_ews_policy.sql`) lets a lender make it theirs:
+
+- switch any indicator off (the template's seven, the six read from the filing, and the seven signs in the figures);
+- put an indicator in the committee's own words, and mark it high or medium;
+- record who approved the list and on what date.
+
+The list changes what is shown and counted, never what is read: an indicator switched off is still tested, and the Overview
+says how many are hidden and whose list it is. One list per person, private to them, closed to the browser.

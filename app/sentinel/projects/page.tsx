@@ -13,6 +13,7 @@ import { HEALTH_STYLE, summarise } from "../lib/shell/summary";
 import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
 import { unitLabel } from "../lib/units";
+import { sectorLabel } from "../lib/config";
 import type { FinancialStatement } from "../lib/types";
 import { signInHref } from "../lib/session";
 
@@ -48,7 +49,7 @@ export default function ProjectsPage() {
   }, [shellLoading, signedIn, workspaces, router]);
 
   const q = query.trim().toLowerCase();
-  const match = (name: string, sector: string) => !q || name.toLowerCase().includes(q) || sector.toLowerCase().includes(q);
+  const match = (name: string, sector: string) => !q || name.toLowerCase().includes(q) || sector.toLowerCase().includes(q) || sectorLabel(sector).toLowerCase().includes(q);
   const mine = useMemo(() => workspaces.filter((w) => w.owner_id === userId && match(w.company_name, w.sector)), [workspaces, userId, q]); // eslint-disable-line react-hooks/exhaustive-deps
   const reference = useMemo(() => workspaces.filter((w) => w.owner_id !== userId && match(w.company_name, w.sector)), [workspaces, userId, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -66,7 +67,7 @@ export default function ProjectsPage() {
           {!own && <span style={{ fontSize: "0.8125rem", color: T.inkSoft, border: `1px solid ${T.rule}`, padding: "0.1rem 0.4rem", whiteSpace: "nowrap" }}>Reference</span>}
         </div>
         <p style={{ fontSize: "0.74rem", color: T.inkSoft, margin: "0.3rem 0 0.9rem 0" }}>
-          {ws.sector} - {unitLabel(ws.currency_unit)} - {ws.comparison_basis}
+          {sectorLabel(ws.sector)} - {unitLabel(ws.currency_unit)} - {ws.comparison_basis}
         </p>
         {s.latest ? (
           <p style={{ fontSize: "0.9rem", margin: "0 0 0.7rem 0" }}>

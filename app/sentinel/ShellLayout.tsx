@@ -86,7 +86,12 @@ const GLOBAL_CSS = `
     #sentinel-main { padding: 1.25rem 1rem !important; }
     #sentinel-main div[style*="display: flex"] { flex-wrap: wrap; }
     #sentinel-main [style*="repeat(5, 1fr)"], #sentinel-main [style*="repeat(4, 1fr)"], #sentinel-main [style*="repeat(3, 1fr)"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    #sentinel-main [style*="repeat(5, 1fr)"] > :last-child:nth-child(odd), #sentinel-main [style*="repeat(3, 1fr)"] > :last-child:nth-child(odd) { grid-column: span 2; }
     #sentinel-main button, #sentinel-main select { max-width: 100%; }
+    /* The top bar on a phone: the page name is already the page's heading, the switcher keeps to the width left, and Ctrl K means nothing on glass. */
+    .sn-crumb-page, .sn-crumb-page-sep, .sn-palette-btn kbd, .sn-palette-more { display: none; }
+    .sn-switcher { max-width: 52vw !important; }
+    .sn-palette-btn { white-space: nowrap; }
   }
 `;
 
@@ -419,8 +424,8 @@ function Shell({ children }: { children: React.ReactNode }) {
             )}
             {pageLabel && (
               <>
-                <span aria-hidden="true" style={{ color: T.rule }}>/</span>
-                <span aria-current="page" style={{ color: T.ink, fontWeight: 600 }}>{pageLabel}</span>
+                <span aria-hidden="true" className="sn-crumb-page-sep" style={{ color: T.rule }}>/</span>
+                <span aria-current="page" className="sn-crumb-page" style={{ color: T.ink, fontWeight: 600, whiteSpace: "nowrap" }}>{pageLabel}</span>
               </>
             )}
           </nav>
@@ -433,7 +438,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               aria-keyshortcuts="Control+K Meta+K"
               style={{ fontFamily: "inherit", fontSize: "0.78rem", color: T.inkSoft, background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0.32rem 0.7rem", cursor: "pointer" }}
             >
-              Search or run a command <kbd style={{ fontFamily: "inherit", border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0 0.3rem", marginLeft: 6 }}>Ctrl K</kbd>
+              Search <span className="sn-palette-more">or run a command</span> <kbd style={{ fontFamily: "inherit", border: `1px solid ${T.rule}`, borderRadius: 3, padding: "0 0.3rem", marginLeft: 6 }}>Ctrl K</kbd>
             </button>
             <DisplayUnitControl />
           </div>
