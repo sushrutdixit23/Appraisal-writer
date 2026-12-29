@@ -50,7 +50,14 @@ export function SectorView({ workspace, workspaces, statements }: { workspace: W
                   <td style={{ ...td, fontWeight: 600 }} title={m.formula}>{m.label}</td>
                   <td style={{ ...td, textAlign: "right", fontVariantNumeric: "tabular-nums", color: m.value == null ? T.inkSoft : T.ink }}>{formatMetric(m.value, m.unit)}</td>
                   <td style={{ ...td, textAlign: "right", fontVariantNumeric: "tabular-nums", color: T.inkSoft }}>
-                    {m.peer_count === 0 ? "no peer has it" : `${formatMetric(m.peer_median, m.unit)} (${m.peer_count} ${m.peer_count === 1 ? "peer" : "peers"})`}
+                    {m.peer_count === 0 ? (
+                      "no peer has it"
+                    ) : (
+                      <>
+                        {formatMetric(m.peer_median, m.unit)}
+                        <span style={{ display: "block", fontSize: "0.72rem" }}>{m.peer_count} {m.peer_count === 1 ? "peer" : "peers"}</span>
+                      </>
+                    )}
                   </td>
                   <td style={{ ...td, fontWeight: 600, color: c?.colour ?? T.inkSoft }}>{c?.word ?? (m.value == null ? "-" : "too few peers to say")}</td>
                   <td style={{ ...td, color: T.inkSoft, fontSize: "0.8rem" }}>{m.why} <span style={{ whiteSpace: "nowrap" }}>({m.formula.split(":")[0]})</span></td>
@@ -75,7 +82,7 @@ export function SectorView({ workspace, workspaces, statements }: { workspace: W
       )}
       {v.not_yet.length > 0 && (
         <p style={{ fontSize: "0.78rem", color: T.inkSoft, margin: "0.9rem 0 0" }}>
-          Not read yet for this sector: {v.not_yet.join("; ")}. Reports print these in the directors&apos; report or in prose, and Sentinel does not guess them.
+          Not read yet for this sector: {v.not_yet.join("; ")}. Sentinel leaves these out rather than guess them.
         </p>
       )}
     </Schedule>
