@@ -1499,6 +1499,31 @@ async function ready(page, url, waitFor) {
     assert.match(await a.locator('[data-testid="ews-item"][data-id="statutory_dues"] details').textContent(), /Cannot see:.*not the company's ledgers/s);
   }, a);
 
+  await check("Warning list: a lender switches an indicator off and rewords one; the Overview follows, says how many are hidden, and the template comes back", async () => {
+    await ready(a, "/sentinel/warning-list", '[data-testid="warning-list"]');
+    assert.match(await a.locator('[data-testid="policy-count"]').textContent(), /^(\d+) of \1 indicators on$/);
+    await a.getByLabel(/^Use: Default in undisputed payment/).uncheck();
+    await a.getByLabel(/^Your wording for: The auditor's opinion is qualified/).fill("Auditor's opinion is not clean");
+    await a.getByLabel(/^How serious: The auditor's opinion is qualified/).selectOption("high");
+    await a.getByLabel("Approved by (the committee or person)").fill("Risk Management Committee");
+    await a.locator('[data-testid="save-policy"]').click();
+    await a.waitForSelector('[role="status"]:has-text("Saved")');
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="ews"]');
+    assert.match(await a.locator('[data-testid="ews-summary"]').textContent(), /2 hit, 3 clear, 4 not read, 3 not readable from filings\./);
+    assert.match(await a.locator('[data-testid="ews-policy"]').textContent(), /approved by Risk Management Committee\. 1 indicator is switched off and hidden\./);
+    assert.equal(await a.locator('[data-testid="ews-item"][data-id="statutory_dues"]').count(), 0);
+    assert.match(await a.locator('[data-testid="ews-item"][data-id="opinion"]').textContent(), /Auditor's opinion is not clean \(high\)/);
+    await ready(a, "/sentinel/warning-list", '[data-testid="warning-list"]');
+    await a.getByLabel(/^Use: Default in undisputed payment/).check();
+    await a.getByLabel(/^Your wording for: The auditor's opinion is qualified/).fill("");
+    await a.getByLabel(/^How serious: The auditor's opinion is qualified/).selectOption("");
+    await a.getByLabel("Approved by (the committee or person)").fill("");
+    await a.locator('[data-testid="save-policy"]').click();
+    await a.waitForSelector('[role="status"]:has-text("Saved")');
+    await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="ews"]');
+    assert.match(await a.locator('[data-testid="ews-summary"]').textContent(), /2 hit, 4 clear, 4 not read, 3 not readable from filings\./);
+  }, a);
+
   await check("What changed since last year: new, changed and resolved findings, a clause that worsened, the opinion that moved, and notes read in one year only", async () => {
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="notes-change"]');
     assert.match(await a.locator('[data-testid="notes-change"] h2').textContent(), /What changed since FY25/);

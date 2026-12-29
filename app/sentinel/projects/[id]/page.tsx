@@ -47,6 +47,7 @@ const HAS_PAGE = /\(p\.\s?\d/;
 import type { FinancialStatement } from "../../lib/types";
 import { signInHref } from "../../lib/session";
 import { TIMING_LABEL, figureSigns, findingTiming } from "../../lib/earlyWarning";
+import { EMPTY_POLICY, applyPolicy, signEnabled, type Policy } from "../../lib/ewsPolicy";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
 const eyebrow: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: 0 };
@@ -77,6 +78,7 @@ export default function ProjectOverviewPage() {
   const [decisions, setDecisions] = useState<Map<string, Decision>>(new Map());
   const [decisionsSetUp, setDecisionsSetUp] = useState(true);
   const [loaded, setLoaded] = useState(false);
+  const [policy, setPolicy] = useState<Policy>(EMPTY_POLICY);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -120,6 +122,15 @@ export default function ProjectOverviewPage() {
           }
         }
       } catch { /* no decisions are shown */ }
+      // The reader's own warning list (Warning list page): applies to every company they open, their own or a reference one.
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token) {
+          const r = await fetch("/api/sentinel/ews-policy", { headers: { Authorization: `Bearer ${token}` } });
+          if (r.ok && !cancelled) setPolicy(((await r.json()) as { policy?: Policy }).policy ?? EMPTY_POLICY);
+        }
+      } catch { /* the template list is shown */ }
       setLoaded(true);
     })();
     return () => {
@@ -532,13 +543,15 @@ export default function ProjectOverviewPage() {
         const latest = [...annual].filter((s) => s.basis === workspace.comparison_basis).sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0]
           ?? [...annual].sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0];
         if (!latest) return null;
-        const signs = figureSigns(latest, findPriorYear(latest, statements), false);
+        const own = new Map(policy.rows.map((r) => [r.item_id, r]));
+        const signs = figureSigns(latest, findPriorYear(latest, statements), false).filter((g) => signEnabled(policy, g.id))
+          .map((g) => ({ ...g, title: own.get(g.id)?.wording ?? g.title, severity: own.get(g.id)?.severity ?? g.severity }));
         return (
           <section aria-label="Early signs in the figures" style={{ marginBottom: "1.8rem" }} data-testid="figure-signs">
             <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Early signs in the figures, {latest.period_label} {latest.basis}</h2>
             <div style={{ ...card, padding: "0.9rem 1.1rem" }}>
               <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
-                {signs.length === 0 ? "None of the seven figure signs is raised for this year, where the figures are there to check." : `${signs.length} sign${signs.length === 1 ? "" : "s"} in the statements, before anything the report admits.`}
+                {signs.length === 0 ? "None of the figure signs on your list is raised for this year, where the figures are there to check." : `${signs.length} sign${signs.length === 1 ? "" : "s"} in the statements, before anything the report admits.`}
               </p>
               {signs.map((g) => (
                 <div key={g.id} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="figure-sign" data-id={g.id}>
@@ -556,7 +569,9 @@ export default function ProjectOverviewPage() {
 
       {!empty && annual.length > 0 && (() => {
         // A lender's early-warning checklist against what Sentinel has read of the latest annual report: hit, clear, not read, or not readable from filings.
-        const ews = buildEws(workspace, statements);
+        const built = buildEws(workspace, statements);
+        const applied = applyPolicy(built, policy);
+        const ews = { ...built, items: applied.items, summary: applied.summary };
         const color: Record<EwsStatus, { bg: string; fg: string }> = {
           // Blue and orange, never green and red (docs/sentinel-viz.md); the word in the chip carries the meaning as well.
           hit: { bg: VIZ.unfavorableWash, fg: VIZ.unfavorableText },
@@ -568,7 +583,7 @@ export default function ProjectOverviewPage() {
         const group = (g: "rbi_list" | "also_read") => ews.items.filter((i) => i.group === g);
         const row = (i: (typeof ews.items)[number]) => (
           <div key={i.id} style={{ padding: "0.65rem 0", borderTop: `1px solid ${T.rule}` }} data-testid="ews-item" data-status={i.status} data-id={i.id}>
-            <div style={{ fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.45 }}><span style={chip(i.status)}>{i.status === "not_readable" ? "Not readable" : STATUS_LABEL[i.status]}</span>{i.wording}</div>
+            <div style={{ fontSize: "0.88rem", fontWeight: 600, lineHeight: 1.45 }}><span style={chip(i.status)}>{i.status === "not_readable" ? "Not readable" : STATUS_LABEL[i.status]}</span>{i.wording}{i.severity ? <span style={{ color: T.inkSoft, fontWeight: 400 }}> ({i.severity})</span> : null}</div>
             <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, margin: "0.2rem 0 0 0" }}>{i.reason}</div>
             {i.evidence.map((e, k) => <div key={k} style={{ fontSize: "0.82rem", lineHeight: 1.55, margin: "0.25rem 0 0 0.9rem", borderLeft: `2px solid ${T.rule}`, paddingLeft: "0.6rem" }}>{e.text}{e.page != null ? <span style={{ color: T.inkSoft }}> (p.{e.page})</span> : null}</div>)}
             <details style={{ marginTop: "0.3rem" }}>
@@ -586,6 +601,11 @@ export default function ProjectOverviewPage() {
                 <span style={{ color: T.inkSoft }}>&quot;Clear&quot; means the note or figures were read and the signal was absent; &quot;not read&quot; is not clear.</span>
               </p>
               <p style={{ margin: "0.5rem 0 0.2rem 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="ews-source">{EWS_SOURCE_NOTE}</p>
+              <p style={{ margin: "0.3rem 0 0.2rem 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }} data-testid="ews-policy">
+                {policy.approved_by || policy.rows.length ? `Your warning list${policy.approved_by ? `, approved by ${policy.approved_by}` : ""}${policy.approved_on ? ` on ${policy.approved_on}` : ""}.` : "The template list as shipped."}
+                {applied.hidden ? ` ${applied.hidden} indicator${applied.hidden === 1 ? " is" : "s are"} switched off and hidden.` : ""}{" "}
+                <Link href="/sentinel/warning-list" style={{ color: T.accent }}>Change the list</Link>
+              </p>
               <h3 style={{ fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 600, margin: "0.9rem 0 0.1rem 0" }}>From RBI&rsquo;s 2016 illustrative list (since withdrawn)</h3>
               {group("rbi_list").map(row)}
               <h3 style={{ fontSize: "0.8125rem", color: T.inkSoft, fontWeight: 600, margin: "1rem 0 0.1rem 0" }}>Also read from the filing (Sentinel&apos;s own, not on that list)</h3>

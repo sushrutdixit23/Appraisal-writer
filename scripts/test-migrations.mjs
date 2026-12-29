@@ -711,6 +711,30 @@ assert.equal(again, 2, "running the file again must not move dates already set")
 console.log("ok  request expiry migration: links already out get at least a week, used and closed ones are left alone");
 }
 
+async function ewsPolicyMigration() {
+const db = new PGlite();
+const U1 = "11111111-1111-1111-1111-111111111111";
+await db.exec(`
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role authenticated;
+  grant usage on schema auth to authenticated;
+`);
+const sql = fs.readFileSync(root + "20261230000000_sentinel_ews_policy.sql", "utf8");
+await db.exec(sql);
+await db.exec(sql); // idempotent
+await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated`);
+await db.query(`insert into sentinel_ews_policies (owner_id, rows, approved_by) values ('${U1}', '[{"item_id":"fig_beneish","enabled":false}]', 'RMC')`);
+await assert.rejects(db.query(`insert into sentinel_ews_policies (owner_id) values ('${U1}')`), /duplicate|unique/); // one list per person
+await assert.rejects(db.query(`insert into sentinel_ews_policies (owner_id, approved_by) values ('22222222-2222-2222-2222-222222222222', '${"x".repeat(121)}')`), /check constraint/);
+await db.exec(`set role authenticated`);
+await db.exec(`set test.uid = '${U1}'`);
+assert.equal((await db.query(`select * from sentinel_ews_policies`)).rows.length, 0, "closed to browser reads, even the owner's own row");
+await assert.rejects(db.query(`insert into sentinel_ews_policies (owner_id) values ('${U1}')`), /row-level security|duplicate/);
+await db.exec(`reset role`);
+console.log("ok  warning list migration: one list per person, closed to the browser");
+}
+
 await auditMigration();
 await otherMigrations();
 await filingsAndDiscussionMigration();
@@ -728,5 +752,6 @@ await requestExpiryMigration();
 await facilitiesMigration();
 await documentAlertsMigration();
 await reportViewsMigration();
+await ewsPolicyMigration();
 await bundleMigration();
 await schemaCheckFile();
