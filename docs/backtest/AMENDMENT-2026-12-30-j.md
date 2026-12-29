@@ -43,3 +43,24 @@ Each of the 7 healthy companies above becomes a permanent test that fails if any
 - Rule 1 needs the parent's own figures; a report that prints only group figures keeps the group's signs at full weight.
 - Rule 3 uses cash only; current investments are not read as a separate line, so it understates what a company can repay.
 - Rule 4 assumes steady growth through the year.
+
+## Result, added after the run (30 December 2026)
+
+The rules above were run unchanged on the 37 reports (`docs/backtest/runs/2026-12-30-early-v3/`).
+
+- Cases flagged early-v3: 10 of 17, the same 10 amendment (i) caught; unseen cases 4 of 7. No catch was lost.
+- Controls flagged early-v3: **4 of 16**, down from amendment (i)'s 7 of 16. In-sample.
+- The reader fix of rule 2 also changes the main measure: Bajaj Finserv FY22 is no longer flagged, so controls flagged fall from 2 to 1 of 16 there. In-sample too; the published unseen result (6 of 7 cases, 2 of 16 controls) stays the pre-registered one.
+
+What each fix did:
+
+| False alarm | Fixed? | Why |
+|---|---|---|
+| JSW Steel FY16, Trent FY21 | Yes | Rule from early-v2: one bad year of interest cover is medium |
+| Bajaj Finserv FY22 | Yes | Rule 2: the auditor's CARO answer says no issues were raised |
+| Tata Steel FY16 | No | Rule 1 made interest cover group-only (the parent covers it 4 times over), but net debt is 10.2 times group EBITDA and 3.8 times the parent's, so two medium signs still add up |
+| L&T FY16 | No | Rule 1 made all three signs group-only, but as written a group-only sign still counts as one of the two medium signs that flag a report |
+| Cigniti FY22 | No | Rule 3: cash read (24 crore) is below borrowings (47 crore); its current investments are not read as a line |
+| KPI Green FY24 | No | Rule 4: measured against the run rate of sales, receivable days still rose from 83 to 121 |
+
+The rules are left as written. KPI Green's rise is real in its figures and stays flagged.
