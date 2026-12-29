@@ -235,6 +235,27 @@ export default function ProjectSettingsPage() {
     }
   }
 
+  async function uploadSignals(file: File) {
+    setFilingsMessage(null);
+    setCheckingFilings(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) { router.push(signInHref()); return; }
+      const form = new FormData();
+      form.set("workspace_id", id);
+      form.set("file", file);
+      const res = await fetch("/api/sentinel/filings/upload", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; summary?: string; stored?: number; alerts_raised?: number; failed?: string[] };
+      if (!res.ok) { setFilingsMessage({ text: body.error ?? "The file could not be read.", bad: true }); return; }
+      if (body.failed?.length) { setFilingsMessage({ text: body.failed[0].replace(/^[^:]+: /, ""), bad: true }); return; }
+      const added = body.stored ? ` ${body.stored} added to the digest${body.alerts_raised ? `, ${body.alerts_raised} raised on the alert desk` : ""}.` : " Nothing new to add.";
+      setFilingsMessage({ text: `${body.summary ?? ""}${added}`, bad: false });
+    } finally {
+      setCheckingFilings(false);
+    }
+  }
+
   async function changeUnit() {
     setError(null);
     setUnitMessage(null);
@@ -409,6 +430,12 @@ export default function ProjectSettingsPage() {
             <button type="button" style={btn} disabled={checkingFilings || !workspace.bse_code} title={workspace.bse_code ? undefined : "Save a BSE scrip code first"} onClick={checkFilings} data-testid="check-filings">{checkingFilings ? "Checking..." : "Check filings now"}</button>
             {savedPrice && <span role="status" style={{ fontSize: "0.82rem", color: T.inkSoft }}>Saved.</span>}
           </div>
+        )}
+        {!readOnly && (
+          <label style={{ display: "block", fontSize: "0.82rem", color: T.inkSoft, margin: "1rem 0 0 0", lineHeight: 1.5 }}>
+            Load a rating agency&apos;s rationale (PDF) or the company&apos;s exchange announcements (CSV from BSE or NSE). A downgrade, a D rating, an issuer not cooperating or stretched liquidity, and any default, auditor resignation or pledge in the announcements, go on the digest and the alert desk. The file is read and not kept.{" "}
+            <input type="file" accept="application/pdf,.pdf,text/csv,.csv" data-testid="signals-file" aria-label="Rating rationale or announcements file" disabled={checkingFilings} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadSignals(f); e.target.value = ""; }} />
+          </label>
         )}
       </form>
 
