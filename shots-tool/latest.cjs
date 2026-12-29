@@ -1,4 +1,4 @@
-// Screenshots of the latest Sentinel build (main + PR 82 + PR 83, branch claude/sentinel-latest) on real companies from the report seed.
+// Screenshots of the latest Sentinel build (PRs 82 to 89 stacked, branch claude/sentinel-latest) on real companies from the report seed.
 // node latest.cjs <outDir>   (npm run demo -- --real already serving on 3100)
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
 const fs = require("fs");
@@ -25,6 +25,7 @@ const PAGES = [
   ["14-credit-kpigreen", `/sentinel/credit?workspace=${KPI}`],
   ["15-kpi-kpigreen", `/sentinel/kpi?workspace=${KPI}`],
   ["16-credit-jsw", `/sentinel/credit?workspace=${JSW}`],
+  ["17-statements-lt", `/sentinel/statements?workspace=40000000-0000-4000-8000-000000000029`],
 ];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
