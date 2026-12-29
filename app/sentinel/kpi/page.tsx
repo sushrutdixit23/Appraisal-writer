@@ -52,6 +52,7 @@ import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
 import { pct, num, ratioX, formatBenchmarkNote, formatIndustryLine, formatByUnit, computeRank, buildRankRows, KIND_OF_UNIT, buildQuickSummary, PEER_RANKING_METRICS, HEALTH_COLORS, selectStyle, btnQuiet, Schedule, HealthRow, RankStat } from "./kpiShared";
 import { RatioCheck } from "./RatioCheck";
+import { SectorView } from "./SectorView";
 import { peersOf } from "../lib/peers";
 import { buildKpiTiles } from "./kpiTiles";
 import { signInHref } from "../lib/session";
@@ -447,6 +448,8 @@ export default function KpiDashboardPage() {
           unitHeader={rankingDef.unit === "cr" ? du.crossLabel : undefined}
         />
       </Schedule>
+
+      <SectorView workspace={selected} workspaces={workspaces} statements={statements} />
 
       <RatioCheck workspace={selected} statements={statements} />
 
