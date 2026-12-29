@@ -85,8 +85,12 @@ export function joinWrappedLines(lines: string[]): string[] {
     const capitals = (s: string) => /[A-Z]/.test(s) && s === s.toUpperCase();
     // A line that opens with its own item marker ("(i) Borrowings", "(ii) Lease liabilities") is the next item, not the end of the line above: joining it
     // to "a) Financial Liabilities" left KPI Green, Sintex and Gammon with no borrowings read.
-    const item = (s: string | undefined) => !!s && /^\((?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
-    if (next && after && !item(next) && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next))) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
+    // Also with no opening bracket: "4) Non Current Liabilities" over "a) Long Term Borrowings  4  84,537.24" (Jyoti Structures, Videocon FY16-17).
+    const item = (s: string | undefined) => !!s && /^\(?(?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
+    // A line that stops on a word that cannot end a label ("Net Cash (Used) / Flow in / from Operating" / "Activities (A)" / "(19813.62)  217199.07",
+    // Bhushan Steel FY16) runs on, whatever the case of the next line.
+    const runsOn = (s: string) => /\b(?:of|from|in|and|to|the|for|on|by|before|after|operating|investing|financing)\s*$|[\/&,-]\s*$/i.test(s);
+    if (next && after && !item(next) && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next)) || runsOn(line)) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next} ${after}`);
       i += 2;
     } else if (next && !item(next) && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
@@ -220,8 +224,20 @@ const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
 const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\((?:\d{1,2}|[IVX]{1,4})\))?$/;
 // Two note references joined ("Depreciation and amortisation expenses  12 & 25(6)", JSW Steel FY16).
 const NOTE_PAIR_TAIL = /\s+\d{1,2}(?:\s?\(\w{1,3}\))?\s*(?:&|and|,)\s*\d{1,2}(?:\s?\(\w{1,3}\))?$/i;
+// A note number with a letter ("Equity share capital  23A  16,407", Cholamandalam FY21).
+const NOTE_LETTER_TAIL = /\s+\d{1,2}[A-Z]$/;
+// The step a cash flow total names after its label: "Net cash (used in)/generated from Operating Activities [A]" (Alok), "... operating activities (a)"
+// (Gensol), "... Operating Activities [I]  [E+F] = [G]" (Jyoti Structures). Taken off, one at a time from the end.
+const STEP_TAIL = /\s*(?:\[[A-Z0-9+\-=\s]{1,12}\]|\((?:[A-Za-z]|[IVX]{1,4}|[ivx]{1,4})\)|=)$/;
+const stripSteps = (label: string) => {
+  // "Cash generated from operations [A]" (Coffee Day FY19), printed after the taxes paid, is the section's total: the marker says so.
+  if (/^cash generated from operations\s*[\[(]A[\])]$/i.test(label.trim())) return "Net cash from operating activities";
+  let t = label;
+  for (let i = 0; i < 4 && STEP_TAIL.test(t); i++) t = t.replace(STEP_TAIL, "");
+  return t.trim() || label;
+};
 const stripNoteRefs = (label: string) => {
-  const t = label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
+  const t = stripSteps(label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(NOTE_LETTER_TAIL, "").replace(SCHEDULE_REF_TAIL, ""));
   const m = t.match(NOTE_LIST_TAIL);
   return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
 };
@@ -263,8 +279,11 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   const lines = joinWrappedLines(rawLines);
   // A cash flow statement that opens on its first section ("A. CASH FLOW FROM OPERATING ACTIVITIES") with its title printed after the table (JSW Steel FY16,
   // p.182) is a cash flow statement, not more of the profit and loss account before it.
-  const opensCashFlow = previous !== "cf" && rawLines.slice(0, 12).some((l) => /^\s*(?:[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
-  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (opensCashFlow ? "cf" : previous ? continuedStatement(lines, previous) : inferStatement(lines));
+  // It comes before the heading test, which a row of the page can mislead: "Net profit as per statement of profit & loss before tax" (Gensol FY24, p.192).
+  const opensCashFlow = rawLines.slice(0, 12).some((l) => /^\s*(?:\(?[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
+  // A title lower down, under the signature block of the statement before it ("Balance Sheet as at March 31, 2016" on L&T FY16's p.230), names the page.
+  const lowerTitle = rawLines.slice(12, 70).find((l) => l.trim().length <= 100 && /^\s*(?:(?:standalone|consolidated)\s+)?(?:balance\s+sheet|statement\s+of\s+(?:profit|cash)|cash\s+flow\s+statement)\b/i.test(l));
+  const statement = opensCashFlow ? "cf" : statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (lowerTitle ? statementOfHeading(lowerTitle) : null) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
   const notes: string[] = [];
 
   // The header is whatever sits between the title and the first line item. The title itself ("... for the year
@@ -283,7 +302,9 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     if (r && matchLabel(r.label, statement)) break;
     // A page that opens with the end of the page before (L&T: the signature block "Mumbai, May 25, 2016" above "Consolidated Statement of Profit and
     // Loss ..."): what sits above the statement's title is not its header.
-    if (statementOfHeading(l)) {
+    // A title carries no figures: "Net profit as per statement of profit & loss before tax  77.90  33.15" (Gensol FY24, p.192) is a row.
+    // A title's own date ("Consolidated Balance Sheet as at March 31, 2016") splits like figures, so a line with a date in it is still a title.
+    if (statementOfHeading(l) && !(r && r.tokens.length >= 2 && findDates(l).length === 0)) {
       titles.push(l);
       header.length = 0;
       // The title's date on the line under it ("... FOR THE YEAR ENDED" / "MARCH 31, 2018  crore", HCC) belongs to the title, not the columns.
@@ -498,25 +519,60 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     ];
     let open: Target | null = null;
     let inAssets = false;
+    // A section's total is its first bare line, except a bare line that carries the figures of a label wrapped over the lines above it, or that adds up such
+    // lines (Tata Steel FY16 prints trade payables to micro and to other enterprises as wrapped labels with bare figures, 20.68 and 20,367.57, then their
+    // sum, 20,388.25, all before the section's 50,556.56). Every bare line is also kept, to find the grand total when the report labels it nowhere (Tata
+    // Steel: 1,63,250.01 printed under the liabilities and again under the assets).
+    const bare: { tokens: string[]; line: string; inAssets: boolean }[] = [];
+    const labelledTotals: string[][] = [];
+    let prev: "text" | "row" | "bare" = "row";
+    let chain: number[] = [];
     for (const raw of mergeSplitFigures(rawLines)) {
       const line = raw.trim();
       if (!line) continue;
       const r = splitRow(line);
       if (!r) {
         const head = normaliseLabel(line).replace(/^(?:i|ii|iii|iv) /, "");
-        if (head === "assets") { inAssets = true; open = null; continue; }
+        if (head === "assets") { inAssets = true; open = null; prev = "row"; chain = []; continue; }
         const section = SECTIONS.find((x) => x.heading.test(head));
-        if (section) { open = section.target; if (section.assets) inAssets = true; }
+        if (section) { open = section.target; if (section.assets) inAssets = true; prev = "row"; chain = []; continue; }
+        prev = "text";
         continue;
       }
       const label = normaliseLabel(r.label);
-      if (label === "" && open && r.tokens.length === cols) {
-        candidates.push({ target: open, weight: 2, sum: false, row: { label: "(section total, printed with no label)", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
-        open = null;
-      } else if (label === "total" && r.tokens.length === cols) {
+      if (label === "" && r.tokens.length === cols) {
+        bare.push({ tokens: r.tokens, line, inAssets });
+        const v = tokenValue(r.tokens[0]);
+        const sum = chain.reduce((n, x) => n + x, 0);
+        if (prev === "text") chain.push(v);
+        else if (chain.length >= 2 && Math.abs(sum - v) <= Math.max(0.02, Math.abs(v) * 1e-6)) chain = [];
+        else if (open) {
+          candidates.push({ target: open, weight: 2, sum: false, row: { label: "(section total, printed with no label)", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+          open = null;
+          chain = [];
+        }
+        prev = "bare";
+        continue;
+      }
+      if (label === "total" && r.tokens.length === cols) {
         candidates.push({ target: inAssets ? "total_assets" : "total_equity_and_liabilities", weight: 2, sum: false, row: { label: "TOTAL", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+        if (!inAssets) labelledTotals.push(r.tokens);
         open = null;
       }
+      chain = [];
+      prev = "row";
+    }
+    const key = (t: string[]) => t.join(" ");
+    const grand = new Set([...bare.filter((b) => !b.inAssets).map((b) => key(b.tokens)), ...labelledTotals.map(key)].filter((k) => bare.some((a) => a.inAssets && key(a.tokens) === k)));
+    const asset = bare.find((b) => b.inAssets && grand.has(key(b.tokens)));
+    const liabSide = bare.find((b) => !b.inAssets && grand.has(key(b.tokens)));
+    // The liabilities side of the same total, so that minority interest and other sections between equity and the liabilities are counted (Tata Steel: preference
+    // shares, hybrid securities and minority interest, 3,949.24 crore).
+    if (liabSide && !candidates.some((c) => c.target === "total_equity_and_liabilities")) {
+      candidates.push({ target: "total_equity_and_liabilities", weight: 1, sum: false, row: { label: "(the same unlabelled total closes both halves of the balance sheet)", tokens: liabSide.tokens, text: liabSide.line }, page: page.num, values: liabSide.tokens.map(tokenValue), aligned: true });
+    }
+    if (asset && !candidates.some((c) => c.target === "total_assets")) {
+      candidates.push({ target: "total_assets", weight: 1, sum: false, row: { label: "(the same unlabelled total closes both halves of the balance sheet)", tokens: asset.tokens, text: asset.line }, page: page.num, values: asset.tokens.map(tokenValue), aligned: true });
     }
   }
   return { page: page.num, statement, columns, candidates, noteColumn, notes };
