@@ -8,6 +8,7 @@ import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_LABEL, parseNotes } from "./autofill/notes";
 import { attentionLine, evaluateAll, rankResults, type CovenantRow } from "./covenants";
 import { buildPeerTable } from "./engine";
+import { peerGroups } from "./peers";
 import { isRiskKind, KIND_LABEL } from "./filings";
 import { buildPortfolio, exposureLines, type HoldingRow } from "./portfolio";
 import { buildResultsCalendar, describeRow } from "./resultsCalendar";
@@ -169,11 +170,11 @@ export function buildDigest(input: DigestInput): Digest {
     }));
 
   // 2. Flags nobody has investigated yet, the furthest past their threshold first.
-  const bySector = new Map<string, Workspace[]>();
-  for (const w of workspaces) bySector.set(w.sector, [...(bySector.get(w.sector) ?? []), w]);
+  const bySector = peerGroups(workspaces);
   const flags: AnomalyFlag[] = [];
-  for (const [sector, ws] of bySector) {
-    flags.push(...runAllChecks(buildPeerTable(ws, statements, ws[0].id, "FY"), sector));
+  for (const [, ws] of bySector) {
+    const members = new Set(ws.map((w) => w.id));
+    flags.push(...runAllChecks(buildPeerTable(workspaces, statements, ws[0].id, "FY"), ws[0].sector).filter((f) => members.has(f.workspace_id)));
   }
   const investigated = new Set(investigations.map((i) => `${i.workspace_id}|${i.period_label}`));
   const investigate = groupFlagsByWorkspace(flags.filter((f) => own.has(f.workspace_id)))

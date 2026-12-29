@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import { groupFlagsByWorkspace, runAllChecks } from "./lib/anomaly";
 import { buildPeerTable } from "./lib/engine";
+import { peerGroups } from "./lib/peers";
 import { parseVerdict } from "./lib/format";
 import { Discussion } from "./lib/Discussion";
 import { writeRecords } from "./lib/recordsClient";
@@ -93,18 +94,17 @@ export default function InvestigationQueuePage() {
   // Flags don't depend on which workspace is "subject" (that only
   // controls chart highlighting elsewhere) - group by sector, compute
   // once per sector using any workspace in that sector as the anchor.
-  const bySector = new Map<string, Workspace[]>();
-  for (const w of workspaces) {
-    if (!bySector.has(w.sector)) bySector.set(w.sector, []);
-    bySector.get(w.sector)!.push(w);
-  }
+  // Grouped as the peers are (lib/peers.ts): within an industry when enough companies share it, else with the rest of the sector.
+  const bySector = peerGroups(workspaces);
   const allFlags: AnomalyFlag[] = [];
   const checkedWorkspaceIds = new Set<string>();
-  for (const [sector, sectorWs] of bySector) {
+  for (const [, sectorWs] of bySector) {
     if (sectorWs.length === 0) continue;
-    const rows = buildPeerTable(sectorWs, statements, sectorWs[0].id, "FY");
-    for (const r of rows) checkedWorkspaceIds.add(r.workspace_id);
-    allFlags.push(...runAllChecks(rows, sector));
+    const sector = sectorWs[0].sector;
+    const members = new Set(sectorWs.map((w) => w.id));
+    const rows = buildPeerTable(workspaces, statements, sectorWs[0].id, "FY");
+    for (const r of rows) if (members.has(r.workspace_id)) checkedWorkspaceIds.add(r.workspace_id);
+    allFlags.push(...runAllChecks(rows, sector).filter((f) => members.has(f.workspace_id)));
   }
   const groups = groupFlagsByWorkspace(allFlags);
 

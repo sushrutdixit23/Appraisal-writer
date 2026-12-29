@@ -15,6 +15,7 @@ import { parseVerdict } from "../lib/format";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Investigation, Workspace } from "../lib/types";
 import { signInHref } from "../lib/session";
+import { peerGroups } from "../lib/peers";
 
 export default function ExecutiveDashboardPage() {
   const router = useRouter();
@@ -63,11 +64,7 @@ export default function ExecutiveDashboardPage() {
   if (error) return <p style={{ color: T.ink }}>Could not load data: {error}</p>;
 
   const wsById = new Map(workspaces.map((w) => [w.id, w]));
-  const bySector = new Map<string, Workspace[]>();
-  for (const w of workspaces) {
-    if (!bySector.has(w.sector)) bySector.set(w.sector, []);
-    bySector.get(w.sector)!.push(w);
-  }
+  const bySector = peerGroups(workspaces);
   // PAT growth is only shown against a finding about the SAME period it was measured for.
   const growthByWorkspace = new Map<string, { period_label: string; growth: number | null }>();
   for (const [, sectorWs] of bySector) {
