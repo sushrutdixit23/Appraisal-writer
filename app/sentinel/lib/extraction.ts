@@ -75,7 +75,13 @@ export function analysePage(text: string): PageAnalysis {
   for (const re of LINE_ITEMS) if (re.test(text)) items += 1;
   score += items;
 
-  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  // Last year's figure on a line of its own under this year's ("Purchase of fixed assets  (5264.11)" / "\t(6252.46)", L&T FY16) is one row of two figures.
+  const split = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  const lines: string[] = [];
+  for (let i = 0; i < split.length; i++) {
+    if (i + 1 < split.length && /^\t\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*$/.test(split[i + 1]) && /\d\)?\s*$/.test(split[i])) { lines.push(`${split[i]} ${split[i + 1]}`); i++; }
+    else lines.push(split[i]);
+  }
   let numericRows = 0;
   if (lines.length > 0) {
     numericRows = lines.filter((l) => (l.match(NUMBER_TOKEN) ?? []).filter((t) => /\d{2,}/.test(t)).length >= 2).length;
