@@ -508,6 +508,9 @@ async function ready(page, url, waitFor) {
     assert.match(card, /1 more for information/);
     assert.match(await a.locator('[data-testid="notes-not-read"]').textContent(), /not the same as nothing to report.*when borrowings fall due.*related-party transactions/);
     assert.equal(await a.locator('[data-testid="note-finding"]').count(), 2);
+    // Each finding says whether it is an early sign or something the report already admits; the figure signs sit beside them with the back-test result.
+    assert.equal(await a.locator('[data-testid="finding-timing"]').count(), 2);
+    assert.match(await a.locator('[data-testid="figure-signs"]').innerText(), /Early signs in the figures[\s\S]*7 of 16 healthy companies/);
     await ready(a, "/sentinel/digest", '[data-testid="digest-notes"]');
     const digest = await a.locator('[data-testid="digest-notes"]').textContent();
     assert.match(digest, /Alpha Tyres - FY26: The auditor's CARO answer on fraud is not the clean one/);

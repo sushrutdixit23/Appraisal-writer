@@ -46,6 +46,7 @@ import { unitLabel } from "../../lib/units";
 const HAS_PAGE = /\(p\.\s?\d/;
 import type { FinancialStatement } from "../../lib/types";
 import { signInHref } from "../../lib/session";
+import { TIMING_LABEL, figureSigns, findingTiming } from "../../lib/earlyWarning";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
 const eyebrow: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 500, color: T.inkSoft, margin: 0 };
@@ -499,7 +500,7 @@ export default function ProjectOverviewPage() {
               </p>
               {shown.map((f, i) => (
                 <div key={i} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="note-finding">
-                  <div style={{ fontWeight: 600, fontSize: "0.88rem" }}><span style={chip(f.severity)}>{f.severity}</span>{f.title} <span style={{ color: T.inkSoft, fontWeight: 400 }}>({NOTE_LABEL[f.note].toLowerCase()}, p.{f.page})</span></div>
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem" }}><span style={chip(f.severity)}>{f.severity}</span>{f.title} <span style={{ color: T.inkSoft, fontWeight: 400 }}>({NOTE_LABEL[f.note].toLowerCase()}, p.{f.page})</span> <span data-testid="finding-timing" data-timing={findingTiming(f.id)} style={{ fontSize: "0.72rem", fontWeight: 600, whiteSpace: "nowrap", color: findingTiming(f.id) === "early" ? T.accent : T.inkSoft, border: `1px solid ${T.rule}`, borderRadius: 2, padding: "0.05rem 0.35rem" }}>{TIMING_LABEL[findingTiming(f.id)]}</span></div>
                   <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>{f.detail}</div>
                 </div>
               ))}
@@ -518,6 +519,35 @@ export default function ProjectOverviewPage() {
                 {nothingMeasured()
                   ? "How accurate are these readings? Not yet measured by anyone outside the project. The checks so far are the author's own; an outside review is set up and has not been done."
                   : NOTE_KINDS.map((k) => `${NOTE_LABEL[k]}: ${precisionLine(k)}`).join(" ")}
+              </p>
+            </div>
+          </section>
+        );
+      })()}
+
+      {!empty && annual.length > 0 && (() => {
+        // Signs read from the statements, the latest audited year against the one before (lib/earlyWarning.ts). Not for a lender, whose cash flow and
+        // leverage mean something else. The back-test result is stated beside them, because on its own one sign flags too many healthy companies.
+        if (workspace.sector === "nbfc") return null;
+        const latest = [...annual].filter((s) => s.basis === workspace.comparison_basis).sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0]
+          ?? [...annual].sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0];
+        if (!latest) return null;
+        const signs = figureSigns(latest, findPriorYear(latest, statements), false);
+        return (
+          <section aria-label="Early signs in the figures" style={{ marginBottom: "1.8rem" }} data-testid="figure-signs">
+            <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.6rem 0" }}>Early signs in the figures, {latest.period_label} {latest.basis}</h2>
+            <div style={{ ...card, padding: "0.9rem 1.1rem" }}>
+              <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
+                {signs.length === 0 ? "None of the seven figure signs is raised for this year, where the figures are there to check." : `${signs.length} sign${signs.length === 1 ? "" : "s"} in the statements, before anything the report admits.`}
+              </p>
+              {signs.map((g) => (
+                <div key={g.id} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="figure-sign" data-id={g.id}>
+                  <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{g.title} <span style={{ color: T.inkSoft, fontWeight: 400 }}>({g.severity}, computed from the statements)</span></div>
+                  <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>{g.detail}</div>
+                </div>
+              ))}
+              <p style={{ margin: "0.8rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }}>
+                In the back-test on 37 reports, these signs with the early note findings caught 10 of 17 failures before anything was admitted, and also flagged 7 of 16 healthy companies. One bad year is common; read a sign with the years around it.
               </p>
             </div>
           </section>

@@ -91,6 +91,9 @@ export type BacktestRow = {
   seen?: boolean;
   /** The id of every check that raised a high finding on this report ("auditor_opinion" for the auditor's report), so a false alarm can be traced to the check that raised it. */
   flags?: string[];
+  /** Amendment (i): flagged on early signs alone, with admitted findings left out, and the signs that did it. */
+  early?: boolean;
+  early_reasons?: string[];
   /** Why a case is left out of every rate: it has no recorded event, or its report came after it (docs/backtest/PROTOCOL.md). It is still run and listed. */
   not_counted?: string;
 };
@@ -102,7 +105,9 @@ export function summariseBacktest(all: BacktestRow[]) {
   const rows = all.filter((r) => !r.not_counted);
   const cases = rows.filter((r) => r.label === "case"), controls = rows.filter((r) => r.label === "control"), hard = controls.filter((r) => r.hard);
   const rate = (xs: BacktestRow[]) => ({ n: xs.length, flagged: xs.filter((r) => r.flagged).length, rate: xs.length ? xs.filter((r) => r.flagged).length / xs.length : null, interval: wilson(xs.filter((r) => r.flagged).length, xs.length) });
-  return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows), left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
+  const early = (xs: BacktestRow[]) => rate(xs.map((r) => ({ ...r, flagged: !!r.early })));
+  return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows),
+    early: { catch: early(cases), catch_unseen: early(cases.filter((r) => !r.seen)), false_alarm: early(controls), hard_controls: early(hard) }, left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
 }
 
 export type CheckTally = { check: string; cases: number; controls: number; case_files: string[]; control_files: string[] };
