@@ -140,7 +140,9 @@ function valueOf(id: SectorMetricId, stmt: FinancialStatement, prior: FinancialS
   }
   if (id === "unbilled_to_revenue") {
     const u = n(stmt.unbilled_revenue), rev = n(stmt.revenue_from_operations);
-    return u != null && rev != null && rev > 0 ? u / rev : null;
+    if (u != null && rev != null && rev > 0) return u / rev;
+    // Read from the notes as a share of the same report's revenue (notes/epc.ts), when the statements carry no line for it.
+    return n(parseNotes(stmt.annual_report_notes ?? null)?.sector?.contract_assets_share);
   }
   if (id === "crar" || id === "gnpa" || id === "nnpa") {
     const lender = parseNotes(stmt.annual_report_notes ?? null)?.credit?.lender;
