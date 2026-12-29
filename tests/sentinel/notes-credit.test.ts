@@ -65,3 +65,28 @@ test("debt wall: headings that cannot be matched one to one give plain names rat
   assert.deepEqual(bucketLabels("Less than 1 year Total", 2), ["Within 1 year", "After 1 year"]);
   assert.deepEqual(bucketLabels(undefined, 3), ["Within 1 year", "Later (1)", "Later (2)"]);
 });
+
+test("contingent liabilities listed as sentences with last year in brackets are added up, leaving out an amount 'including' inside another (JSW Steel FY16)", async () => {
+  const { readContingentLiabilities } = await import("../../app/sentinel/lib/autofill/notes/contingent");
+  const { contingentTotal } = await import("../../app/sentinel/lib/autofill/notes/credit");
+  const text = [
+    "NOTE 27",
+    "1. \tCONTINGENT LIABILITIES:",
+    "a) \tBills discounted with re-course ` Nil (previous year",
+    "` 194.52 crores).",
+    "b) \tGuarantees provided ` 129.66 crores (previous year",
+    "` 162.82 crores).",
+    "(i) \tExcise duty ` 388.36 crores (previous year",
+    "` 551.43 crores);",
+    "e) \tClaims related to Forest Development Tax ` 966.98",
+    "crores (previous year ` 909.38 crores) (including FDT",
+    "amount paid under protest ` 665.00 crores (previous",
+    "year ` 665.00 crores)).",
+    "2. \tEstimated amount of contracts remaining to be executed",
+    "on capital account ` 5,832.24 crores (previous year ` 6,307.20 crores).",
+  ].join("\n");
+  const t = contingentTotal(readContingentLiabilities([{ num: 208, text }]));
+  assert.equal(t?.current, 1485);
+  assert.equal(t?.prior, 1818.15);
+  assert.equal(t?.unit, "crore");
+});
