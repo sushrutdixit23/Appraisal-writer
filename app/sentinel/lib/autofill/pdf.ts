@@ -61,7 +61,10 @@ export function joinWrappedLines(lines: string[]): string[] {
     const after = lines[i + 2]?.trim();
     // A label printed over two lines with its figures on a third ("Profit / (Loss) for the year (after adjustment for share" / "of associates and
     // minority interest)" / "(291139.19)  (125676.60)").
-    if (next && after && !splitRow(line) && !splitRow(next) && /^[a-z(&,]/.test(next) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
+    // In a statement printed in capitals the second line starts with a capital too ("XI SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY" / "INTEREST, (NET)" /
+    // "(95.03)  (74.77)", JSW Steel FY2015-16).
+    const capitals = (s: string) => /[A-Z]/.test(s) && s === s.toUpperCase();
+    if (next && after && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next))) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next} ${after}`);
       i += 2;
     } else if (next && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
@@ -191,8 +194,10 @@ const NOTE_REF_TAIL = /\s+\d{1,2}\s?\([a-z]{1,2}\)$/i;
 // A list of dotted note references ("Depreciation and amortization expenses  2.2, 2.4.2 and 2.21  4,902  4,812"): the last
 // reference is taken as the note column, and the rest ("2.2, 2.4.2 and") is left on the label, where it stops the label matching.
 const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
+// A schedule letter in place of a note number, before Ind AS: "Finance costs  P", "Current tax  Q(5)" (L&T FY2015-16). One capital letter, alone, at the end.
+const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\(\d{1,2}\))?$/;
 const stripNoteRefs = (label: string) => {
-  const t = label.replace(NOTE_REF_TAIL, "");
+  const t = label.replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
   const m = t.match(NOTE_LIST_TAIL);
   return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
 };
@@ -438,6 +443,42 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
         for (const target of part.targets) {
           candidates.push({ target, weight: 4, sum: parent.name === "Trade receivables", row: { label: `${parent.name}: ${label}`, tokens: r.tokens, text: line }, page: page.num, values: tokens.map(tokenValue), aligned: cols === 0 || tokens.length === cols });
         }
+      }
+    }
+  }
+  // The balance sheet before Ind AS (Schedule III as it stood to 2016) prints its section totals with no label: "SHAREHOLDERS' FUNDS" over share capital and
+  // reserves, then a bare "21,752.96  25,724.60"; the same under non-current liabilities, current liabilities and current assets; and a bare "TOTAL" for
+  // equity and liabilities and again for assets (JSW Steel FY2015-16, p.124). Each bare line under a heading is read as that section's total, at a low
+  // weight so a labelled total always wins.
+  if (statement === "bs" && columns.length >= 1) {
+    const cols = columns.length;
+    const SECTIONS: { heading: RegExp; target: Target | null; assets: boolean }[] = [
+      { heading: /^share ?holders? funds$/, target: "total_equity", assets: false },
+      { heading: /^non current liabilities$/, target: "total_non_current_liabilities", assets: false },
+      { heading: /^current liabilities$/, target: "current_liabilities", assets: false },
+      { heading: /^non current assets$/, target: null, assets: true },
+      { heading: /^current assets$/, target: "current_assets", assets: true },
+    ];
+    let open: Target | null = null;
+    let inAssets = false;
+    for (const raw of rawLines) {
+      const line = raw.trim();
+      if (!line) continue;
+      const r = splitRow(line);
+      if (!r) {
+        const head = normaliseLabel(line).replace(/^(?:i|ii|iii|iv) /, "");
+        if (head === "assets") { inAssets = true; open = null; continue; }
+        const section = SECTIONS.find((x) => x.heading.test(head));
+        if (section) { open = section.target; if (section.assets) inAssets = true; }
+        continue;
+      }
+      const label = normaliseLabel(r.label);
+      if (label === "" && open && r.tokens.length === cols) {
+        candidates.push({ target: open, weight: 2, sum: false, row: { label: "(section total, printed with no label)", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+        open = null;
+      } else if (label === "total" && r.tokens.length === cols) {
+        candidates.push({ target: inAssets ? "total_assets" : "total_equity_and_liabilities", weight: 2, sum: false, row: { label: "TOTAL", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+        open = null;
       }
     }
   }

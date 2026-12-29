@@ -15,7 +15,7 @@ export type NumericField = keyof Pick<
   | "trade_receivables" | "inventory" | "fixed_assets" | "total_liabilities" | "current_liabilities"
   | "trade_payables" | "total_debt" | "total_equity" | "cash_from_operations" | "cash_from_investing"
   | "cash_from_financing" | "capex" | "retained_earnings" | "cost_of_goods_sold" | "sga_expense"
-  | "shares_outstanding" | "unbilled_revenue"
+  | "shares_outstanding" | "unbilled_revenue" | "share_of_associates" | "minority_interest"
 >;
 
 export type FieldDef = {
@@ -49,6 +49,8 @@ export const FIELD_SECTIONS: FieldSection[] = [
       },
       { key: "profit_before_tax", label: "Profit before tax", required: true, hint: "After exceptional items; a loss is negative" },
       { key: "tax_expense", label: "Tax expense" },
+      { key: "share_of_associates", label: "Share of associates and joint ventures", hint: "Group statements only; a share of profit is positive, of a loss negative" },
+      { key: "minority_interest", label: "Minority interest", hint: "Group statements only: the non-controlling interests' share of the year's profit; a share of a loss is negative" },
       { key: "profit_after_tax", label: "Profit after tax", required: true, hint: "A loss is negative" },
     ],
   },
@@ -87,7 +89,7 @@ export const FIELD_SECTIONS: FieldSection[] = [
 /** Columns added after the first release. Until the database has them, sending a null for one fails the whole save
  * ("could not find the column"), so a null is left out of a write unless the row already has the column. */
 export const OPTIONAL_COLUMNS: readonly NumericField[] = [
-  "retained_earnings", "cost_of_goods_sold", "sga_expense", "shares_outstanding", "unbilled_revenue",
+  "retained_earnings", "cost_of_goods_sold", "sga_expense", "shares_outstanding", "unbilled_revenue", "share_of_associates", "minority_interest",
 ];
 
 /** Non-numeric columns added after the first release, under the same "don't send a null for a

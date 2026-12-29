@@ -64,9 +64,14 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   if (!f.total_liabilities) {
     const ncl = raw["total_non_current_liabilities"], cl = raw["current_liabilities"];
     const tel = raw["total_equity_and_liabilities"], eq = raw["total_equity"], ta = raw["total_assets"];
-    if (ncl && cl) f.total_liabilities = derivedHit(ncl.value + cl.value, [ncl.source, cl.source], "total non-current liabilities + total current liabilities");
-    else if (tel && eq) f.total_liabilities = derivedHit(tel.value - eq.value, [tel.source, eq.source], "total equity and liabilities - total equity");
-    else if (ta && eq) f.total_liabilities = derivedHit(ta.value - eq.value, [ta.source, eq.source], "total assets - total equity");
+    // A group balance sheet before Ind AS prints minority interest as its own section between equity and the liabilities (Jyoti Structures FY2015-16:
+    // 180.84 crore). The two liability subtotals then leave it out, so where the statement's own total says so, liabilities are that total less equity.
+    if (ncl && cl && tel && eq && Math.abs(ncl.value + cl.value + eq.value - tel.value) > 0.5) { // printed subtotals: a gap above rounding is a section left out
+      f.total_liabilities = derivedHit(Math.round((tel.value - eq.value) * 100) / 100, [tel.source, eq.source], "total equity and liabilities - total equity (it includes a section, such as minority interest, outside the two liability subtotals)");
+      notes.push(`Non-current and current liabilities (${ncl.value} + ${cl.value}) and equity (${eq.value}) fall short of the statement's total (${tel.value}); the rest, often minority interest, is counted with the liabilities.`);
+    } else if (ncl && cl) f.total_liabilities = derivedHit(Math.round((ncl.value + cl.value) * 100) / 100, [ncl.source, cl.source], "total non-current liabilities + total current liabilities");
+    else if (tel && eq) f.total_liabilities = derivedHit(Math.round((tel.value - eq.value) * 100) / 100, [tel.source, eq.source], "total equity and liabilities - total equity");
+    else if (ta && eq) f.total_liabilities = derivedHit(Math.round((ta.value - eq.value) * 100) / 100, [ta.source, eq.source], "total assets - total equity");
   }
 
   // Total debt: every "Borrowings" line, summed (non-current and current are printed separately). A lender prints its debt as debt securities,
@@ -137,6 +142,32 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
         te.confidence,
       );
       notes.push(`Total expenses was printed before finance costs and depreciation (${te.value}); both were added, which makes income less expenses match the printed profit before tax.`);
+    }
+  }
+
+  // Group statements before Ind AS print the associates' share and the minority share between tax and the profit for the year, with signs that depend
+  // on how the line is worded ("Add/(Less): Minority Interest", "(IX+X-XI)"). When profit before tax less tax does not give the profit for the year, the
+  // signs that make profit before tax - tax + associates - minority = profit for the year are kept (JSW Steel FY2015-16 consolidated: (2,374.81) -
+  // (1,524.05) + 13.78 - (95.03) = (741.95)). Under Ind AS the associates' share is already inside profit before tax and nothing is changed.
+  {
+    const pbtH = f.profit_before_tax, taxH = f.tax_expense, patH = f.profit_after_tax, aH = f.share_of_associates, mH = f.minority_interest;
+    if (pbtH && taxH && patH && (aH || mH) && !near(pbtH.value - taxH.value, patH.value)) {
+      const a = Math.abs(aH?.value ?? 0), m = Math.abs(mH?.value ?? 0);
+      // A coefficient of 0 leaves a line out: under "Attributable to:" the minority share is a split of the profit for the year, not deducted from it (GVK).
+      // Fewer lines used is tried first, then a share of profit before a share of a loss.
+      const fits: [number, number][] = [];
+      for (const sm of [0, 1, -1]) for (const sa of [0, 1, -1]) {
+        if ((sa !== 0 && a === 0) || (sm !== 0 && m === 0) || (sa === 0 && sm === 0)) continue;
+        if (near(pbtH.value - taxH.value + sa * a - sm * m, patH.value, 1)) fits.push([sa, sm]);
+      }
+      const [sa, sm] = fits[0] ?? [];
+      if (fits.length > 0) {
+        const why = "sign set so that profit before tax - tax + associates - minority interest = profit for the year";
+        if (aH && sa !== 0 && Math.sign(aH.value) !== sa) f.share_of_associates = { ...aH, value: sa * a, derived: why };
+        if (mH && sm !== 0 && Math.sign(mH.value) !== sm) f.minority_interest = { ...mH, value: sm * m, derived: why };
+      } else {
+        notes.push(`Profit before tax less tax (${Math.round((pbtH.value - taxH.value) * 100) / 100}) is not the profit for the year (${patH.value}), and the associates' and minority lines do not close the gap; check the lines between them.`);
+      }
     }
   }
 

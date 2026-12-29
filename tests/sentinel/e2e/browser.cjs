@@ -1225,6 +1225,13 @@ async function ready(page, url, waitFor) {
     assert.match(statements, /1,568\.[23]\b/, "the tax shown is the printed (1,568.25)");
     assert.match(statements, /3,498\.3\b/, "the profit shown is the printed (3,498.28)");
     assert.ok(!/1,677\.0\b/.test(statements), "the old wrong tax (1,676.98) is not shown");
+    // The four sums on the page: every one adds up for this report, period by period.
+    const addsUp = a.locator('[data-testid="adds-up"]');
+    await addsUp.scrollIntoViewIfNeeded();
+    for (const label of ["FY16", "FY15"]) {
+      const statuses = await addsUp.locator(`tr[data-period^="${label} "] td`).evaluateAll((els) => els.map((e) => e.dataset.status));
+      assert.deepEqual(statuses, ["adds_up", "adds_up", "adds_up", "adds_up"], `${label}: income, profit before tax, profit for the year and the balance sheet add up`);
+    }
     await shot(a, "4-statements");
 
     await ready(a, "/sentinel/kpi?workspace=" + ws.id, 'select[aria-label="Company"]');

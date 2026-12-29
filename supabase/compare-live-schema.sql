@@ -332,6 +332,8 @@ with expected(table_name, column_name, data_type, is_nullable) as (
     ('sentinel_statements', 'sga_expense', 'numeric', 'YES'),
     ('sentinel_statements', 'shares_outstanding', 'numeric', 'YES'),
     ('sentinel_statements', 'unbilled_revenue', 'numeric', 'YES'),
+    ('sentinel_statements', 'share_of_associates', 'numeric', 'YES'),
+    ('sentinel_statements', 'minority_interest', 'numeric', 'YES'),
     ('sentinel_statements', 'key_audit_matters_text', 'text', 'YES'),
     ('sentinel_statements', 'annual_report_checks', 'text', 'YES'),
     ('sentinel_statements', 'annual_report_notes', 'text', 'YES'),
