@@ -24,6 +24,9 @@ export type HelperKey =
   | "payables_other"
   | "tax_current"
   | "tax_deferred"
+  | "tax_mat_credit"
+  | "tax_mat_reversal"
+  | "tax_earlier_years"
   | "debt_securities"
   | "lender_deposits"
   | "subordinated_liabilities";
@@ -97,7 +100,12 @@ export const RULES: Rule[] = [
   // Printed as a "Tax expense:" heading with no figures, then "Current tax" and "Deferred tax" lines (Infosys). Read as helpers and added
   // together only when no total line exists (derive.ts), so a printed total is never double counted.
   R("tax_current", "pl", /^current tax$/, 3),
-  R("tax_deferred", "pl", /^deferred tax$/, 3),
+  R("tax_deferred", "pl", /^deferred tax( charge| credit| charge credit| expense| benefit)?$/, 3),
+  // The other lines of a tax block that has no total line: MAT credit taken and reversed, and tax of earlier years. Left out, the sum of current and
+  // deferred tax is not the tax charged (JSW Steel FY2015-16 standalone: current 6.71, MAT credit (6.71), MAT credit reversed 115.44, deferred (1,683.69); tax (1,568.25)).
+  R("tax_mat_credit", "pl", /^(less )?mat credit( entitlement)?( availed| recognised| recognized)?$|^(less )?minimum alternate tax credit( entitlement)?$/, 3),
+  R("tax_mat_reversal", "pl", /^reversal of mat credit( entitlement)?$|^mat credit( entitlement)? (utilised|utilized|reversed|written off)$/, 3),
+  R("tax_earlier_years", "pl", /^((income )?tax(es)?|provision for (income )?tax(es)?|(adjustments? of|adjustments? to) tax(es)?|tax adjustments?) ?(in respect of|related to|relating to|pertaining to|for|of)? (an )?(earlier|prior|previous) (years?|periods?)$|^(short |excess )*provisions? (of|for) (income )?tax(es)? (of|for|in respect of|relating to) (earlier|prior|previous) (years?|periods?)$|^earlier years? tax( adjustments?)?$/, 3),
   R("profit_after_tax", "pl", /^profit for the (year|period)( (year|period))?$/, 5), // "Profit/(Loss) for the Period/Year" (Videocon)
   R("profit_after_tax", "pl", /^(net )?profit after tax( for the (year|period))?$/, 5),
   R("profit_after_tax", "pl", /^net profit for the (year|period)( (year|period))?$/, 4), // "Net Profit/(Loss) for the year/period" (Alok)
@@ -236,7 +244,7 @@ export function matchFieldHeader(header: string): NumericField | null {
   return null;
 }
 
-const HELPERS = new Set<string>(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPERS = new Set<string>(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 export const isHelper = (t: Target): t is HelperKey => HELPERS.has(t);
 
 const KEY_ALIASES: Record<string, NumericField> = {

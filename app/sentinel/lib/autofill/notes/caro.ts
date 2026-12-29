@@ -47,7 +47,24 @@ const cut = (s: string, n = MAX_EXCERPT) => (s.length <= n ? s : `${s.slice(0, s
 /** A line that opens a clause: "(vii)" or "vii." at the start, followed by space or a tab. Only the next numeral in sequence counts, so "(i)" inside a clause is not one. */
 const MARKER = /^\s*\(?([ivx]+)[.)]\s/;
 
-type Block = { id: string; page: number; text: string };
+// parts: the block's own text page by page, so a finding cites the page its quoted words are on, not the page the clause starts on (Gensol FY2023-24: clause (iii)
+// opens on p.100 and its sub-clause (f) is on p.101).
+type Block = { id: string; page: number; text: string; parts?: { page: number; text: string }[] };
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The page a quoted excerpt is printed on: the part of the block that holds its opening words, else the page the block starts on. */
+function pageOf(b: Block, excerpt: string): number {
+  if (!b.parts || b.parts.length < 2) return b.page;
+  const words = squash(excerpt.replace(/\s*\.\.\.\s*$/, ""));
+  for (const n of [40, 24]) {
+    const probe = words.slice(0, n);
+    if (probe.length < 16) break;
+    const hit = b.parts.find((x) => squash(x.text).includes(probe));
+    if (hit) return hit.page;
+  }
+  return b.page;
+}
 
 function annexureStart(p: PdfPage): boolean {
   const lines = p.text.split("\n");
@@ -71,9 +88,14 @@ function splitClauses(pages: PdfPage[]): Block[] {
       const m = MARKER.exec(line);
       if (m && next < ROMAN.length && m[1] === ROMAN[next]) {
         if (cur) out.push(cur);
-        cur = { id: ROMAN[next], page: p.num, text: line };
+        cur = { id: ROMAN[next], page: p.num, text: line, parts: [{ page: p.num, text: line }] };
         next++;
-      } else if (cur) cur.text += `\n${line}`;
+      } else if (cur) {
+        cur.text += `\n${line}`;
+        const last = cur.parts![cur.parts!.length - 1];
+        if (last.page === p.num) last.text += `\n${line}`;
+        else cur.parts!.push({ page: p.num, text: line });
+      }
     }
   }
   if (cur) out.push(cur);
@@ -355,10 +377,10 @@ function assess(rule: Rule, b: Block, order: CaroOrder): CaroClause {
     if (at < 0) continue;
     const sentence = around(flat, at);
     if (rule.unless && rule.unless.test(sentence)) continue;
-    return { id: rule.id, title: rule.title, status: "adverse", page: b.page, excerpt: restore(sentence), order };
+    return { id: rule.id, title: rule.title, status: "adverse", page: pageOf(b, restore(sentence)), excerpt: restore(sentence), order };
   }
-  if (rule.clear.some((re) => re.test(flat))) return { id: rule.id, title: rule.title, status: "clear", page: b.page, excerpt: restore(cut(flat, 240)), order };
-  return { id: rule.id, title: rule.title, status: "read_it", page: b.page, excerpt: restore(cut(flat)), order };
+  if (rule.clear.some((re) => re.test(flat))) return { id: rule.id, title: rule.title, status: "clear", page: pageOf(b, restore(cut(flat, 240))), excerpt: restore(cut(flat, 240)), order };
+  return { id: rule.id, title: rule.title, status: "read_it", page: pageOf(b, restore(cut(flat))), excerpt: restore(cut(flat)), order };
 }
 
 /** Subsidiary auditors' CARO answers, reported in clause (xxi) of a consolidated annexure: the holding company's auditor lists any group company whose own CARO

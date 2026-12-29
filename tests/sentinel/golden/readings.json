@@ -497,7 +497,7 @@
     "note": "caro",
     "id": "caro_xi",
     "severity": "high",
-    "page": 437,
+    "page": 438,
     "title": "The auditor's CARO answer on fraud is not the clean one (standalone)",
     "detail": "Clause (xi): \"(b) A report under sub-section (12) of section 143 of the Companies Act has been filed by us in Form ADT-4 as prescribed under rule 13 of Companies (Audit and Auditors) Rules, 2014 with the Central Government. However, this has not been considered for our reporting in clause (a) above on the basis of materiality.\""
    },
@@ -724,7 +724,7 @@
    {
     "id": "xi",
     "status": "adverse",
-    "page": 437,
+    "page": 438,
     "scope": "standalone"
    },
    {
