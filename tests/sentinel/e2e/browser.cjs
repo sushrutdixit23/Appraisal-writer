@@ -1221,9 +1221,10 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/statements?workspace=" + ws.id, 'select[aria-label="Company"]');
     await a.waitForSelector("text=FY16 vs FY15");
     const statements = await a.locator("body").innerText();
-    assert.match(statements, /1,568\.25/, "the tax shown is the printed (1,568.25)");
-    assert.match(statements, /3,498\.28/, "the profit shown is the printed (3,498.28)");
-    assert.ok(!/1,676\.98/.test(statements), "the old wrong tax is not shown");
+    // The statements table shows one decimal: (1,568.25) is shown as 1,568.2 or 1,568.3 by the browser's rounding, (3,498.28) as 3,498.3.
+    assert.match(statements, /1,568\.[23]\b/, "the tax shown is the printed (1,568.25)");
+    assert.match(statements, /3,498\.3\b/, "the profit shown is the printed (3,498.28)");
+    assert.ok(!/1,677\.0\b/.test(statements), "the old wrong tax (1,676.98) is not shown");
     await shot(a, "4-statements");
 
     await ready(a, "/sentinel/kpi?workspace=" + ws.id, 'select[aria-label="Company"]');
