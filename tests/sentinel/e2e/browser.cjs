@@ -18,7 +18,7 @@ const os = require("node:os");
 
 const IDS = require("./ids.json");
 const root = path.join(__dirname, "..", "..", "..");
-const { makePdf, ANNUAL_REPORT_PAGES } = require(path.join(root, "node_modules/.cache/sentinel-tests/tests/sentinel/pdf-fixtures.js"));
+const { makePdf, ANNUAL_REPORT_PAGES, JOURNEY_REPORT_PAGES } = require(path.join(root, "node_modules/.cache/sentinel-tests/tests/sentinel/pdf-fixtures.js"));
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:3100";
 const API = process.env.FAKE_URL || "http://127.0.0.1:4010";
@@ -1174,6 +1174,66 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/kpi?workspace=" + pyxis, 'select[aria-label="Company"]');
     await a.waitForSelector("text=Key figures");
     assert.equal(await tileValue(a, "Revenue (latest FY, \u20b9 crore"), "1,000"); // 1,00,000 lakh shown as 1,000 crore
+  }, a);
+
+  // ------------------------------------------------------------------------------- the analyst's journey, start to end
+  // One continuous path a new analyst takes: a new project, a real PDF imported, then the statements, the key figures and the Overview, with a
+  // picture of each step in the screenshots download (journey-*.png). The report's tax block is printed the way JSW Steel prints it, the layout
+  // the reader once got wrong, and every figure checked below is the printed one.
+  const journeyPdf = path.join(SHOTS, "journey-steel-fy16.pdf");
+  fs.writeFileSync(journeyPdf, await makePdf(JOURNEY_REPORT_PAGES));
+  const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, `journey-${n}.png`), fullPage: true }).catch(() => {});
+  await check("Journey: new project, import a report, then statements, key figures and Overview show the printed figures", async () => {
+    await ready(a, "/sentinel/new-project", "#np-name");
+    await a.locator("#np-name").fill("Journey Steel");
+    await a.locator("#np-unit").selectOption("INR_CRORE");
+    await a.getByRole("button", { name: "Create project" }).click();
+    await a.waitForURL(/\/sentinel\/projects\/[0-9a-f-]{36}$/, { timeout: 30000 });
+    await a.waitForSelector('[data-testid="start-here"]');
+    await shot(a, "1-new-project");
+    const [ws] = await db("sentinel_workspaces", "&company_name=eq.Journey%20Steel");
+    assert.equal(ws.owner_id, IDS.A);
+
+    await a.getByRole("navigation", { name: /Journey Steel pages/ }).getByRole("link", { name: "Import files" }).click();
+    await a.waitForSelector("#sentinel-import-files");
+    await a.setInputFiles("#sentinel-import-files", journeyPdf);
+    await a.waitForSelector('[data-testid="import-summary"]', { timeout: 60000 });
+    assert.match(await a.locator('[data-testid="import-summary"]').innerText(), /^2 new/);
+    assert.match(await a.locator('[aria-label="Periods found"]').innerText(), /FY16[\s\S]*FY15/);
+    await shot(a, "2-import-preview");
+    await a.getByRole("button", { name: /^Import 2 periods$/ }).click();
+    await a.waitForSelector("text=2 saved", { timeout: 60000 });
+    await shot(a, "3-imported");
+
+    const rows = await db("sentinel_statements", "&workspace_id=eq." + ws.id);
+    const fy16 = rows.find((r) => r.period_label === "FY16"), fy15 = rows.find((r) => r.period_label === "FY15");
+    assert.equal(fy16.tax_expense, -1568.25); // current + deferred alone would be (1,676.98)
+    assert.equal(fy15.tax_expense, 1082.44); // not 1,801.32
+    assert.equal(fy16.profit_before_tax, -5066.53);
+    assert.equal(fy16.profit_after_tax, -3498.28);
+    assert.equal(fy16.exceptional_items, 5860.45);
+    for (const r of [fy16, fy15]) {
+      assert.ok(Math.abs(r.profit_before_tax - r.tax_expense - r.profit_after_tax) < 0.01, `${r.period_label}: profit before tax - tax = profit for the year`);
+      assert.ok(Math.abs(r.total_income - r.total_expenses - r.exceptional_items - r.profit_before_tax) < 0.01, `${r.period_label}: income - expenses - exceptional = profit before tax`);
+      assert.ok(Math.abs(r.total_assets - r.total_liabilities - r.total_equity) < 0.01, `${r.period_label}: assets = liabilities + equity`);
+    }
+
+    await ready(a, "/sentinel/statements?workspace=" + ws.id, 'select[aria-label="Company"]');
+    await a.waitForSelector("text=FY16 vs FY15");
+    const statements = await a.locator("body").innerText();
+    assert.match(statements, /1,568\.25/, "the tax shown is the printed (1,568.25)");
+    assert.match(statements, /3,498\.28/, "the profit shown is the printed (3,498.28)");
+    assert.ok(!/1,676\.98/.test(statements), "the old wrong tax is not shown");
+    await shot(a, "4-statements");
+
+    await ready(a, "/sentinel/kpi?workspace=" + ws.id, 'select[aria-label="Company"]');
+    await a.waitForSelector("text=Key figures");
+    assert.equal(await tileValue(a, "Revenue (latest FY, \u20b9 crore"), "40,000");
+    await shot(a, "5-key-figures");
+
+    await ready(a, "/sentinel/projects/" + ws.id, '[data-testid="setup-checklist"]');
+    assert.match(await a.locator('[data-testid="setup-checklist"]').innerText(), /[1-6] of 6 done/);
+    await shot(a, "6-overview");
   }, a);
 
   await check("Settings: converting lakh to crore rewrites the figures (1,00,000 -> 1,000) after showing the before and after", async () => {

@@ -164,3 +164,20 @@ test("exceptional items after \"Profit before tax and exceptional item\": a gain
   const r = autofillFromPdfPages([pg(157, BS.text.split("\n")), PL], { preferredBasis: "standalone" });
   assert.equal(val(r.periods[1], "exceptional_items"), -196943); // profit rises from 140,239 to 337,182
 });
+
+test("the journey report, rendered as a real PDF and read back, gives the printed tax and profit", async () => {
+  const { makePdf, JOURNEY_REPORT_PAGES } = await import("./pdf-fixtures");
+  const { PDFParse } = await import("pdf-parse");
+  const parser = new PDFParse({ data: await makePdf(JOURNEY_REPORT_PAGES) });
+  const pages = (await parser.getText()).pages.map((p: { num: number; text: string }) => ({ num: p.num, text: p.text }));
+  await parser.destroy();
+  const r = autofillFromPdfPages(pages, {});
+  const [cur, prior] = r.periods;
+  assert.equal(cur.period_label, "FY16");
+  assert.equal(val(cur, "tax_expense"), -1568.25);
+  assert.equal(val(cur, "profit_before_tax"), -5066.53);
+  assert.equal(val(cur, "profit_after_tax"), -3498.28);
+  assert.equal(val(cur, "exceptional_items"), 5860.45);
+  assert.equal(val(prior, "tax_expense"), 1082.44);
+  assert.equal(val(cur, "total_expenses"), 39706.08);
+});
