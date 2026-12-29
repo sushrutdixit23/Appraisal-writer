@@ -123,3 +123,44 @@ test("a tax total found only on a note page gives way to the statement's own cur
   assert.equal(val(r.periods[0], "tax_expense"), 65.76); // 81.05 - 15.29, not 24.37 from the note
   assert.equal(val(r.periods[1], "tax_expense"), 76.82);
 });
+
+test("exceptional items: the sign is settled against the line straight after them when the associates' share comes before profit before tax", () => {
+  const PL = pg(143, [
+    "Consolidated Statement of Profit and Loss for the year ended March 31, 2018",
+    "(Rs in crore)",
+    "Particulars \tNote \tYear ended March 31, 2018 \tYear ended March 31, 2017",
+    "Revenue from operations \t10,000.00 \t9,800.00",
+    "Other income \t188.54 \t147.85",
+    "Total income \t10,188.54 \t9,947.85",
+    "Total expenses \t11,089.66 \t10,854.13",
+    "Loss before exceptional items and tax \t(901.12) \t(906.28)",
+    "Exceptional items \t30 \t(160.19) \t(21.22)",
+    "Loss before share of (profit)/loss of associates and joint ventures and tax \t(1,061.31) \t(927.50)",
+    "Share of loss of associates and joint ventures \t(38.90) \t(94.66)",
+    "Loss before tax \t(1,100.21) \t(1,022.16)",
+    "Total tax expense \t(50.00) \t(40.00)",
+    "Loss for the year \t(1,050.21) \t(982.16)",
+  ]);
+  const r = autofillFromPdfPages([pg(142, BS.text.split("\n")), PL], { preferredBasis: "consolidated" });
+  assert.equal(val(r.periods[0], "exceptional_items"), 160.19); // a charge: the loss grows from (901.12) to (1,061.31)
+  assert.equal(val(r.periods[1], "exceptional_items"), 21.22);
+});
+
+test("exceptional items after \"Profit before tax and exceptional item\": a gain is stored as negative", () => {
+  const PL = pg(158, [
+    "Statement of Profit and Loss for the year ended March 31, 2018",
+    "(Rs in lakh)",
+    "Particulars \tNote \tYear ended March 31, 2018 \tYear ended March 31, 2017",
+    "Revenue from operations \t1,040,000 \t880,000",
+    "Other income \t6,445 \t5,723",
+    "Total income \t1,046,445 \t885,723",
+    "ToTAL eXpenSeS \t870,783 \t745,484",
+    "pRoFIT beFoRe TAX AnD eXCepTIonAL ITeM \t31 \t175,662 \t140,239",
+    "EXCEPTIONAL ITEMS \t- \t196,943",
+    "pRoFIT beFoRe TAX \t175,662 \t337,182",
+    "Total tax expense \t58,449 \t47,537",
+    "pRoFIT FoR THe yeAR \t117,213 \t289,645",
+  ]);
+  const r = autofillFromPdfPages([pg(157, BS.text.split("\n")), PL], { preferredBasis: "standalone" });
+  assert.equal(val(r.periods[1], "exceptional_items"), -196943); // profit rises from 140,239 to 337,182
+});

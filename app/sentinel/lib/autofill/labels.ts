@@ -17,6 +17,7 @@ export type StatementKind = "pl" | "bs" | "cf";
 /** Lines that are read for a cross-check or summed into a field, but are not fields themselves. */
 export type HelperKey =
   | "pre_exceptional_pbt"
+  | "post_exceptional_pbt"
   | "total_non_current_liabilities"
   | "total_equity_and_liabilities"
   | "borrowings"
@@ -86,6 +87,11 @@ export const RULES: Rule[] = [
   R("depreciation_amortisation", "pl", /^depreciation( expenses?)?$/, 2),
   R("exceptional_items", "pl", /^exceptional (items?|gains?|losses?|income|expenses?)( net)?$/, 4),
   R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional items?( and (share of .+ and )?tax)?$/, 4),
+  // "Profit before exceptional item, share of profit of equity accounted investees and tax" (Coffee Day); "Profit before tax and exceptional item" (DHFL).
+  R("pre_exceptional_pbt", "pl", /^(profit|loss)( loss)? before exceptional items? share of .+ and tax$|^(profit|loss)( loss)? before tax and exceptional items?$/, 4),
+  // The line after exceptional items when the share of associates comes between them and profit before tax (HCC, Coffee Day): the sign of exceptional
+  // items is settled against this line, not against profit before tax, which has the associates' share in it.
+  R("post_exceptional_pbt", "pl", /^(profit|loss)( loss)? before share of .*(associates?|joint ventures?|investees?).* and tax$/, 3),
   R("profit_before_tax", "pl", /^profit before tax$/, 5),
   R("profit_before_tax", "pl", /^(loss|profit) before tax$/, 4),
   // Before Ind AS, a consolidated statement takes tax before the share of associates and minority interest: "Loss before tax, share of profits of associates and minority interest".
@@ -244,7 +250,7 @@ export function matchFieldHeader(header: string): NumericField | null {
   return null;
 }
 
-const HELPERS = new Set<string>(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPERS = new Set<string>(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 export const isHelper = (t: Target): t is HelperKey => HELPERS.has(t);
 
 const KEY_ALIASES: Record<string, NumericField> = {

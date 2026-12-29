@@ -30,7 +30,11 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   // by eye gets the sign wrong; the printed profit lines settle it: pre-exceptional profit - exceptional
   // items = profit before tax.
   const pre = v("pre_exceptional_pbt");
-  const pbt = v("profit_before_tax");
+  // When the share of associates is printed between exceptional items and profit before tax, the line straight after exceptional items is the one
+  // to settle the sign against (HCC FY2017-18: (901.12) before, (1,061.31) after, so the bracketed (160.19) is a charge). Used only when it matches.
+  const post = v("post_exceptional_pbt");
+  const usePost = pre != null && post != null && !!raw["exceptional_items"] && near(Math.abs(raw["exceptional_items"]!.value), Math.abs(pre - post));
+  const pbt = usePost ? post : v("profit_before_tax");
   if (pre != null && pbt != null) {
     const implied = Math.round((pre - pbt) * 100) / 100;
     const printed = raw["exceptional_items"];
@@ -154,7 +158,7 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   return { fields: f, notes };
 }
 
-const HELPER_KEYS = new Set(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPER_KEYS = new Set(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 
 /** Accounting checks over the filled values; every field involved in a failed check drops to low confidence. */
 export function checkAndDowngrade(fields: Partial<Record<NumericField, FieldHit>>): Issue[] {

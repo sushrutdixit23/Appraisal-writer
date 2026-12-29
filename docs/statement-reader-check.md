@@ -9,6 +9,7 @@ before tax; profit before tax - tax = profit for the year; total assets = total 
 | **Tax left out the MAT credit lines.** A tax block printed with no labelled total was taken as current + deferred tax only | JSW Steel FY2015-16 standalone: stored (1,676.98), printed (1,568.25); FY2014-15 1,801.32 against 1,082.44. Also DHFL, Cholamandalam, Gensol, Jyoti, Parabolic, Sintex, Srei, Unitech | MAT credit, MAT credit reversed and tax of earlier years on the same page are added, a "Less:" credit taken off. 19 tax figures changed or newly read; each is the printed tax, and 17 now tie to the printed profit (JSW consolidated prints profit after associates and minority interest) |
 | **A note page's tax was used in place of the statement's** | Coffee Day FY2018-19 consolidated: 24.37 from a note on p.247; the statement prints current 81.05 and deferred (15.29) | The statement's own lines win: 65.76 |
 | **Total expenses in the EBITDA layout** was stored before finance costs and depreciation, which inventory and payable days are worked from | Lanco Infratech FY2015-16 standalone: 2,238.55 | Both lines are added only when the printed profit before tax proves it: 3,274.47 |
+| **Exceptional items stored with the wrong sign** where the associates' share is printed between them and profit before tax, or the line before them reads "Profit before tax and exceptional item" | Coffee Day FY2018-19 and FY2017-18, DHFL FY2016-17, HCC FY2017-18 and FY2016-17 consolidated: gains stored as charges and charges as gains, which also moved the worked-out EBITDA | The sign is settled against the line straight after the exceptional items; 6 periods corrected |
 | **A CARO finding cited the page its clause starts on**, not the page of the sentence it quotes | Gensol, Waaree (clause (iii)(f)), Tech Mahindra (clause (xi), p.437 for words on p.438) | The page of the quoted words |
 
 **Page numbers in the seed.** The seed is now read from the report copies in the project folder, so every page it cites opens on the right page of
@@ -21,8 +22,11 @@ the folder cannot be read (no revenue line is found), so its four periods are ke
 
 **Still not adding up, and why.** Profit before tax - tax = profit for the year fails on 12 of 90 periods. JSW Steel and GVK consolidated print profit for the year after the share of associates and minority interest, so the sum is not expected to hold there; Alok and Videocon consolidated are not yet checked.
 Srei FY2019-20 standalone (prior-year column) reads the continuing operations' deferred tax, not the total. Shriram Transport's periods come from
-the earlier copies and were not re-read. Income less expenses fails on 20 of 122 periods (Aditya Birla Capital, Coffee Day, DHFL, Future Retail FY2019-20, HCC,
-IL&FS Transportation, L&T, Monnet Ispat, Sasken, Srei, Videocon); their causes are not yet checked one by one. L&T has no finance cost,
+the earlier copies and were not re-read. Income less expenses fails on 18 of 122 periods. Coffee Day and HCC print the share of associates between exceptional items
+and profit before tax, so it is not expected to hold there. Monnet Ispat prints its exceptional items as three lines with no total, Sasken FY2020-21
+prints its exceptional total on a line with no label, and Videocon FY2016-17 consolidated calls its gain an "extraordinary item"; these are not read yet. Srei
+adds discontinued operations after the total. Aditya Birla Capital, Future Retail FY2019-20, IL&FS Transportation and L&T are not yet checked;
+L&T also has no finance cost,
 depreciation or tax read. These are listed, not guessed at.
 
 # Statement figures re-read from fresh PDFs (25 December 2026)
