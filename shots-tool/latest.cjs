@@ -1,4 +1,4 @@
-// Screenshots of the latest Sentinel build (PRs 82 to 89 stacked, branch claude/sentinel-latest) on real companies from the report seed.
+// Screenshots of the latest Sentinel build (PRs 82 to 89 stacked, demo label in the rail, branch claude/sentinel-latest) on real companies from the report seed.
 // node latest.cjs <outDir>   (npm run demo -- --real already serving on 3100)
 const { chromium } = require(require.resolve("playwright", { paths: [process.cwd()] }));
 const fs = require("fs");
