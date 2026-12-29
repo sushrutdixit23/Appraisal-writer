@@ -6,7 +6,7 @@ import type { FinancialStatement, Workspace } from "../types";
 
 /** The small line drawing beside a nav item (lib/shell/navIcons.tsx). */
 export type NavIcon =
-  | "overview" | "import" | "edit" | "statements" | "kpi" | "retail" | "peers" | "investigations" | "covenants" | "reviews" | "export" | "settings"
+  | "overview" | "import" | "edit" | "statements" | "kpi" | "credit" | "retail" | "peers" | "investigations" | "covenants" | "reviews" | "export" | "settings"
   | "projects" | "digest" | "alerts" | "portfolio" | "calendar" | "executive" | "results" | "calibration";
 export type NavItem = { href: string; label: string; icon?: NavIcon; exact?: boolean; /** What the page is for, shown on hover and found by the command palette. */ hint?: string; /** Extra words that find it: the other ways people say it. */ keywords?: string };
 export type NavGroup = { label: string | null; items: NavItem[] };
@@ -35,6 +35,7 @@ export function projectNav(projectId: string, canWrite: boolean, opts: { sector?
       label: "Read",
       items: [
         { href: `/sentinel/statements${w}`, label: "Statements", icon: "statements" as const, hint: "Income statement, balance sheet and cash flow by period" },
+        { href: `/sentinel/credit${w}`, label: "Credit", icon: "credit" as const, hint: "Can it repay: when borrowings fall due, debt service cover, and what sits off the balance sheet", keywords: "debt wall maturity dscr debt service coverage repayment refinancing contingent liabilities related party guarantees lender" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", icon: "kpi" as const, hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
         ...(retail ? [{ href: `/sentinel/performance${w}`, label: "Retail performance", icon: "retail" as const, hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" } as NavItem] : []),
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", icon: "peers" as const, hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
@@ -48,8 +49,7 @@ export function projectNav(projectId: string, canWrite: boolean, opts: { sector?
         { href: `/sentinel/reviews${w}`, label: "Reviews", icon: "reviews" as const, hint: "Review cycles and sign-off", keywords: "sign off cycle" },
       ],
     },
-    { label: "Export and share", items: [{ href: `/sentinel/export${w}`, label: "Export", icon: "export" as const, hint: "Excel, CSV, SQL, JSON, PDF, PowerPoint and Word downloads", keywords: "download excel csv sql json pdf pptx powerpoint word docx power bi share" }] },
-    { label: null, items: [{ href: `/sentinel/projects/${projectId}/settings`, label: "Settings", icon: "settings" as const, hint: "Unit, share price, filing watch, delete" }] },
+    { label: null, items: [{ href: `/sentinel/export${w}`, label: "Export", icon: "export" as const, hint: "Excel, CSV, SQL, JSON, PDF, PowerPoint and Word downloads", keywords: "download excel csv sql json pdf pptx powerpoint word docx power bi share" }, { href: `/sentinel/projects/${projectId}/settings`, label: "Settings", icon: "settings" as const, hint: "Unit, share price, filing watch, delete" }] },
   ];
   return groups;
 }
