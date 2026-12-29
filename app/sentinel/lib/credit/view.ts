@@ -137,7 +137,7 @@ export function buildCreditView(ws: Workspace, statements: FinancialStatement[])
   else if (!w) wallMissing = "The report's maturity table for borrowings was not found, or it prints the maturities in prose.";
   else {
     let f = factorFor(w.unit, unit);
-    let unitNote = w.unit ? `Printed in ${w.unit}.` : "";
+    let unitNote = w.unit ? `Printed in ${w.unit}${w.unit !== String(unit).toLowerCase() ? `, shown here in ${String(unit).toLowerCase()}` : ""}.` : "";
     if (f == null) {
       // Only a close match settles the scale: within a quarter of the balance sheet's borrowings.
       f = inferFactor(w.total, debt, unit, 1.25);
@@ -228,7 +228,7 @@ export function buildCreditView(ws: Workspace, statements: FinancialStatement[])
     else {
       const outTotal = a.out.reduce((x, y) => x + y, 0);
       let f = factorFor(a.unit, unit);
-      let unitNote = a.unit ? `Printed in ${a.unit}.` : "";
+      let unitNote = a.unit ? `Printed in ${a.unit}${a.unit !== String(unit).toLowerCase() ? `, shown here in ${String(unit).toLowerCase()}` : ""}.` : "";
       if (f == null) {
         f = inferFactor(outTotal, debt, unit, 1.5);
         unitNote = f == null ? "" : "The table prints no unit; it is read at the one scale that matches the balance sheet's borrowings.";
