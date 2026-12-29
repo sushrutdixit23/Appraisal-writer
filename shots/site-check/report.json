@@ -42,9 +42,7 @@
   "url": "/sentinel/home",
   "title": "Sentinel",
   "h1": "Projects",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a02-projects",
@@ -52,9 +50,7 @@
   "url": "/sentinel/projects",
   "title": "Sentinel",
   "h1": "Projects",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a03-new-project",
@@ -62,9 +58,7 @@
   "url": "/sentinel/new-project",
   "title": "Sentinel",
   "h1": "New project",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a04-overview-jsw",
@@ -72,9 +66,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a05-import-jsw",
@@ -82,9 +74,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027/import",
   "title": "Sentinel",
   "h1": "Import files",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a06-settings-jsw",
@@ -92,9 +82,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027/settings",
   "title": "Sentinel",
   "h1": "Settings",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a07-statements-jsw",
@@ -102,9 +90,7 @@
   "url": "/sentinel/statements?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Financial Statements",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a08-credit-jsw",
@@ -112,9 +98,7 @@
   "url": "/sentinel/credit?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Credit",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a09-kpi-jsw",
@@ -122,9 +106,7 @@
   "url": "/sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a10-analysis-jsw",
@@ -132,9 +114,7 @@
   "url": "/sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Deep Analysis",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a11-investigations-jsw",
@@ -142,9 +122,7 @@
   "url": "/sentinel?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Investigation Queue",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a12-covenants-jsw",
@@ -152,9 +130,7 @@
   "url": "/sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Covenants",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a13-reviews-jsw",
@@ -162,9 +138,7 @@
   "url": "/sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Review Cycles",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a14-export-jsw",
@@ -172,9 +146,7 @@
   "url": "/sentinel/export?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Export and share",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a15-add-period-jsw",
@@ -182,9 +154,7 @@
   "url": "/sentinel/add-period?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Manage Periods",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a16-data-entry-jsw",
@@ -192,9 +162,7 @@
   "url": "/sentinel/data-entry?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Add period",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a17-overview-dhfl",
@@ -202,9 +170,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000005",
   "title": "Sentinel",
   "h1": "Dewan Housing Finance",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a18-kpi-dhfl",
@@ -212,9 +178,7 @@
   "url": "/sentinel/kpi?workspace=40000000-0000-4000-8000-000000000005",
   "title": "Sentinel",
   "h1": "Dewan Housing Finance",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a19-performance-future",
@@ -222,9 +186,7 @@
   "url": "/sentinel/performance?workspace=40000000-0000-4000-8000-000000000006",
   "title": "Sentinel",
   "h1": "Retail performance",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a20-overview-lanco",
@@ -232,9 +194,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000014",
   "title": "Sentinel",
   "h1": "Lanco Infratech",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a21-digest",
@@ -242,9 +202,7 @@
   "url": "/sentinel/digest",
   "title": "Sentinel",
   "h1": "Coverage digest",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a22-alerts",
@@ -252,9 +210,7 @@
   "url": "/sentinel/alerts",
   "title": "Sentinel",
   "h1": "Alert desk",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a23-warning-list",
@@ -262,9 +218,7 @@
   "url": "/sentinel/warning-list",
   "title": "Sentinel",
   "h1": "Warning list",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a24-portfolio",
@@ -272,9 +226,7 @@
   "url": "/sentinel/portfolio",
   "title": "Sentinel",
   "h1": "Portfolio",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a25-calendar",
@@ -282,9 +234,7 @@
   "url": "/sentinel/calendar",
   "title": "Sentinel",
   "h1": "Results calendar",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a26-executive",
@@ -318,8 +268,7 @@
   "h1": "There is no page at this address",
   "issues": [
    "HTTP 404: /sentinel/no-such-page",
-   "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-   "9 button(s) or link(s) with no name"
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
   ]
  },
  {
@@ -336,9 +285,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "n02-warning-list-dark",
@@ -346,9 +293,7 @@
   "url": "/sentinel/warning-list",
   "title": "Sentinel",
   "h1": "Warning list",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "p01-public",
@@ -393,9 +338,7 @@
   "url": "/sentinel/home",
   "title": "Sentinel",
   "h1": "Projects",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a02-projects",
@@ -403,9 +346,7 @@
   "url": "/sentinel/projects",
   "title": "Sentinel",
   "h1": "Projects",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a03-new-project",
@@ -413,9 +354,7 @@
   "url": "/sentinel/new-project",
   "title": "Sentinel",
   "h1": "New project",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a04-overview-jsw",
@@ -423,9 +362,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a05-import-jsw",
@@ -433,9 +370,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027/import",
   "title": "Sentinel",
   "h1": "Import files",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a06-settings-jsw",
@@ -443,9 +378,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027/settings",
   "title": "Sentinel",
   "h1": "Settings",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a07-statements-jsw",
@@ -453,9 +386,7 @@
   "url": "/sentinel/statements?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Financial Statements",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a08-credit-jsw",
@@ -463,9 +394,7 @@
   "url": "/sentinel/credit?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Credit",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a09-kpi-jsw",
@@ -473,9 +402,7 @@
   "url": "/sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a10-analysis-jsw",
@@ -483,9 +410,7 @@
   "url": "/sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Deep Analysis",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a11-investigations-jsw",
@@ -493,9 +418,7 @@
   "url": "/sentinel?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Investigation Queue",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a12-covenants-jsw",
@@ -503,9 +426,7 @@
   "url": "/sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Covenants",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a13-reviews-jsw",
@@ -513,9 +434,7 @@
   "url": "/sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Review Cycles",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a14-export-jsw",
@@ -523,9 +442,7 @@
   "url": "/sentinel/export?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Export and share",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a15-add-period-jsw",
@@ -533,9 +450,7 @@
   "url": "/sentinel/add-period?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Manage Periods",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a16-data-entry-jsw",
@@ -543,9 +458,7 @@
   "url": "/sentinel/data-entry?workspace=40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "Add period",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a17-overview-dhfl",
@@ -553,10 +466,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000005",
   "title": "Sentinel",
   "h1": "Dewan Housing Finance",
-  "issues": [
-   "wider than the screen by 22px: span \"Overview\"",
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a18-kpi-dhfl",
@@ -564,9 +474,7 @@
   "url": "/sentinel/kpi?workspace=40000000-0000-4000-8000-000000000005",
   "title": "Sentinel",
   "h1": "Dewan Housing Finance",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a19-performance-future",
@@ -574,10 +482,7 @@
   "url": "/sentinel/performance?workspace=40000000-0000-4000-8000-000000000006",
   "title": "Sentinel",
   "h1": "Retail performance",
-  "issues": [
-   "wider than the screen by 130px: div \"Overview Margins and rent Stores Monthly\"; button \"Cash and routing\"; button \"Mix and buyers\"; span \"Mix and buyers\"",
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a20-overview-lanco",
@@ -585,9 +490,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000014",
   "title": "Sentinel",
   "h1": "Lanco Infratech",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a21-digest",
@@ -595,9 +498,7 @@
   "url": "/sentinel/digest",
   "title": "Sentinel",
   "h1": "Coverage digest",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a22-alerts",
@@ -605,9 +506,7 @@
   "url": "/sentinel/alerts",
   "title": "Sentinel",
   "h1": "Alert desk",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a23-warning-list",
@@ -615,9 +514,7 @@
   "url": "/sentinel/warning-list",
   "title": "Sentinel",
   "h1": "Warning list",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a24-portfolio",
@@ -625,9 +522,7 @@
   "url": "/sentinel/portfolio",
   "title": "Sentinel",
   "h1": "Portfolio",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a25-calendar",
@@ -635,9 +530,7 @@
   "url": "/sentinel/calendar",
   "title": "Sentinel",
   "h1": "Results calendar",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "a26-executive",
@@ -671,8 +564,7 @@
   "h1": "There is no page at this address",
   "issues": [
    "HTTP 404: /sentinel/no-such-page",
-   "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
-   "9 button(s) or link(s) with no name"
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
   ]
  },
  {
@@ -689,9 +581,7 @@
   "url": "/sentinel/projects/40000000-0000-4000-8000-000000000027",
   "title": "Sentinel",
   "h1": "JSW Steel",
-  "issues": [
-   "9 button(s) or link(s) with no name"
-  ]
+  "issues": []
  },
  {
   "name": "n02-warning-list-dark",
@@ -699,8 +589,6 @@
   "url": "/sentinel/warning-list",
   "title": "Sentinel",
   "h1": "Warning list",
-  "issues": [
-   "3 button(s) or link(s) with no name"
-  ]
+  "issues": []
  }
 ]
