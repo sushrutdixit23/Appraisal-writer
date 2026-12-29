@@ -52,8 +52,27 @@ export function splitRow(line: string): { label: string; tokens: string[] } | nu
 
 /** Lines whose label wraps onto the next line ("... other than micro enterprises and" / "small enterprises 450.00 420.00")
  * are joined, so the label is whole before it is matched. */
+// Last year's figure printed on a line of its own under this year's ("Share capital  A  186.30" / "\t185.91", Larsen & Toubro FY16): the second line
+// starts with a tab and holds one figure, so it is this row's second column. Without the join every row of those statements had one figure, and the
+// balance sheet and cash flow were not read at all.
+const ONE_FIGURE = /^\t\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*$/;
+const ENDS_IN_FIGURE = /(?:^|[\s\t])\(?-?[\d,]+(?:\.\d+)?\)?\s*$/;
+export function mergeSplitFigures(lines: string[]): string[] {
+  const merged: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const cur = lines[i];
+    const nxt = lines[i + 1];
+    if (nxt !== undefined && ONE_FIGURE.test(nxt) && ENDS_IN_FIGURE.test(cur) && !ONE_FIGURE.test(cur)) {
+      merged.push(`${cur.replace(/\s+$/, "")} \t${nxt.trim()}`);
+      i++;
+    } else merged.push(cur);
+  }
+  return merged;
+}
+
 export function joinWrappedLines(lines: string[]): string[] {
   const out: string[] = [];
+  lines = mergeSplitFigures(lines);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
@@ -198,7 +217,7 @@ const NOTE_REF_TAIL = /\s+\d{1,2}\s?\([a-z]{1,2}\)$/i;
 // reference is taken as the note column, and the rest ("2.2, 2.4.2 and") is left on the label, where it stops the label matching.
 const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
 // A schedule letter in place of a note number, before Ind AS: "Finance costs  P", "Current tax  Q(5)" (L&T FY2015-16). One capital letter, alone, at the end.
-const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\(\d{1,2}\))?$/;
+const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\((?:\d{1,2}|[IVX]{1,4})\))?$/;
 const stripNoteRefs = (label: string) => {
   const t = label.replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
   const m = t.match(NOTE_LIST_TAIL);
@@ -303,6 +322,8 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   // The same for a balance sheet's "as at 31 March 2016" printed under its title, over columns headed "31-Mar-16" and "31-Mar-15".
   const titleDate = (l: string) =>
     ((/^\s*for\s+(?:the\s+)?(?:financial\s+)?(?:year|period|twelve\s+months)\s+end(?:ed|ing)\b/i.test(l) || /^\s*as\s+(?:at|on)\s+\S.{0,30}$/i.test(l.trim())) && findDates(l).length === 1) ||
+    // The statement's own title with its date: "Consolidated Balance Sheet as at March 31, 2016" over "As at 31-3-2016" / "As at 31-3-2015" (L&T FY16).
+    (/(?:balance\s+sheet|statement\s+of\s+profit\s+and\s+loss|profit\s+and\s+loss\s+(?:statement|account)|cash\s+flow\s+statement|statement\s+of\s+cash\s+flows?)\s+(?:as\s+(?:at|on)|for\s+the\s+(?:year|period)\s+ended)\b/i.test(l) && findDates(l).length === 1) ||
     // "For the period 1st January, 2016 to 31st March, 2017" (Videocon's fifteen months) names the span, not two columns.
     (/^\s*for\s+the\s+(?:financial\s+)?(?:year|period)\s+(?:from\s+)?\S.{0,40}\bto\b/i.test(l) && findDates(l).length === 2);
   if (header.some(titleDate)) {
@@ -464,7 +485,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     ];
     let open: Target | null = null;
     let inAssets = false;
-    for (const raw of rawLines) {
+    for (const raw of mergeSplitFigures(rawLines)) {
       const line = raw.trim();
       if (!line) continue;
       const r = splitRow(line);
