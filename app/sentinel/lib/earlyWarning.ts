@@ -25,6 +25,17 @@ export function findingTiming(id: string): Timing {
 
 export const TIMING_LABEL: Record<Timing, string> = { early: "Early sign", admitted: "The report admits it" };
 
+/** The figure signs by id, as a lender's warning list names them (lib/ewsPolicy.ts). */
+export const FIGURE_SIGN_LABEL: Record<string, string> = {
+  fig_altman_distress: "Altman Z'' below 1.1 (distress zone)",
+  fig_interest_cover: "Interest cover below one: operating profit does not cover finance costs",
+  fig_cfo_negative_twice: "Cash from operations negative two years running",
+  fig_profit_not_cash: "A profit while operations use cash",
+  fig_receivable_days: "Receivable days up by at least 30 days and 25%",
+  fig_net_debt_ebitda: "Net debt over 6 times EBITDA, or no EBITDA to repay it",
+  fig_beneish: "Beneish M above -1.78",
+};
+
 export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string; /** Interest cover only: under one in the year before too. */ twice?: boolean };
 
 const fmt = (v: number, d = 2) => v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });

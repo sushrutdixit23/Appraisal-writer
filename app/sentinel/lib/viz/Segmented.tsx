@@ -26,11 +26,12 @@ export function Segmented<V extends string>({
     onChange(next.value);
     requestAnimationFrame(() => (e.currentTarget.parentElement?.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null)?.focus());
   }
+  // On a narrow screen the options stay on one line each and the row scrolls sideways, rather than wrapping words or pushing the page wider.
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      style={{ display: "inline-flex", border: `1px solid ${T.rule}`, borderRadius: 3, padding: 2, background: T.background, gap: 0 }}
+      style={{ display: "inline-flex", maxWidth: "100%", overflowX: "auto", scrollbarWidth: "thin", border: `1px solid ${T.rule}`, borderRadius: 3, padding: 2, background: T.background, gap: 0 }}
     >
       {options.map((o, i) => {
         const active = o.value === value;
@@ -44,7 +45,7 @@ export function Segmented<V extends string>({
             data-value={o.value}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
-            style={{ position: "relative", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: active ? 600 : 500, padding: "0.28rem 0.7rem", borderRadius: 2, color: active ? T.background : T.inkSoft }}
+            style={{ position: "relative", flexShrink: 0, whiteSpace: "nowrap", border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: active ? 600 : 500, padding: "0.28rem 0.7rem", borderRadius: 2, color: active ? T.background : T.inkSoft }}
           >
             {active && (
               <motion.span

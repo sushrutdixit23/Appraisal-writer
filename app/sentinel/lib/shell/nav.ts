@@ -7,7 +7,7 @@ import type { FinancialStatement, Workspace } from "../types";
 /** The small line drawing beside a nav item (lib/shell/navIcons.tsx). */
 export type NavIcon =
   | "overview" | "import" | "edit" | "statements" | "kpi" | "credit" | "retail" | "peers" | "investigations" | "covenants" | "reviews" | "export" | "settings"
-  | "projects" | "digest" | "alerts" | "portfolio" | "calendar" | "executive" | "results" | "calibration";
+  | "projects" | "digest" | "alerts" | "portfolio" | "calendar" | "executive" | "results" | "calibration" | "warninglist";
 export type NavItem = { href: string; label: string; icon?: NavIcon; exact?: boolean; /** What the page is for, shown on hover and found by the command palette. */ hint?: string; /** Extra words that find it: the other ways people say it. */ keywords?: string };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
@@ -73,6 +73,7 @@ export function bookNav(): NavGroup {
     items: [
       { href: "/sentinel/digest", label: "Coverage digest", icon: "digest" as const, hint: "What needs attention across every company", keywords: "today attention todo morning" },
       { href: "/sentinel/alerts", label: "Alert desk", icon: "alerts" as const, hint: "Early-warning alerts on a 30-day clock, with maker and checker sign-off", keywords: "ews early warning red flag rfa fraud maker checker sign off tat turnaround audit" },
+      { href: "/sentinel/warning-list", label: "Warning list", icon: "warninglist" as const, hint: "Your own early-warning indicators: on or off, your committee's wording and severity, who approved it", keywords: "ews policy indicators committee rmc board approve customise template" },
       { href: "/sentinel/portfolio", label: "Portfolio", icon: "portfolio" as const, hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
       { href: "/sentinel/calendar", label: "Results calendar", icon: "calendar" as const, hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
     ],

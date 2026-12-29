@@ -133,7 +133,9 @@ export function computeHealthScore(
   // Liquidity — current ratio vs. current_ratio_min (existing threshold).
   {
     const ratio = ratios["current_ratio"];
-    if (ratio == null) {
+    if (ratio != null && t.current_ratio_min <= 0) {
+      categories.push({ key: "liquidity", label: "Liquidity", status: "no_data", metric_label: "Current ratio", value: ratio, detail: "Not tested for this sector: the measure says little about a lender, so its threshold is switched off." });
+    } else if (ratio == null) {
       categories.push({
         key: "liquidity", label: "Liquidity", status: "no_data",
         metric_label: null, value: null, detail: null,
@@ -151,7 +153,9 @@ export function computeHealthScore(
   // Efficiency — inventory days vs. inventory_days_max (existing threshold).
   {
     const invDays = ratios["inventory_days"];
-    if (invDays == null) {
+    if (invDays != null && t.inventory_days_max >= 9999) {
+      categories.push({ key: "efficiency", label: "Efficiency", status: "no_data", metric_label: "Inventory days", value: invDays, detail: "Not tested for this sector: the measure says little about a lender, so its threshold is switched off." });
+    } else if (invDays == null) {
       categories.push({
         key: "efficiency", label: "Efficiency", status: "no_data",
         metric_label: null, value: null, detail: null,
@@ -264,7 +268,9 @@ export function computeHealthScore(
   // threshold). See file header on why payable_days isn't included.
   {
     const recDays = ratios["receivable_days"];
-    if (recDays == null) {
+    if (recDays != null && t.receivable_days_max >= 9999) {
+      categories.push({ key: "working_capital", label: "Working Capital", status: "no_data", metric_label: "Receivable days", value: recDays, detail: "Not tested for this sector: the measure says little about a lender, so its threshold is switched off." });
+    } else if (recDays == null) {
       categories.push({
         key: "working_capital", label: "Working Capital", status: "no_data",
         metric_label: null, value: null, detail: null,
