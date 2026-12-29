@@ -34,6 +34,7 @@ import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { lifecycleLabel, nextStatus, PERIOD_TYPES, periodTypeLabel } from "../lib/reviewCycle";
 import { SERIF, T } from "../lib/theme";
 import type { ReviewCycle, ReviewCyclePeriodType, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -113,7 +114,7 @@ export default function ReviewCyclesPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const { data, error: wsError } = await supabase
@@ -165,7 +166,7 @@ export default function ReviewCyclesPage() {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
       setCreating(false);
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     const made = await writeRecords<{ cycle: ReviewCycle }>({ op: "review_cycle.create", workspace_id: workspaceId, label: newLabel.trim(), period_type: newPeriodType });

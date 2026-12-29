@@ -1,7 +1,7 @@
 "use client";
 
 // Sentinel - what a page shows when it throws, instead of Next's blank default. The shell (sidebar, top bar)
-// stays in place because this boundary sits inside app/sentinel/layout.tsx, so the reader can move on to
+// stays in place because this boundary sits inside app/sentinel/layout.tsx (the shell is ShellLayout.tsx), so the reader can move on to
 // another page without reloading. The technical message is kept out of view: a digest is enough for the logs.
 
 import { useEffect } from "react";

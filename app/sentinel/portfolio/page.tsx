@@ -13,6 +13,7 @@ import { buildPortfolio, pctOf, type HoldingRow } from "../lib/portfolio";
 import type { CovenantRow } from "../lib/covenants";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const rupees = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 const BASIS_TEXT = {
@@ -63,7 +64,7 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       const ids = workspaces.map((w) => w.id);
       const st = ids.length ? await supabase.from("sentinel_statements").select("*").in("workspace_id", ids) : { data: [] };

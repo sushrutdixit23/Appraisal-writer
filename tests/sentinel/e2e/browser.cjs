@@ -1585,6 +1585,24 @@ async function ready(page, url, waitFor) {
     assert.ok(await a.locator("#sentinel-main, main").first().isVisible());
   }, a);
 
+  await check("Signed out: Sentinel sends you to its own sign-in, not Zyntask's, and remembers the page", async () => {
+    const guest = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const g = await guest.newPage();
+    await g.goto(BASE + "/sentinel/statements?workspace=" + IDS.alpha, { waitUntil: "domcontentloaded" });
+    await g.waitForURL(/\/sentinel\/sign-in/, { timeout: 60000 });
+    assert.match(decodeURIComponent(g.url()), /next=\/sentinel\/statements\?workspace=/, "the page you were going to is kept");
+    await g.waitForSelector('[data-testid="sign-in-form"]', { timeout: 60000 });
+    assert.ok(!/Zyntask/.test(await g.locator("body").innerText()), "no Zyntask wording on Sentinel's sign-in");
+    assert.ok(!/Zyntask/.test(await g.title()), "the tab says Sentinel, not Zyntask: " + (await g.title()));
+    await g.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await g.waitForSelector("text=Enter the email address you use for Sentinel.");
+    await g.getByTestId("sign-in-open").click();
+    await g.waitForSelector('[data-testid="sign-in-dialog"]');
+    await g.keyboard.press("Escape");
+    await g.waitForSelector('[data-testid="sign-in-dialog"]', { state: "detached" });
+    await guest.close();
+  });
+
   await check("no uncaught page errors on any page visited", async () => {
     const errors = [...a.errors, ...b.errors];
     // Say what failed in the message itself, since the report keeps only the first lines of an assertion.

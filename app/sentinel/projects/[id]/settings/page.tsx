@@ -23,6 +23,7 @@ import { latestAnnual } from "../../../lib/shell/summary";
 import { planUnitChange, type UnitChangeMode, type UnitChangePlan } from "../../../lib/unitChange";
 import { UNIT_OPTIONS, formatMoney, normaliseUnit, unitLabel } from "../../../lib/units";
 import type { Basis, FinancialStatement } from "../../../lib/types";
+import { signInHref } from "../../../lib/session";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -74,7 +75,7 @@ export default function ProjectSettingsPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) router.push("/login");
+    if (!signedIn) router.push(signInHref());
   }, [shellLoading, signedIn, router]);
 
   // Start the form from what is stored, again whenever the stored project changes (after a save or a unit change).
@@ -198,7 +199,7 @@ export default function ProjectSettingsPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
-      if (!token) { router.push("/login"); return; }
+      if (!token) { router.push(signInHref()); return; }
       const res = await fetch("/api/sentinel/market/refresh", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -223,7 +224,7 @@ export default function ProjectSettingsPage() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
-      if (!token) { router.push("/login"); return; }
+      if (!token) { router.push(signInHref()); return; }
       const res = await fetch("/api/sentinel/filings", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ workspace_id: id }) });
       const body = (await res.json().catch(() => ({}))) as { error?: string; stored?: number; failed?: string[] };
       if (!res.ok) { setFilingsMessage({ text: body.error ?? "The check failed.", bad: true }); return; }
@@ -242,7 +243,7 @@ export default function ProjectSettingsPage() {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       if (!token) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const res = await fetch("/api/sentinel/workspace/unit", {

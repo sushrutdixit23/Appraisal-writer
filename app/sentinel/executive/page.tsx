@@ -14,6 +14,7 @@ import { buildPeerTable } from "../lib/engine";
 import { parseVerdict } from "../lib/format";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Investigation, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 export default function ExecutiveDashboardPage() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ExecutiveDashboardPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const [wsRes, invRes] = await Promise.all([
