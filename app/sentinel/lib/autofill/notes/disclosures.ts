@@ -18,7 +18,7 @@ import type { PdfPage } from "../../extraction";
 import type { NoteFinding } from "./ageing";
 
 export type DisclosureRule = "regulator_action" | "insolvency" | "lender_default" | "debt_restructuring" | "shares_attached" | "auditor_resigned" | "preferential_issue" | "rating_downgrade";
-export type Disclosure = { rule: DisclosureRule; severity: "high" | "medium"; page: number; sentence: string };
+export type Disclosure = { rule: DisclosureRule; severity: "high" | "medium"; page: number; sentence: string; /** Why a high event reads as less serious here, quoted from the passage. */ explained?: string };
 
 type Rule = { id: DisclosureRule; title: string; triggers: RegExp[]; /** The sentence must also say one of these. */ needs?: RegExp; /** Severity when nothing below changes it. */ severity: "high" | "medium"; /** A sentence that matches this is the other severity. */ flip?: RegExp; /** Never this rule when the sentence says this. */ unless?: RegExp;
   /** Never above this severity: shown to the reader, never enough to flag a report by itself. */ max?: "medium" };
@@ -50,7 +50,8 @@ const RULES: Rule[] = [
       /\b(?:lenders?|banks?)\b[^.]{0,80}?\brecall(?:ed)? (?:the|its|their) (?:loans?|facilit)/i,
       /\binvo(?:ked|cation of) (?:the )?(?:pledge|corporate guarantee|guarantee)/i,
     ],
-    unless: /statutory dues|income[- ]tax|\bGST\b|provident fund|\bTDS\b/i,
+    // Amendment (j) rule 5: charges the company levies on its own customers for paying late are not the company defaulting.
+    unless: /statutory dues|income[- ]tax|\bGST\b|provident fund|\bTDS\b|\b(?:levied on|charged to|collected from|recovered from) (?:the |its )?(?:customers|borrowers|clients)\b|bounce charges|penal interest/i,
   },
   {
     id: "debt_restructuring", severity: "high", max: "medium", title: "Debt has been restructured, or a moratorium taken on it",
@@ -79,6 +80,10 @@ const RULES: Rule[] = [
 ];
 
 const NEGATION = /\b(?:no|not|nil|neither|nor|without|none|never)\b/i;
+// Amendment (j) rule 5: a sentence that says the event did not happen, wherever the words fall (a heading run into "The Company has not raised funds ...").
+const DID_NOT = /\b(?:has|have|had) not (?:raised|issued|allotted|made|defaulted|delayed|resigned)\b/i;
+// Amendment (j) rule 2: a resignation the auditor's own CARO 2020 clause (xviii) answer calls clean, or one a rule on auditor tenure or rotation required.
+const RESIGNATION_EXPLAINED = /\bno (?:issues|objections|concerns)\b[^.]{0,80}?\b(?:raised|outgoing)\b|\b(?:RBI|Reserve Bank)\b[^.]{0,160}?\b(?:guidelines|circular|directions)\b[^.]{0,120}?\b(?:auditors?|tenure|appointment)\b|\b(?:completion|expiry|end) of (?:its|their|the) (?:term|tenure)\b|\bmandatory rotation\b/i;
 // Modal words are matched in lower case only, so the month "May" is not read as "may".
 const CONDITIONAL = /\b(?:if|If|may|might|could|would|whether|Whether)\b|\b[Ii]n (?:the )?(?:event|case) of\b|probability of default|loss given default|exposure at default|\bdefault risk\b|risk of default|events? of default|defaulted party|due but not paid|\bAny (?:delay|default)\b|\bDetails of\b/;
 const ANSWERED_NONE = /[:\-–]\s*(?:none|nil|not applicable)\.?\s*$/i;
@@ -96,7 +101,7 @@ const tableLike = (s: string) => {
 };
 
 function matchIn(rule: Rule, s: string): "high" | "medium" | null {
-  if (rule.unless?.test(s) || CONDITIONAL.test(s) || ANSWERED_NONE.test(s) || tableLike(s)) return null;
+  if (rule.unless?.test(s) || CONDITIONAL.test(s) || ANSWERED_NONE.test(s) || DID_NOT.test(s) || tableLike(s)) return null;
   if (rule.needs && !rule.needs.test(s)) return null;
   let hit = false;
   for (const re of rule.triggers) {
@@ -121,14 +126,17 @@ export function readDisclosures(pages: PdfPage[]): { hits: Disclosure[]; sentenc
   for (const p of pages) {
     const ss = sentencesOf(p.text);
     sentences += ss.length;
-    for (const s of ss) {
+    for (const [i, s] of ss.entries()) {
       for (const rule of RULES) {
-        const sev = matchIn(rule, s);
+        let sev = matchIn(rule, s);
         if (!sev) continue;
         const key = `${rule.id}|${s.slice(0, 120).toLowerCase()}`;
         if (seen.has(key)) continue; // the same sentence repeated (a standalone and a consolidated report) is one
         seen.add(key);
-        out.push({ rule: rule.id, severity: sev, page: p.num, sentence: s });
+        // The passage around a resignation: this sentence and the two after it, where CARO's answer or the stated reason sits.
+        const why = rule.id === "auditor_resigned" ? ss.slice(i, i + 3).find((x) => RESIGNATION_EXPLAINED.test(x)) : undefined;
+        if (why) sev = "medium";
+        out.push({ rule: rule.id, severity: sev, page: p.num, sentence: s, ...(why ? { explained: why } : {}) });
       }
     }
   }
@@ -149,7 +157,9 @@ export function disclosureFindings(found: Disclosure[]): NoteFinding[] {
     out.push({
       id: `disclosure_${rule.id}`, severity: sev, page: lead.page,
       title: `${rule.title} (p. ${pages.slice(0, 6).join(", ")}${pages.length > 6 ? " ..." : ""})`,
-      detail: [lead, ...hits.filter((h) => h !== lead)].slice(0, 3).map((h) => `p. ${h.page}: "${clip(h.sentence, 260)}"`).join(" ") + " Read the page: the words are matched, not understood.",
+      detail: [lead, ...hits.filter((h) => h !== lead)].slice(0, 3).map((h) => `p. ${h.page}: "${clip(h.sentence, 260)}"`).join(" ")
+        + (sev === "medium" && lead.explained ? ` Read as medium, not high: the passage says "${clip(lead.explained, 200)}"` : "")
+        + " Read the page: the words are matched, not understood.",
     });
   }
   return out;

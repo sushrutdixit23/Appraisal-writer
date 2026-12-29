@@ -30,7 +30,7 @@ import { manufacturingFindings } from "./manufacturing";
 import { powerFindings } from "./power";
 import { pharmaFindings } from "./pharma";
 import { itFindings } from "./itServices";
-import { maturityFindings, readMaturities } from "./maturity";
+import { coverMaturityWithCash, maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { collectParties, type NoteParty } from "./parties";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
@@ -119,7 +119,7 @@ export function readAnnualNotes(rawPages: PdfPage[], ctx: NotesContext = {}): An
     ...tag("ratios", leverageFindings({ key: keyRatios, table: ratios, statement: statementRatios(ctx.leverage), lender })),
     ...tag("caro", caroFindings(caro)),
     ...tag("contingent", contingentFindings(contingent, ctx.net_worth)),
-    ...tag("maturity", maturityFindings(maturity)),
+    ...tag("maturity", coverMaturityWithCash(maturityFindings(maturity), ctx.leverage?.cash, ctx.leverage?.total_debt)),
     ...tag("related_parties", relatedPartyFindings(rpt, { net_worth: ctx.net_worth, revenue: ctx.revenue, expenses: ctx.expenses })),
     ...tag("related_parties", counterpartyFindings(partyRows, g186, ctx.net_worth)),
     ...tag("disclosures", disclosureFindings(disclosed.hits)),

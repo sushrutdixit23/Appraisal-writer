@@ -776,7 +776,7 @@ export function autofillFromPdfPages(rawPages: PdfPage[], opts: AutofillOptions 
   const annualNotes = readAnnualNotes(pages, {
     net_worth: v("total_equity"), revenue: v("revenue_from_operations"), expenses: v("total_expenses"),
     statement: year ? { basis: year.basis ?? "consolidated", current_assets: v("current_assets"), current_liabilities: v("current_liabilities"), profit_after_tax: v("profit_after_tax") ?? 0, revenue_from_operations: v("revenue_from_operations") ?? 0 } : null,
-    leverage: year ? { finance_costs: sure("finance_costs"), profit_before_tax: sure("profit_before_tax"), total_debt: sure("total_debt"), total_equity: sure("total_equity"), revenue: sure("revenue_from_operations") } : null,
+    leverage: year ? { finance_costs: sure("finance_costs"), profit_before_tax: sure("profit_before_tax"), total_debt: sure("total_debt"), total_equity: sure("total_equity"), revenue: sure("revenue_from_operations"), cash: sure("cash_and_equivalents") } : null,
     figures: yearFigures(periods),
   });
   const anyNotes = Object.values(annualNotes.read).some((n) => n > 0);

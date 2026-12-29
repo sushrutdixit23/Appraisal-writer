@@ -96,6 +96,11 @@ export type BacktestRow = {
   early_reasons?: string[];
   /** PROTOCOL-v2's early-v2 rule. */
   early_v2?: boolean;
+  /** Amendment (j): early-v3, and the signs it counted. */
+  early_v3?: boolean;
+  early_v3_reasons?: string[];
+  /** Amendment (k): early-v4. */
+  early_v4?: boolean;
   /** Why a case is left out of every rate: it has no recorded event, or its report came after it (docs/backtest/PROTOCOL.md). It is still run and listed. */
   not_counted?: string;
 };
@@ -110,7 +115,9 @@ export function summariseBacktest(all: BacktestRow[]) {
   const early = (xs: BacktestRow[]) => rate(xs.map((r) => ({ ...r, flagged: !!r.early })));
   return { catch: rate(cases), catch_unseen: rate(cases.filter((r) => !r.seen)), catch_seen: rate(cases.filter((r) => r.seen)), false_alarm: rate(controls), hard_controls: rate(hard), by_check: byCheck(rows),
     early: { catch: early(cases), catch_unseen: early(cases.filter((r) => !r.seen)), false_alarm: early(controls), hard_controls: early(hard) },
-    early_v2: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v2 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v2 }))) }, left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
+    early_v2: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v2 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v2 }))) },
+    early_v3: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v3 }))), catch_unseen: rate(cases.filter((r) => !r.seen).map((r) => ({ ...r, flagged: !!r.early_v3 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v3 }))) },
+    early_v4: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v4 }))), catch_unseen: rate(cases.filter((r) => !r.seen).map((r) => ({ ...r, flagged: !!r.early_v4 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v4 }))) }, left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
 }
 
 export type CheckTally = { check: string; cases: number; controls: number; case_files: string[]; control_files: string[] };

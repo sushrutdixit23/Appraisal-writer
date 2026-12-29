@@ -105,3 +105,13 @@ export function maturityFindings(tables: MaturityTable[]): NoteFinding[] {
   }
   return out;
 }
+
+/** Amendment (j) rule 3: borrowings all due within a year are a refinancing worry only when the company cannot repay them from what it holds. When cash and
+ * equivalents are at least the company's total borrowings (both read from its statements, in the same unit), a high maturity finding reads as medium, saying why.
+ * Cash only: current investments are not read as a separate line, so this understates what a company can repay. */
+export function coverMaturityWithCash<F extends { id: string; severity: "high" | "medium" | "info"; detail: string }>(findings: F[], cash: number | null | undefined, debt: number | null | undefined): F[] {
+  if (cash == null || debt == null || debt <= 0 || cash < debt) return findings;
+  return findings.map((f) => (f.id === "maturity_borrowings" && f.severity === "high"
+    ? { ...f, severity: "medium" as const, detail: `${f.detail} Read as medium, not high: cash and equivalents (${cash.toLocaleString("en-IN")}) are at least total borrowings (${debt.toLocaleString("en-IN")}) on the statements.` }
+    : f));
+}

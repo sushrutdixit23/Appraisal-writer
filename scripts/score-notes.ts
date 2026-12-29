@@ -20,7 +20,7 @@ import { PDFParse } from "pdf-parse";
 import { autofillFromPdfPages } from "../app/sentinel/lib/autofill/pdf";
 import { planImport } from "../app/sentinel/lib/autofill/plan";
 import { isLenderReport } from "../app/sentinel/lib/autofill/notes/leverage";
-import { earlyVerdict, earlyVerdictV2, figureSigns } from "../app/sentinel/lib/earlyWarning";
+import { earlyVerdict, earlyVerdictV2, earlyVerdictV3, earlyVerdictV4, figureSigns } from "../app/sentinel/lib/earlyWarning";
 import type { FinancialStatement, Workspace } from "../app/sentinel/lib/types";
 import { readReceivablesAgeing, summariseTable } from "../app/sentinel/lib/autofill/notes/ageing";
 import { readCaro } from "../app/sentinel/lib/autofill/notes/caro";
@@ -63,6 +63,7 @@ async function main() {
   const findingsMd: string[] = [];
   const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean; not_counted?: string }>) : {};
   const backtest: BacktestRow[] = [];
+  const earlyInputs: unknown[] = [];
 
   for (const file of fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".pdf")).sort()) {
     const name = file.replace(/\.pdf$/i, "");
@@ -87,16 +88,39 @@ async function main() {
       const top = notes.findings.find((f) => f.severity === "high") ?? null;
       const flags = [...notes.findings.filter((f) => f.severity === "high").map((f) => `${f.note}:${f.id}`), ...(auditorHigh ? ["auditor_report"] : [])];
       // Amendment (i): early signs only, from the notes and from the statements this report prints (its year against the year before).
-      let signs: ReturnType<typeof figureSigns> = [];
+      let signs: ReturnType<typeof figureSigns> = [], signs3: ReturnType<typeof figureSigns> = [];
+      let cash: number | null = null, debt: number | null = null;
+      let cur0: FinancialStatement | null = null, prior0: FinancialStatement | null = null, parent0: { cur: FinancialStatement; prior: FinancialStatement | null } | null = null;
+      const years = (r: NonNullable<typeof result>, b: string, strict = false) => {
+        const ws = { currency_unit: "INR_CRORE", comparison_basis: b, fiscal_year_start_month: 4 } as unknown as Workspace;
+        return planImport([{ name: `${name}.pdf (${b})`, result: r, unit: r.unit.unit! }], ws, []).filter((x) => x.statement && x.period_type === "FY" && (!strict || x.basis === b))
+          .map((x) => x.statement as unknown as FinancialStatement).sort((a, c) => c.period_end_date.localeCompare(a.period_end_date));
+      };
       if (result?.unit.unit) {
-        const ws = { currency_unit: "INR_CRORE", comparison_basis: basis, fiscal_year_start_month: 4 } as unknown as Workspace;
-        const fy = planImport([{ name: `${name}.pdf (${basis})`, result, unit: result.unit.unit }], ws, []).filter((r) => r.statement && r.period_type === "FY")
-          .map((r) => r.statement as unknown as FinancialStatement).sort((a, b) => b.period_end_date.localeCompare(a.period_end_date));
-        if (fy[0]) signs = figureSigns(fy[0], fy[1] ?? null, isLenderReport(pages));
+        const fy = years(result, basis);
+        const lender = isLenderReport(pages);
+        if (fy[0]) {
+          signs = figureSigns(fy[0], fy[1] ?? null, lender);
+          // Amendment (j): the parent's own figures from the same report, when the signs are read from the group's.
+          let parent: { cur: FinancialStatement; prior: FinancialStatement | null } | null = null;
+          if (basis === "consolidated") {
+            let sa: ReturnType<typeof autofillFromPdfPages> | null = null;
+            try { sa = autofillFromPdfPages(pages, { preferredBasis: "standalone" }); } catch { sa = null; }
+            const sy = sa?.unit.unit ? years(sa, "standalone", true) : [];
+            if (sy[0] && sy[0].period_end_date === fy[0].period_end_date) parent = { cur: sy[0], prior: sy[1] ?? null };
+          }
+          signs3 = figureSigns(fy[0], fy[1] ?? null, lender, { parent, growthAdjusted: true });
+          cash = fy[0].cash_and_equivalents ?? null; debt = fy[0].total_debt ?? null;
+          cur0 = fy[0]; prior0 = fy[1] ?? null; parent0 = parent;
+        }
       }
       const ev = earlyVerdict(notes.findings, signs);
       const ev2 = earlyVerdictV2(notes.findings, signs);
-      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, early_v2: ev2.flagged, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
+      const ev3 = earlyVerdictV3(notes.findings, signs3, cash, debt);
+      const ev4 = earlyVerdictV4(notes.findings, signs3, cash, debt);
+      // The inputs of the early verdicts, kept so the regression tests (tests/sentinel/early-regressions.test.ts) re-run them without the PDFs.
+      earlyInputs.push({ file: name, label: spec.label, seen: !!spec.seen, not_counted: !!spec.not_counted, lender: isLenderReport(pages), findings: notes.findings.map((f) => ({ id: f.id, severity: f.severity })), cur: cur0, prior: prior0, parent: parent0, cash, debt });
+      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, early_v2: ev2.flagged, early_v3: ev3.flagged, early_v3_reasons: ev3.reasons, early_v4: ev4.flagged, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
     }
 
     // ---- sheet rows
@@ -143,6 +167,10 @@ async function main() {
       `- Cases flagged early: **${r(b.early.catch)}**`, `  - unseen cases: **${r(b.early.catch_unseen)}**`, `- Controls flagged early (false alarms): **${r(b.early.false_alarm)}**`, `- Hard controls flagged early: ${r(b.early.hard_controls)}`, "",
       "The early-v2 rule (PROTOCOL-v2.md: interest cover under one is high only two years running), on the same reports. Also in-sample, since it was written after amendment (i)'s run; it is here so the v2 test can be compared with it, not as evidence.", "",
       `- Cases flagged early-v2: ${r(b.early_v2.catch)}`, `- Controls flagged early-v2: ${r(b.early_v2.false_alarm)}`, "",
+      "The early-v3 rule (AMENDMENT-2026-12-30-j.md: early-v2, plus a strong parent, the auditor's answer, cash against short-term debt and growth-adjusted receivables). In-sample: its causes were found on these reports. The reader fixes of rules 2 and 5 apply to every measure in this run.", "",
+      `- Cases flagged early-v3: ${r(b.early_v3.catch)}`, `  - unseen cases: ${r(b.early_v3.catch_unseen)}`, `- Controls flagged early-v3: ${r(b.early_v3.false_alarm)}`, "",
+      "The early-v4 rule (AMENDMENT-2026-12-30-k.md, written after seeing early-v3's result: a group-only sign does not count towards two medium signs). In-sample.", "",
+      `- Cases flagged early-v4: ${r(b.early_v4.catch)}`, `  - unseen cases: ${r(b.early_v4.catch_unseen)}`, `- Controls flagged early-v4: ${r(b.early_v4.false_alarm)}`, "",
       "| Report | Label | Flagged early | Signs |", "|---|---|---|---|", ...backtest.filter((x) => !x.not_counted).map((x) => `| ${x.file} | ${x.label} | ${x.early ? "yes" : "no"} | ${(x.early_reasons ?? []).join(", ") || "-"} |`), "",
       ...(b.left_out.length ? ["Run but left out of every rate above, because the protocol counts only a company with a dated failure and a report published before it:", "", ...b.left_out.map((x) => `- ${x.file} (${x.flagged ? "flagged" : "not flagged"}): ${x.why}.`), ""] : []),
       "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""}${x.label === "case" ? (x.seen ? " (tuned on)" : " (unseen)") : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",
@@ -150,6 +178,7 @@ async function main() {
       "### Which check raised each flag", "", "A check that fires on controls about as often as on cases is noise. Controls are healthy companies, so every count in the Controls column is a false alarm.", "",
       "| Check | Cases | Controls | Controls it fired on |", "|---|---|---|---|", ...(b.by_check.length ? b.by_check.map((c) => `| ${c.check} | ${c.cases} | ${c.controls} | ${c.control_files.join(", ") || "-"} |`) : ["| - | 0 | 0 | - |"]), "");
     fs.writeFileSync(path.join(out, "backtest.json"), JSON.stringify({ run_on: new Date().toISOString().slice(0, 10), summary: b, rows: backtest }, null, 2));
+    fs.writeFileSync(path.join(out, "early-inputs.json"), JSON.stringify({ run_on: new Date().toISOString().slice(0, 10), rows: earlyInputs }));
   }
   md.push("## Findings raised (high and medium)", "", ...findingsMd, "## What this scorecard does not show", "",
     "- Precision of the findings. That needs a person to look at `items.csv` against the PDF and fill the verdict column; then run `npm run score:notes -- --marked items.csv`.",

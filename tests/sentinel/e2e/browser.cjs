@@ -510,7 +510,7 @@ async function ready(page, url, waitFor) {
     assert.equal(await a.locator('[data-testid="note-finding"]').count(), 2);
     // Each finding says whether it is an early sign or something the report already admits; the figure signs sit beside them with the back-test result.
     assert.equal(await a.locator('[data-testid="finding-timing"]').count(), 2);
-    assert.match(await a.locator('[data-testid="figure-signs"]').innerText(), /Early signs in the figures[\s\S]*7 of 16 healthy companies/);
+    assert.match(await a.locator('[data-testid="figure-signs"]').innerText(), /Early signs in the figures[\s\S]*4 of 16 healthy companies/);
     await ready(a, "/sentinel/digest", '[data-testid="digest-notes"]');
     const digest = await a.locator('[data-testid="digest-notes"]').textContent();
     assert.match(digest, /Alpha Tyres - FY26: The auditor's CARO answer on fraud is not the clean one/);
