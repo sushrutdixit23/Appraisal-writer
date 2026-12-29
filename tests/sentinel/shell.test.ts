@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { displayFormat, parseDisplayUnit } from "../../app/sentinel/lib/displayUnitCore";
-import { bookNav, buildCommands, filterCommands, isActive, projectNav, projectSwitchTarget, setupChecklist } from "../../app/sentinel/lib/shell/nav";
+import { bookNav, buildCommands, filterCommands, isActive, moreNav, projectNav, projectSwitchTarget, setupChecklist } from "../../app/sentinel/lib/shell/nav";
 import { exportSections } from "../../app/sentinel/lib/exportClient";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -59,6 +59,27 @@ test("nav: an owner sees every page, in the order an analyst works: Overview, Br
   assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
 });
 
+test("nav: Retail performance shows only for a retailer, and stays findable while the sector is not known yet", () => {
+  assert.ok(!flat(projectNav("p1", true, { sector: "manufacturing" })).includes("Retail performance"));
+  assert.ok(!flat(projectNav("p1", false, { sector: "nbfc" })).includes("Retail performance"));
+  assert.ok(flat(projectNav("p1", true, { sector: "retail" })).includes("Retail performance"));
+  assert.ok(flat(projectNav("p1", true)).includes("Retail performance"));
+  const steel = [{ id: "s1", company_name: "Steel Co", owner_id: "me", is_public_reference: false, sector: "manufacturing" }];
+  assert.ok(!buildCommands(steel, "me", "s1").some((c) => c.label === "Retail performance"), "the palette follows the nav");
+});
+
+test("nav: the pages kept out of the main list are under More, and the palette still finds them", () => {
+  assert.deepEqual(moreNav().items.map((i) => i.label), ["Executive dashboard", "Results brief", "Confidence calibration"]);
+  const found = filterCommands(buildCommands(ws, "me", null), "calibration").map((c) => c.label);
+  assert.ok(found.includes("Confidence calibration"), found.join(", "));
+});
+
+test("nav: every item has its own icon", () => {
+  const items = [...projectNav("p1", true), bookNav(), moreNav()].flatMap((g) => g.items);
+  for (const i of items) assert.ok(i.icon, i.label);
+  assert.equal(new Set(items.map((i) => i.icon)).size, items.length, "no two items share an icon");
+});
+
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
   assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
@@ -66,7 +87,7 @@ test("nav: a reference company gets only the pages that read, and still gets Exp
 });
 
 test("nav: every item says what it is for, so a hover or the command palette can answer 'where is the Excel download?'", () => {
-  for (const g of [...projectNav("p1", true), bookNav()]) for (const i of g.items) assert.ok(i.hint && i.hint.length > 10, i.label);
+  for (const g of [...projectNav("p1", true), bookNav(), moreNav()]) for (const i of g.items) assert.ok(i.hint && i.hint.length > 10, i.label);
   const found = filterCommands(buildCommands(ws, "me", "a"), "powerpoint").map((c) => c.label);
   assert.ok(found.includes("Export"), found.join(", "));
   const json = filterCommands(buildCommands(ws, "me", "a"), "json").map((c) => c.label);
@@ -93,9 +114,6 @@ const REACHED_OTHER_WAYS: Record<string, string> = {
   "sign-in": "where every Sentinel page sends a signed-out visitor (lib/session.ts), and Sign in on its own top bar",
   "auth": "not a destination: the emailed link and Google sign-in come back here, and it moves on to the page asked for",
   "[...slug]": "not a destination: any unmatched address lands here and shows the Sentinel not-found page",
-  "results": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
-  "executive": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
-  "calibration": "by address only, on purpose: taken out of the menu to keep it short (docs/forensic-positioning.md); the page still works",
 };
 const pageRoutes = (dir: string, rel = ""): string[] => {
   const out: string[] = [];
@@ -110,7 +128,7 @@ test("nav: every page under app/sentinel is in a nav or has a named way in", () 
   const dir = join(process.cwd(), "app", "sentinel");
   assert.ok(existsSync(dir));
   const inNav = new Set<string>();
-  for (const g of [...projectNav("ID", true), bookNav()]) for (const i of g.items) inNav.add(i.href.split("?")[0].replace("/sentinel/", "").replace("/sentinel", "").replace("ID", "[id]"));
+  for (const g of [...projectNav("ID", true), bookNav(), moreNav()]) for (const i of g.items) inNav.add(i.href.split("?")[0].replace("/sentinel/", "").replace("/sentinel", "").replace("ID", "[id]"));
   const missing = pageRoutes(dir).filter((r) => !inNav.has(r) && !(r in REACHED_OTHER_WAYS));
   assert.deepEqual(missing, [], `pages with no nav entry and no named way in: ${missing.join(", ")}`);
   for (const r of Object.keys(REACHED_OTHER_WAYS)) assert.ok(existsSync(join(dir, r, "page.tsx")), `${r} is listed as reached another way but has no page`);

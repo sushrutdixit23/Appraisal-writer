@@ -21,10 +21,13 @@ import { signInHref } from "./lib/session";
 import { SignInDialog, SignInMark } from "./lib/shell/SignInDialog";
 import { CommandPalette } from "./lib/shell/CommandPalette";
 import { DisplayUnitControl } from "./lib/shell/DisplayUnitControl";
-import { bookNav, isActive, projectNav } from "./lib/shell/nav";
+import { bookNav, isActive, moreNav, projectNav, type NavItem } from "./lib/shell/nav";
+import { NavIconGlyph } from "./lib/shell/navIcons";
+import { countLabel, useNavCounts } from "./lib/shell/useNavCounts";
 import { ProjectSwitcher } from "./lib/shell/ProjectSwitcher";
 import { ShellProvider, useShell } from "./lib/shell/ShellData";
 import { fontVariables } from "./fonts";
+import { getSectorConfig } from "./lib/config";
 import { SANS, SERIF, T } from "./lib/theme";
 import { unitLabel } from "./lib/units";
 import { setSelectedWorkspace, useSelectedWorkspace } from "./lib/useSelectedWorkspace";
@@ -58,8 +61,15 @@ const GLOBAL_CSS = `
   @keyframes sn-mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) { #sentinel-main h1::after { animation: none; } }
   .sn-nav a { transition: background 120ms ease, color 120ms ease; }
-  .sn-nav a:hover { background: rgba(255,255,255,0.06); color: ${T.sidebarText}; }
-  .sn-aside a:focus-visible, .sn-aside button:focus-visible { outline-color: ${T.sidebarText}; }
+  .sn-nav a:hover, .sn-more summary:hover { background: rgba(255,255,255,0.07); color: #FFFFFF; }
+  .sn-nav a[aria-current="page"]:hover { background: rgba(255,255,255,0.13); }
+  .sn-more summary::-webkit-details-marker { display: none; }
+  .sn-more-caret { transition: transform 150ms ease; }
+  .sn-more[open] .sn-more-caret { transform: rotate(90deg); }
+  .sn-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  /* A thin scrollbar on the dark rail, shown only when a short window makes the middle scroll. */
+  .sn-aside-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+  .sn-aside a:focus-visible, .sn-aside button:focus-visible, .sn-aside summary:focus-visible { outline-color: ${T.sidebarText}; }
   .sn-unit-btn:hover { background: ${T.accentSoft}; }
   .sn-switcher:hover, .sn-palette-btn:hover { background: ${T.accentSoft}; }
   .sn-skip { position: absolute; left: -9999px; top: 0; background: ${T.ink}; color: ${T.background}; padding: 0.6rem 1rem; z-index: 100; }
@@ -68,7 +78,7 @@ const GLOBAL_CSS = `
   @media print { .sn-aside, .sn-skip, [data-testid="demo-banner"] { display: none !important; } .sn-root { display: block !important; } button, input[type=file] { display: none !important; } }
   .sn-aside-inner { transition: opacity 150ms ease; }
   .sn-toggle:hover { background: ${T.accentSoft}; }
-  @media (prefers-reduced-motion: reduce) { .sn-nav a, .sn-aside, .sn-aside-inner { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .sn-nav a, .sn-aside, .sn-aside-inner, .sn-more-caret { transition: none; } }
   /* Phone width. The pages are laid out with inline styles for a wide screen, so the narrow-screen rules below match on those styles: rows of
      controls wrap instead of running off the right edge, wide stat grids fold to two columns, and the page margins shrink. Tables keep
      their own sideways scroll. */
@@ -81,6 +91,15 @@ const GLOBAL_CSS = `
 `;
 
 const SIDEBAR_KEY = "sentinel-sidebar-collapsed";
+
+/** The sector's own name, or the code itself for a sector this build does not know (an old row), rather than failing the whole shell. */
+function sectorName(sector: string): string {
+  try {
+    return getSectorConfig(sector).display_name;
+  } catch {
+    return sector;
+  }
+}
 
 export default function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -205,38 +224,66 @@ function Shell({ children }: { children: React.ReactNode }) {
   const projectId = portfolio ? "" : routeId && ids.includes(routeId) ? routeId : selected;
   const project = workspaces.find((w) => w.id === projectId) ?? null;
   const canWrite = !!project && project.owner_id === userId;
-  const nav = project ? projectNav(project.id, canWrite) : [];
+  const nav = project ? projectNav(project.id, canWrite, { sector: project.sector }) : [];
 
   const pageLabel = portfolio
     ? PORTFOLIO_LABELS[pathname]
     : nav.flatMap((g) => g.items).find((i) => isActive(pathname, i.href, i.exact))?.label ?? "";
 
+  const counts = useNavCounts(project ? project.id : null, pathname ?? "");
+
+  // Sized so the whole nav fits a 1366 x 768 laptop's browser window (about 700 px tall) with nothing hidden. On a shorter window only the middle
+  // scrolls: the logo, + New project and your account stay put, so Sign out is never below the fold.
   const linkStyle = (active: boolean): React.CSSProperties => ({
-    display: "block",
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
     textDecoration: "none",
-    fontSize: "0.86rem",
+    fontSize: "0.84rem",
+    lineHeight: 1.3,
     fontWeight: active ? 600 : 400,
-    color: T.sidebarText,
-    padding: "0.4rem 0.7rem",
+    color: active ? "#FFFFFF" : T.sidebarText,
+    padding: "0.34rem 0.6rem",
     borderRadius: 6,
-    background: active ? "rgba(255,255,255,0.10)" : "transparent",
+    background: active ? "rgba(255,255,255,0.13)" : "transparent",
+    // Where you are: a light bar on the left edge as well as the brighter fill, so it does not rest on one faint tint.
+    boxShadow: active ? `inset 3px 0 0 ${T.sidebarText}` : "none",
   });
   const groupLabel: React.CSSProperties = {
-    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8125rem", fontWeight: 600, color: T.sidebarTextMuted, margin: "0.95rem 0 0.25rem 0.7rem",
+    display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.66rem", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: T.sidebarTextMuted, margin: "0.75rem 0 0.2rem 0.6rem",
   };
   // A short pencil-red tick before each stage: the identity's own marker (decoration only, the word carries the meaning).
   const stage = (text: string) => (
     <p style={groupLabel}><span aria-hidden="true" style={{ width: 8, height: 2, background: T.markOnDark, borderRadius: 1, flexShrink: 0 }} />{text}</p>
   );
+  const navLink = (item: NavItem, active: boolean, count?: number | null) => {
+    const extra = item.label === "Investigations" ? countLabel(count) : null;
+    return (
+      <Link key={item.label} href={item.href} title={extra ? `${item.hint ?? item.label} - ${extra}` : item.hint} style={linkStyle(active)} aria-current={active ? "page" : undefined}>
+        <NavIconGlyph name={item.icon} />
+        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.label}</span>
+        {extra && (
+          <span data-testid="nav-count" style={{ fontSize: "0.7rem", fontWeight: 600, lineHeight: 1, padding: "0.18rem 0.42rem", borderRadius: 999, background: "rgba(255,255,255,0.16)", color: "#FFFFFF" }}>
+            <span aria-hidden="true">{count}</span>
+            <span className="sn-sr">, {extra}</span>
+          </span>
+        )}
+      </Link>
+    );
+  };
   const book = bookNav();
+  const more = moreNav();
+  const moreActive = more.items.some((i) => pathname === i.href);
+  const projectsItem: NavItem = { href: "/sentinel/projects", label: "All projects", icon: "projects", hint: "Every company you cover, and the reference set" };
 
   return (
     <div className={`sn-root ${fontVariables}`} style={{ display: "flex", minHeight: "100vh", background: T.background, fontFamily: SANS, color: T.ink }}>
       <style>{GLOBAL_CSS}</style>
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
-      {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. */}
+      {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. It sits in the bottom
+          right corner, clear of the tables, which run edge to edge across the middle of most pages. */}
       {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
-        <div role="note" data-testid="demo-banner" style={{ position: "fixed", left: "50%", bottom: 14, transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100vw - 24px)", boxSizing: "border-box", textAlign: "center", zIndex: 90, background: T.ink, color: T.background, fontSize: "0.8125rem", padding: "0.4rem 0.9rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
+        <div role="note" data-testid="demo-banner" style={{ position: "fixed", right: 14, bottom: 14, width: "max-content", maxWidth: "min(320px, calc(100vw - 28px))", boxSizing: "border-box", textAlign: "left", lineHeight: 1.4, zIndex: 90, background: T.ink, color: T.background, fontSize: "0.75rem", padding: "0.4rem 0.75rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
           {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
         </div>
       )}
@@ -248,55 +295,43 @@ function Shell({ children }: { children: React.ReactNode }) {
         aria-hidden={collapsed}
         inert={collapsed}
         style={{
-          position: "sticky", top: 0, alignSelf: "flex-start", height: "100vh", overflowY: collapsed ? "hidden" : "auto", overflowX: "hidden",
+          position: "sticky", top: 0, alignSelf: "flex-start", height: "100vh", overflow: "hidden",
           width: collapsed ? 0 : 232, flexShrink: 0, boxSizing: "border-box", background: T.sidebar,
           // No border at all when closed: a border-box cannot be narrower than its own border, which left a 1px sliver.
           borderRight: "none",
-          padding: collapsed ? "1.4rem 0" : "1.4rem 1.1rem", display: "flex", flexDirection: "column",
+          padding: collapsed ? "1rem 0 0.8rem" : "1rem 0.9rem 0.8rem", display: "flex", flexDirection: "column",
         }}
       >
-        <div className="sn-aside-inner" style={{ width: 195, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
-        <div style={{ paddingBottom: "0.9rem", borderBottom: `1px solid ${T.sidebarRule}`, marginBottom: "0.9rem" }}>
+        <div className="sn-aside-inner" style={{ width: 205, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
+        <div style={{ paddingBottom: "0.7rem", borderBottom: `1px solid ${T.sidebarRule}`, marginBottom: "0.7rem", flexShrink: 0 }}>
           <Link href="/sentinel/projects" style={{ textDecoration: "none" }}>
-            <p style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: SERIF, fontWeight: 600, fontSize: "1.5rem", color: T.sidebarText, margin: 0, letterSpacing: "-0.01em" }}><svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26" style={{ flexShrink: 0 }}><path d="M12 7H8v18h4" fill="none" stroke={T.markOnDark} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 12.5h9M15.5 19.5h6" stroke={T.sidebarText} strokeWidth="3" strokeLinecap="round" /></svg>Sentinel</p>
+            <p style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: SERIF, fontWeight: 600, fontSize: "1.35rem", color: T.sidebarText, margin: 0, letterSpacing: "-0.01em" }}><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}><path d="M12 7H8v18h4" fill="none" stroke={T.markOnDark} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 12.5h9M15.5 19.5h6" stroke={T.sidebarText} strokeWidth="3" strokeLinecap="round" /></svg>Sentinel</p>
           </Link>
         </div>
 
         <Link
           href="/sentinel/new-project"
-          style={{ display: "block", textAlign: "center", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, color: "#FFFFFF", background: T.positive, padding: "0.6rem 0.7rem", borderRadius: 8, marginBottom: "0.7rem" }}
+          style={{ display: "block", flexShrink: 0, textAlign: "center", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, color: "#FFFFFF", background: T.positive, padding: "0.5rem 0.7rem", borderRadius: 8, marginBottom: "0.5rem" }}
         >
           + New project
         </Link>
 
-        <nav aria-label="Projects" className="sn-nav">
-          <Link href="/sentinel/projects" style={linkStyle(pathname === "/sentinel/projects" || pathname === "/sentinel/home")} aria-current={pathname === "/sentinel/projects" ? "page" : undefined}>
-            All projects
-          </Link>
-        </nav>
-
+        <div className="sn-aside-scroll" data-testid="nav-scroll" style={{ flex: 1, minHeight: 0, overflowY: collapsed ? "hidden" : "auto", overflowX: "hidden", margin: "0 -0.4rem", padding: "0 0.4rem" }}>
         {project && (
           <>
-            <div style={{ margin: "1.1rem 0 0.2rem 0", padding: "0.75rem 0.8rem 0.7rem", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.sidebarRule}`, borderRadius: 8 }} data-testid="project-block">
-              <p style={{ fontFamily: SERIF, fontSize: "1.02rem", fontWeight: 500, color: T.sidebarText, margin: "0 0 0.25rem 0", lineHeight: 1.25 }}>{project.company_name}</p>
-              <p style={{ fontSize: "0.7rem", color: T.sidebarTextMuted, margin: 0, lineHeight: 1.5 }}>
-                {canWrite ? "Your project" : "Reference company, read-only"}
+            <div style={{ margin: "0.3rem 0 0.1rem 0", padding: "0.55rem 0.7rem", background: "rgba(255,255,255,0.05)", border: `1px solid ${T.sidebarRule}`, borderRadius: 8 }} data-testid="project-block">
+              <p style={{ fontFamily: SERIF, fontSize: "1rem", fontWeight: 500, color: T.sidebarText, margin: "0 0 0.15rem 0", lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={project.company_name}>{project.company_name}</p>
+              <p style={{ fontSize: "0.7rem", color: T.sidebarTextMuted, margin: 0, lineHeight: 1.45 }}>
+                {canWrite ? "Your project" : "Reference company, read-only"} - {project.industry || sectorName(project.sector)}
                 <br />
-                {project.sector} - {unitLabel(project.currency_unit)} - {project.comparison_basis}
+                {unitLabel(project.currency_unit)} - compares {project.comparison_basis} figures
               </p>
             </div>
             <nav aria-label={`${project.company_name} pages`} className="sn-nav">
               {nav.map((group, gi) => (
                 <div key={gi}>
-                  {group.label && stage(group.label)}
-                  {group.items.map((item) => {
-                    const active = isActive(pathname, item.href, item.exact);
-                    return (
-                      <Link key={item.label} href={item.href} title={item.hint} style={linkStyle(active)} aria-current={active ? "page" : undefined}>
-                        {item.label}
-                      </Link>
-                    );
-                  })}
+                  {group.label ? stage(group.label) : gi > 0 ? <div style={{ height: "0.45rem" }} /> : null}
+                  {group.items.map((item) => navLink(item, isActive(pathname, item.href, item.exact), item.label === "Investigations" ? counts.investigations : null))}
                 </div>
               ))}
             </nav>
@@ -304,29 +339,36 @@ function Shell({ children }: { children: React.ReactNode }) {
         )}
 
         {!project && !loading && workspaces.length === 0 && (
-          <p style={{ fontSize: "0.78rem", color: T.sidebarTextMuted, margin: "1.2rem 0.7rem", lineHeight: 1.5 }}>No projects yet. Create one to start.</p>
+          <p style={{ fontSize: "0.78rem", color: T.sidebarTextMuted, margin: "1rem 0.6rem", lineHeight: 1.5 }}>No projects yet. Create one to start.</p>
         )}
 
-        <nav aria-label="Portfolio" className="sn-nav" style={{ marginTop: "0.4rem" }}>
+        <nav aria-label="Portfolio" className="sn-nav" style={{ marginTop: "0.2rem" }}>
           {book.label && stage(book.label)}
-          {book.items.map((item) => (
-            <Link key={item.label} href={item.href} title={item.hint} style={linkStyle(pathname === item.href)} aria-current={pathname === item.href ? "page" : undefined}>
-              {item.label}
-            </Link>
-          ))}
+          {navLink(projectsItem, pathname === "/sentinel/projects" || pathname === "/sentinel/home")}
+          {book.items.map((item) => navLink(item, pathname === item.href))}
+          <details className="sn-more" open={moreActive || undefined}>
+            <summary style={{ ...linkStyle(false), cursor: "pointer", listStyle: "none", color: T.sidebarTextMuted }}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0, opacity: 0.85 }}><circle cx="3.5" cy="8" r="1.3" /><circle cx="8" cy="8" r="1.3" /><circle cx="12.5" cy="8" r="1.3" /></svg>
+              <span style={{ flex: 1 }}>{more.label}</span>
+              <svg className="sn-more-caret" aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 2l3 3-3 3" /></svg>
+            </summary>
+            {more.items.map((item) => navLink(item, pathname === item.href))}
+          </details>
         </nav>
+        </div>
 
-        {email && (
-          <div data-testid="account" style={{ marginTop: "auto", paddingTop: "1rem", borderTop: `1px solid ${T.sidebarRule}` }}>
-            <p style={{ margin: 0, fontSize: "0.78rem", color: T.sidebarTextMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={email}>{email}</p>
-            <button type="button" onClick={signOut} style={{ marginTop: 6, padding: "0.35rem 0", border: 0, background: "none", color: T.sidebarText, fontFamily: "inherit", fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Sign out</button>
-          </div>
-        )}
-        <p style={{ marginTop: email ? "0.9rem" : "auto", paddingTop: email ? 0 : "1.2rem", fontSize: "0.68rem", lineHeight: 1.5, color: T.sidebarTextMuted }}>
-          AI-drafted, human-approved.
-          <br />
-          Nothing is final without sign-off.
-        </p>
+        <div data-testid="account" style={{ flexShrink: 0, marginTop: "0.5rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.sidebarRule}` }}>
+          {email && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.12)", color: T.sidebarText, fontSize: "0.72rem", fontWeight: 600 }}>{email.charAt(0).toUpperCase()}</span>
+              <p style={{ flex: 1, minWidth: 0, margin: 0, fontSize: "0.74rem", color: T.sidebarTextMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={email}>{email}</p>
+              <button type="button" onClick={signOut} style={{ flexShrink: 0, padding: "0.2rem 0", border: 0, background: "none", color: T.sidebarText, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Sign out</button>
+            </div>
+          )}
+          <p style={{ margin: email ? "0.45rem 0 0" : 0, fontSize: "0.66rem", lineHeight: 1.45, color: T.sidebarTextMuted }}>
+            AI-drafted, human-approved. Nothing is final without sign-off.
+          </p>
+        </div>
         </div>
       </aside>
 
