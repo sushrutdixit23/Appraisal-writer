@@ -41,3 +41,22 @@ Reported beside the existing rates, on the same reports: cases flagged early (al
 
 - **These rules were written by someone who has seen all 37 reports and their outcomes.** The figure thresholds were not tuned on them, but the result on these 37 is in-sample and can only show whether the measure is worth testing. The test is Phase 2 (`PROTOCOL-v2.md`): reports from 1 to 3 years before each failure, from companies not yet read.
 - The figures are the ones Sentinel read, not hand-checked. Where a figure is missing, the sign is not raised, and that is counted as not raised, never as clear.
+
+## Result (run on 29 December 2026, after everything above was written)
+
+Output: `runs/2026-12-29-early-signs/`. The existing flags and counts are unchanged on all 37 reports.
+
+| Measure | Cases | Unseen cases | Controls (false alarms) | Hard controls |
+|---|---|---|---|---|
+| Flagged (the protocol's rule, unchanged) | 13 of 17 | 6 of 7 | 2 of 16 | 0 of 3 |
+| **Flagged early (this amendment)** | **10 of 17** | **4 of 7** | **7 of 16** | **2 of 3** |
+
+**Read plainly: the early measure, as written, is not good enough.** It catches most failures on signs that come before an admitted default, but it also flags 7 of 16 healthy companies. Five of those seven false alarms rest on a single sign, interest cover under one in the year read: JSW Steel and Tata Steel in FY2015-16 (the steel downturn), Trent in FY2020-21 (the lockdown year), and two others on two medium figure signs (KPI Green, L&T). A healthy company can have one bad year; a failing one tends to have several.
+
+The rules above are left as they are: changing them now, on the same reports, would be tuning to the answer. What this suggests, to be written down as its own amendment **before** the Phase 2 reports are read:
+
+- interest cover under one in **two consecutive years**, not one;
+- a figure sign counts only when a second, independent sign agrees (from the notes, or a different figure sign);
+- signs read across the three reports before the event, not one.
+
+Those are hypotheses from this in-sample run, not results.
