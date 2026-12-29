@@ -28,6 +28,7 @@ import { writeRecords } from "../../lib/recordsClient";
 import { LIFECYCLE, lifecycleLabel, nextStatus, periodTypeLabel } from "../../lib/reviewCycle";
 import { SERIF, T } from "../../lib/theme";
 import type { FinancialStatement, Investigation, ReviewCycle, Workspace } from "../../lib/types";
+import { signInHref } from "../../lib/session";
 
 const linkBtn: React.CSSProperties = {
   fontSize: "0.78rem",
@@ -68,7 +69,7 @@ export default function ReviewOverviewPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const { data: cycleData, error: cycleError } = await supabase

@@ -30,6 +30,7 @@ import { StatTile } from "../lib/viz/StatTile";
 import { makeDelta } from "../lib/viz/delta";
 import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "mix" | "findings";
 const TABS: { value: Tab; label: string }[] = [
@@ -67,7 +68,7 @@ export default function PerformancePage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const { data: wsData, error: wsError } = await supabase.from("sentinel_workspaces").select("*");

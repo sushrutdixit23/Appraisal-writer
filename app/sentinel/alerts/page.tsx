@@ -11,6 +11,7 @@ import { supabase } from "../../lib/supabase";
 import { OUTCOME_LABEL, STATUS_LABEL, type Alert, type AlertOutcome, type Clock } from "../lib/alerts";
 import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
+import { signInHref } from "../lib/session";
 
 type Row = Alert & { company_name: string; role: "maker" | "checker"; clock: Clock | null; next: ("propose" | "approve" | "send_back")[] };
 type Company = { id: string; company_name: string; role: "maker" | "checker" };
@@ -195,7 +196,7 @@ export default function AlertsPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     load();
   }, [shellLoading, signedIn, router, load]);
 

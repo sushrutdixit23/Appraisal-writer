@@ -11,6 +11,7 @@ import { supabase } from "../../lib/supabase";
 import { calibrationReport, type DecidedInvestigation } from "../lib/evaluation/confidenceCalibration";
 import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
+import { signInHref } from "../lib/session";
 
 type Row = DecidedInvestigation & { generation_usage?: { estimated_cost_usd: number | null; total: { input_tokens: number; output_tokens: number } } | null };
 
@@ -26,7 +27,7 @@ export default function CalibrationPage() {
 
   useEffect(() => {
     if (shellLoading) return;
-    if (!signedIn) { router.push("/login"); return; }
+    if (!signedIn) { router.push(signInHref()); return; }
     (async () => {
       // generation_usage exists only after its migration; fall back to the two columns the report needs.
       const full = await supabase.from("sentinel_investigations").select("confidence_score,status,generation_usage");
