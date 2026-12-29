@@ -8,6 +8,7 @@ const PATHS: Record<NavIcon, string> = {
   import: "M8 2v7.5M5 6.5l3 3 3-3M2.5 10.5v3h11v-3",
   edit: "M10.5 2.5l3 3-7.5 7.5h-3v-3zM9 4l3 3",
   statements: "M3 2.5h10v11h-10zM5.5 5.5h5M5.5 8h5M5.5 10.5h3",
+  credit: "M2 6l6-3.5 6 3.5M3.5 6.5v5.5M6.5 6.5v5.5M9.5 6.5v5.5M12.5 6.5v5.5M2 13.5h12",
   kpi: "M2.5 12a5.5 5.5 0 0 1 11 0M8 12l2.5-4M2.5 13.5h11",
   retail: "M3 5.5h10l-1 8h-8zM5.5 5.5v-1a2.5 2.5 0 0 1 5 0v1",
   peers: "M3 13.5v-5M6.3 13.5v-9M9.7 13.5v-7M13 13.5v-11",

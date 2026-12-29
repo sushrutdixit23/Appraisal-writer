@@ -53,10 +53,10 @@ test("display unit: anything unrecognised is 'as reported'", () => {
 // ---- side nav -------------------------------------------------------------------------------------------------
 const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map((i) => i.label));
 
-test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, Export and share, Settings", () => {
+test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, then Export and Settings", () => {
   const nav = projectNav("p1", true);
   assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
-  assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", "Export and share", null]);
+  assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", null]);
 });
 
 test("nav: Retail performance shows only for a retailer, and stays findable while the sector is not known yet", () => {
@@ -83,7 +83,7 @@ test("nav: every item has its own icon", () => {
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
   assert.deepEqual(flat(nav), ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
-  assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", "Export and share", null]);
+  assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", null]);
 });
 
 test("nav: every item says what it is for, so a hover or the command palette can answer 'where is the Excel download?'", () => {
@@ -104,7 +104,7 @@ test("nav: the book-wide pages are in one group, in the order a morning goes", (
 // point: a feature with no button is the thing this guards against.
 const REACHED_OTHER_WAYS: Record<string, string> = {
   "projects": "All projects, in the side nav and the top bar",
-  "new-project": "+ New project, in the side nav",
+  "new-project": "+ New (New project), at the top of the side nav",
   "projects/[id]": "Overview, in the side nav, and a project's card on Projects",
   "projects/[id]/import": "Import files, in the side nav",
   "projects/[id]/settings": "Settings, in the side nav",
