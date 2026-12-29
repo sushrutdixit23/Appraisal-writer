@@ -30,7 +30,8 @@ test("the CARO statement is Annexure A in one report and Annexure B in the next,
 
 test("Tech Mahindra: three genuine findings, quoted with their pages - title deeds not in the company's name, a section 143(12) fraud report filed, and the group's own list", () => {
   const f = caroFindings(readCaro(load("tml")));
-  assert.deepEqual(f.map((x) => [x.id, x.severity, x.page]), [["caro_i", "medium", 435], ["caro_xi", "high", 437], ["caro_xxi", "high", 551]]);
+  // Clause (xi) opens on p.437; the ADT-4 sentence the finding quotes is printed on p.438, so that is the page it cites.
+  assert.deepEqual(f.map((x) => [x.id, x.severity, x.page]), [["caro_i", "medium", 435], ["caro_xi", "high", 438], ["caro_xxi", "high", 551]]);
   assert.match(f[0].detail, /held in the name of the Company, except for properties \(including three leasehold properties\), included in Appendix 1, which are not held in the name of the Company/);
   // The qualifier that makes clause (a) "no fraud" misleading is kept in the excerpt.
   assert.match(f[1].detail, /report under sub-section \(12\) of section 143[^"]*has been filed by us in Form ADT-4[^"]*However, this has not been considered for our reporting in clause \(a\) above on the basis of materiality/);

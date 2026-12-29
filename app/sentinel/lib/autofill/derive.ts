@@ -30,7 +30,11 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   // by eye gets the sign wrong; the printed profit lines settle it: pre-exceptional profit - exceptional
   // items = profit before tax.
   const pre = v("pre_exceptional_pbt");
-  const pbt = v("profit_before_tax");
+  // When the share of associates is printed between exceptional items and profit before tax, the line straight after exceptional items is the one
+  // to settle the sign against (HCC FY2017-18: (901.12) before, (1,061.31) after, so the bracketed (160.19) is a charge). Used only when it matches.
+  const post = v("post_exceptional_pbt");
+  const usePost = pre != null && post != null && !!raw["exceptional_items"] && near(Math.abs(raw["exceptional_items"]!.value), Math.abs(pre - post));
+  const pbt = usePost ? post : v("profit_before_tax");
   if (pre != null && pbt != null) {
     const implied = Math.round((pre - pbt) * 100) / 100;
     const printed = raw["exceptional_items"];
@@ -90,10 +94,50 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     f.trade_payables = derivedHit((a?.value ?? 0) + (b?.value ?? 0), [a?.source, b?.source].filter(Boolean) as string[], "dues to micro and small enterprises + dues to other creditors", a && b ? "medium" : "low");
   }
 
-  // Tax printed as a "Current tax" line and a "Deferred tax" line with no total: their sum (deferred is often a bracketed credit).
+  // Tax printed as a "Current tax" line and a "Deferred tax" line with no total: their sum (deferred is often a bracketed credit), with the block's
+  // other lines on the same page: MAT credit taken (a bracketed credit, or a positive figure after "Less"), MAT credit reversed, and tax of earlier years.
+  const pageOfHit = (h: FieldHit) => /^p\.(\d+)/.exec(h.source)?.[1];
+  // A tax total read from a note page, when the statement page itself prints current and deferred tax under a "Tax expense:" heading with no total
+  // (Coffee Day FY2018-19 consolidated: the statement on p.137 prints current tax 81.05 and deferred tax (15.29); a note on p.247 prints 24.37, which is
+  // not the year's tax). The statement's own lines win.
+  if (f.tax_expense && !f.tax_expense.derived && f.profit_before_tax && raw["tax_current"] && raw["tax_deferred"]) {
+    const statementPage = pageOfHit(f.profit_before_tax);
+    if (statementPage && pageOfHit(f.tax_expense) !== statementPage && pageOfHit(raw["tax_current"]!) === statementPage && pageOfHit(raw["tax_deferred"]!) === statementPage) {
+      notes.push(`Tax expense ${f.tax_expense.value} was read from a note page (${f.tax_expense.source.split(" |")[0]}), not the statement; the statement's own current and deferred tax lines were used instead.`);
+      delete f.tax_expense;
+    }
+  }
   if (!f.tax_expense && raw["tax_current"] && raw["tax_deferred"]) {
     const a = raw["tax_current"]!, b = raw["tax_deferred"]!;
-    f.tax_expense = derivedHit(Math.round((a.value + b.value) * 100) / 100, [a.source, b.source], "current tax + deferred tax", "medium");
+    const extras: { hit: FieldHit; value: number; name: string }[] = [];
+    for (const [key, name] of [["tax_mat_credit", "MAT credit"], ["tax_mat_reversal", "MAT credit reversed"], ["tax_earlier_years", "tax of earlier years"]] as const) {
+      const h = raw[key];
+      if (!h || pageOfHit(h) !== pageOfHit(a)) continue;
+      const less = key === "tax_mat_credit" && /\|\s*less\b/i.test(h.source) && h.value > 0;
+      extras.push({ hit: h, value: less ? -h.value : h.value, name });
+    }
+    const total = a.value + b.value + extras.reduce((s, x) => s + x.value, 0);
+    const formula = ["current tax", "deferred tax", ...extras.map((x) => x.name)].join(" + ");
+    f.tax_expense = derivedHit(Math.round(total * 100) / 100, [a.source, b.source, ...extras.map((x) => x.hit.source)], formula, "medium");
+  }
+
+  // Total expenses is entered with finance costs and depreciation in it. A statement in the EBITDA layout prints its "Total expenses" before them and
+  // lists them below (Lanco Infratech FY2015-16 standalone: 2,238.55, then finance costs 925.21 and depreciation 110.71). Only when the printed
+  // profit before tax proves it - income less the printed total misses it, and income less the total with both lines added matches it - are they added.
+  if (f.total_income && f.total_expenses && f.profit_before_tax && f.finance_costs && f.depreciation_amortisation && !f.total_expenses.derived) {
+    const ex = f.exceptional_items?.value ?? 0;
+    const asPrinted = f.total_income.value - f.total_expenses.value - ex - f.profit_before_tax.value;
+    const withBoth = asPrinted - f.finance_costs.value - f.depreciation_amortisation.value;
+    if (Math.abs(asPrinted) > 1 && Math.abs(withBoth) <= 1) {
+      const te = f.total_expenses;
+      f.total_expenses = derivedHit(
+        Math.round((te.value + f.finance_costs.value + f.depreciation_amortisation.value) * 100) / 100,
+        [te.source, f.finance_costs.source, f.depreciation_amortisation.source],
+        "total expenses as printed (before finance costs and depreciation) + finance costs + depreciation and amortisation",
+        te.confidence,
+      );
+      notes.push(`Total expenses was printed before finance costs and depreciation (${te.value}); both were added, which makes income less expenses match the printed profit before tax.`);
+    }
   }
 
   // Capex is entered as a positive amount; the cash-flow statement prints the outflow in brackets.
@@ -114,7 +158,7 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   return { fields: f, notes };
 }
 
-const HELPER_KEYS = new Set(["pre_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPER_KEYS = new Set(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 
 /** Accounting checks over the filled values; every field involved in a failed check drops to low confidence. */
 export function checkAndDowngrade(fields: Partial<Record<NumericField, FieldHit>>): Issue[] {
