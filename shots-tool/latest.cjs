@@ -6,6 +6,8 @@ const path = require("path");
 const out = process.argv[2];
 const JSW = "40000000-0000-4000-8000-000000000027";
 const LANCO = "40000000-0000-4000-8000-000000000014";
+const HCC = "40000000-0000-4000-8000-000000000010";
+const KPI = "40000000-0000-4000-8000-000000000028";
 const PAGES = [
   ["01-projects", "/sentinel/projects"],
   ["02-overview-jsw", `/sentinel/projects/${JSW}`],
@@ -19,11 +21,15 @@ const PAGES = [
   ["10-digest", "/sentinel/digest"],
   ["11-overview-lanco", `/sentinel/projects/${LANCO}`],
   ["12-statements-lanco", `/sentinel/statements?workspace=${LANCO}`],
+  ["13-credit-hcc", `/sentinel/credit?workspace=${HCC}`],
+  ["14-credit-kpigreen", `/sentinel/credit?workspace=${KPI}`],
+  ["15-kpi-kpigreen", `/sentinel/kpi?workspace=${KPI}`],
+  ["16-credit-jsw", `/sentinel/credit?workspace=${JSW}`],
 ];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  for (const [size, w, h] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
+  for (const [size, w, h] of [["desktop", 1440, 900], ["laptop", 1366, 660], ["phone", 390, 844]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: size === "desktop" ? 1.5 : 2 });
     const page = await ctx.newPage();
     await page.goto("http://localhost:3100/sentinel/projects", { waitUntil: "networkidle", timeout: 240000 });
