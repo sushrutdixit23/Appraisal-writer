@@ -12,6 +12,8 @@ export const SENTINEL_SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
+  // The development badge sat over the account row in the side nav, in every screenshot taken from the demo (npm run demo runs next dev).
+  devIndicators: false,
   async headers() {
     return [
       { source: "/sentinel/:path*", headers: SENTINEL_SECURITY_HEADERS },
