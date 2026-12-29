@@ -805,8 +805,9 @@ async function ready(page, url, waitFor) {
   await check("Credit: the page opens from the side nav, shows what was read, and says plainly what was not", async () => {
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Credit", exact: true }).click();
-    await a.waitForSelector("text=When borrowings fall due");
-    assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Credit");
+    // Overview names "When borrowings fall due" among the notes it read, so wait for the Credit page itself.
+    await a.waitForURL(/\/sentinel\/credit\?/);
+    await a.waitForFunction(() => document.querySelector("h1")?.textContent === "Credit");
     assert.ok(await a.locator('[data-testid="exposure"]').isVisible(), "the off-balance-sheet table is always there");
     assert.ok((await a.locator('[data-testid="debt-wall"], [data-testid="credit-missing"]').count()) > 0, "a debt wall, or a sentence saying why there is none");
     assert.equal(await a.locator("text=NaN").count(), 0);
