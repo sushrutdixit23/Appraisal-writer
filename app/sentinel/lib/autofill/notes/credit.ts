@@ -30,7 +30,7 @@ export type ContingentTotal = { page: number; unit: string | null; current: numb
 export type RelatedExposure = { page: number; unit: string | null; /** Loans, deposits and guarantees given to related parties in the year. */ given: number; rows: { label: string; total: number }[] };
 
 /** A lender's maturity pattern, bucket by bucket, in the table's own unit: what falls due to it (loans and investments) and from it (deposits and borrowings). */
-export type AssetLiabilityGap = { page: number; unit: string | null; in: number[]; out: number[]; /** Buckets within a month, and within a year, from the first. */ month: number; year: number };
+export type AssetLiabilityGap = { page: number; unit: string | null; in: number[]; out: number[]; /** Buckets within a month, and within a year, from the first. */ month: number; year: number; /** Rows printed one figure short and read in printed order. */ short_rows?: string[] };
 /** A lender's own capital and asset-quality ratios as printed, in per cent, with last year's where printed. */
 export type LenderRatios = { crar?: [number, number | null]; gnpa?: [number, number | null]; nnpa?: [number, number | null]; page: number };
 
@@ -117,7 +117,7 @@ export function creditFigures(maturity: MaturityTable[], contingent: ContingentI
   const out: CreditFigures = {};
   if (lender?.pattern?.buckets) {
     const p = lender.pattern, b = p.buckets!;
-    out.alm = { page: p.page, unit: p.unit ?? null, in: b.in.map(round), out: b.out.map(round), month: b.month, year: b.year };
+    out.alm = { page: p.page, unit: p.unit ?? null, in: b.in.map(round), out: b.out.map(round), month: b.month, year: b.year, ...(p.short_rows?.length ? { short_rows: p.short_rows } : {}) };
   }
   if (lender && lender.ratios.length) {
     const pick = (id: LenderFigure["id"]) => lender.ratios.find((r) => r.id === id);

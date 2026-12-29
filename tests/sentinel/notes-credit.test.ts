@@ -111,3 +111,25 @@ test("a housing finance company's maturity table with buckets to 7, 10 and over 
   assert.equal(m!.year.in, 170086 + 45856 + 46240 + 141019 + 291821);
   assert.equal(m!.unit, "lakh");
 });
+
+test("a maturity row printed one figure short, whose figures still add to its total, is read in printed order and named, not dropped (DHFL FY18)", async () => {
+  const { readMaturityPattern } = await import("../../app/sentinel/lib/autofill/notes/lenderDisclosures");
+  const text = [
+    "Maturity pattern of certain items of Assets Liabilities)",
+    "(` in Lakh)",
+    "particulars \tupto 30/31 days (one month) over 1 month & up to 2 month over 2 month & up to 3 month over 3 month & up to 6 month over 6 month & up to 12 month",
+    "over 1 year & up to 3 years over 3 year & up to 5 years over 5 year & up to 7 years over 7 year & up to 10 years over 10 years Total",
+    "Liabilities",
+    "Deposits \t10,735 \t29,915 \t66,060 \t137,736 \t223,841 \t472,022 \t74,161 \t5,723 \t13,374 \t381 \t1,033,949",
+    "Foreign Currency Liabilities \t- \t- \t- \t14,794 \t14,794 \t131,357 \t135,531 \t- \t- \t296,476",
+    "Assets",
+    "Advance \t170,086 \t45,856 \t46,240 \t141,019 \t291,821 \t1,237,280 1,409,463 1,065,563 965,054 3,820,850 \t9,193,232",
+  ].join("\n");
+  const m = readMaturityPattern([{ num: 215, text }]);
+  assert.ok(m);
+  assert.equal(m!.year.out, 10735 + 29915 + 66060 + 137736 + 223841 + 14794 + 14794);
+  assert.deepEqual(m!.short_rows, ["Foreign Currency Liabilities"]);
+  // A row one short that does not add up is not a dropped dash, and the table is not read at all.
+  const bad = readMaturityPattern([{ num: 215, text: text.replace("\t296,476", "\t300,000") }]);
+  assert.equal(bad, null);
+});
