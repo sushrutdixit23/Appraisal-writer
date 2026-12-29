@@ -6,6 +6,7 @@
 // A finding always carries the page it came from and the words as printed. Coverage is stated as well: a report whose related-party note is a layout the reader does
 // not handle says "not read", not "nothing found".
 
+import { repairShiftedFont } from "../fontShift";
 import type { PdfPage } from "../../extraction";
 import type { FinancialStatement } from "../../types";
 import { ageingFindings, readReceivablesAgeing, type NoteFinding } from "./ageing";
@@ -90,7 +91,8 @@ export type NotesContext = {
 
 const RANK = { high: 0, medium: 1, info: 2 } as const;
 
-export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): AnnualNotes {
+export function readAnnualNotes(rawPages: PdfPage[], ctx: NotesContext = {}): AnnualNotes {
+  const pages = repairShiftedFont(rawPages).pages; // a no-op unless the font is shifted (fontShift.ts)
   const ageing = readReceivablesAgeing(pages);
   const ratios = readReportedRatios(pages);
   const caro = readCaro(pages);
