@@ -304,18 +304,20 @@ function Shell({ children }: { children: React.ReactNode }) {
         }}
       >
         <div className="sn-aside-inner" style={{ width: 205, display: "flex", flexDirection: "column", flex: 1, minHeight: 0, opacity: collapsed ? 0 : 1 }}>
-        <div style={{ paddingBottom: "0.55rem", borderBottom: `1px solid ${T.sidebarRule}`, marginBottom: "0.55rem", flexShrink: 0 }}>
+        {/* The name and + New project share one row, so the project's own pages get the height. */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: "0.55rem", borderBottom: `1px solid ${T.sidebarRule}`, marginBottom: "0.45rem", flexShrink: 0 }}>
           <Link href="/sentinel/projects" style={{ textDecoration: "none" }}>
-            <p style={{ display: "flex", alignItems: "center", gap: 10, fontFamily: SERIF, fontWeight: 600, fontSize: "1.3rem", color: T.sidebarText, margin: 0, letterSpacing: "-0.01em" }}><svg aria-hidden="true" viewBox="0 0 32 32" width="24" height="24" style={{ flexShrink: 0 }}><path d="M12 7H8v18h4" fill="none" stroke={T.markOnDark} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 12.5h9M15.5 19.5h6" stroke={T.sidebarText} strokeWidth="3" strokeLinecap="round" /></svg>Sentinel</p>
+            <p style={{ display: "flex", alignItems: "center", gap: 9, fontFamily: SERIF, fontWeight: 600, fontSize: "1.25rem", color: T.sidebarText, margin: 0, letterSpacing: "-0.01em" }}><svg aria-hidden="true" viewBox="0 0 32 32" width="22" height="22" style={{ flexShrink: 0 }}><path d="M12 7H8v18h4" fill="none" stroke={T.markOnDark} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 12.5h9M15.5 19.5h6" stroke={T.sidebarText} strokeWidth="3" strokeLinecap="round" /></svg>Sentinel</p>
+          </Link>
+          <Link
+            href="/sentinel/new-project"
+            aria-label="New project"
+            title="New project: a company to cover"
+            style={{ flexShrink: 0, textDecoration: "none", fontSize: "0.78rem", fontWeight: 600, color: "#FFFFFF", background: T.positive, padding: "0.32rem 0.65rem", borderRadius: 6, whiteSpace: "nowrap" }}
+          >
+            + New
           </Link>
         </div>
-
-        <Link
-          href="/sentinel/new-project"
-          style={{ display: "block", flexShrink: 0, textAlign: "center", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, color: "#FFFFFF", background: T.positive, padding: "0.45rem 0.7rem", borderRadius: 8, marginBottom: "0.4rem" }}
-        >
-          + New project
-        </Link>
 
         <div className="sn-aside-scroll" data-testid="nav-scroll" style={{ flex: 1, minHeight: 0, overflowY: collapsed ? "hidden" : "auto", overflowX: "hidden", margin: "0 -0.4rem", padding: "0 0.4rem" }}>
         {project && (
@@ -365,17 +367,16 @@ function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         </div>
 
-        <div data-testid="account" style={{ flexShrink: 0, marginTop: "0.4rem", paddingTop: "0.5rem", borderTop: `1px solid ${T.sidebarRule}` }}>
-          {email && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span aria-hidden="true" style={{ width: 24, height: 24, flexShrink: 0, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.12)", color: T.sidebarText, fontSize: "0.72rem", fontWeight: 600 }}>{email.charAt(0).toUpperCase()}</span>
+        <div data-testid="account" style={{ flexShrink: 0, marginTop: "0.35rem", paddingTop: "0.45rem", borderTop: `1px solid ${T.sidebarRule}` }}>
+          {email ? (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }} title="AI-drafted, human-approved. Nothing is final without sign-off.">
+              <span aria-hidden="true" style={{ width: 22, height: 22, flexShrink: 0, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,0.12)", color: T.sidebarText, fontSize: "0.7rem", fontWeight: 600 }}>{email.charAt(0).toUpperCase()}</span>
               <p style={{ flex: 1, minWidth: 0, margin: 0, fontSize: "0.74rem", color: T.sidebarTextMuted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={email}>{email}</p>
               <button type="button" onClick={signOut} style={{ flexShrink: 0, padding: "0.2rem 0", border: 0, background: "none", color: T.sidebarText, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>Sign out</button>
             </div>
+          ) : (
+            <p style={{ margin: 0, fontSize: "0.66rem", lineHeight: 1.4, color: T.sidebarTextMuted }}>AI-drafted, human-approved. Nothing is final without sign-off.</p>
           )}
-          <p style={{ margin: email ? "0.35rem 0 0" : 0, fontSize: "0.66rem", lineHeight: 1.4, color: T.sidebarTextMuted }} title="AI-drafted, human-approved. Nothing is final without sign-off.">
-            Nothing is final without sign-off.
-          </p>
         </div>
         </div>
       </aside>

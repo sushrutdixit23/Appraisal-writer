@@ -104,7 +104,7 @@ test("nav: the book-wide pages are in one group, in the order a morning goes", (
 // point: a feature with no button is the thing this guards against.
 const REACHED_OTHER_WAYS: Record<string, string> = {
   "projects": "All projects, in the side nav and the top bar",
-  "new-project": "+ New project, in the side nav",
+  "new-project": "+ New (New project), at the top of the side nav",
   "projects/[id]": "Overview, in the side nav, and a project's card on Projects",
   "projects/[id]/import": "Import files, in the side nav",
   "projects/[id]/settings": "Settings, in the side nav",
