@@ -85,7 +85,8 @@ export function joinWrappedLines(lines: string[]): string[] {
     const capitals = (s: string) => /[A-Z]/.test(s) && s === s.toUpperCase();
     // A line that opens with its own item marker ("(i) Borrowings", "(ii) Lease liabilities") is the next item, not the end of the line above: joining it
     // to "a) Financial Liabilities" left KPI Green, Sintex and Gammon with no borrowings read.
-    const item = (s: string | undefined) => !!s && /^\((?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
+    // Also with no opening bracket: "4) Non Current Liabilities" over "a) Long Term Borrowings  4  84,537.24" (Jyoti Structures, Videocon FY16-17).
+    const item = (s: string | undefined) => !!s && /^\(?(?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
     // A line that stops on a word that cannot end a label ("Net Cash (Used) / Flow in / from Operating" / "Activities (A)" / "(19813.62)  217199.07",
     // Bhushan Steel FY16) runs on, whatever the case of the next line.
     const runsOn = (s: string) => /\b(?:of|from|in|and|to|the|for|on|by|before|after|operating|investing|financing)\s*$|[\/&,-]\s*$/i.test(s);
@@ -280,7 +281,9 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   // p.182) is a cash flow statement, not more of the profit and loss account before it.
   // It comes before the heading test, which a row of the page can mislead: "Net profit as per statement of profit & loss before tax" (Gensol FY24, p.192).
   const opensCashFlow = rawLines.slice(0, 12).some((l) => /^\s*(?:\(?[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
-  const statement = opensCashFlow ? "cf" : statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
+  // A title lower down, under the signature block of the statement before it ("Balance Sheet as at March 31, 2016" on L&T FY16's p.230), names the page.
+  const lowerTitle = rawLines.slice(12, 70).find((l) => l.trim().length <= 100 && /^\s*(?:(?:standalone|consolidated)\s+)?(?:balance\s+sheet|statement\s+of\s+(?:profit|cash)|cash\s+flow\s+statement)\b/i.test(l));
+  const statement = opensCashFlow ? "cf" : statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (lowerTitle ? statementOfHeading(lowerTitle) : null) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
   const notes: string[] = [];
 
   // The header is whatever sits between the title and the first line item. The title itself ("... for the year
