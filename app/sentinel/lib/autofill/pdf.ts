@@ -12,6 +12,7 @@
 // It never invents a number: a field is either a printed figure, a stated arithmetic combination of printed
 // figures (marked "derived"), or empty.
 
+import { repairShiftedFont } from "./fontShift";
 import { parseNumberInput } from "../fields";
 import { extractKeyAuditMattersText, findKeyAuditMattersPages, selectStatementPages, type PdfPage } from "../extraction";
 import { detectUnitInText } from "../units";
@@ -112,7 +113,8 @@ function tokenValue(token: string): number {
 // Columns
 // ---------------------------------------------------------------------------------------------
 
-export type ColKind = "year" | "quarter" | "nine" | "half" | "unknown";
+/** "foreign" is a column in a second currency printed beside the reporting one ("` in crore | USD in million", Wockhardt FY2013-14): never read. */
+export type ColKind = "year" | "quarter" | "nine" | "half" | "unknown" | "foreign";
 export type Column = { end_date: string | null; kind: ColKind };
 
 const KIND_PHRASES: [RegExp, ColKind][] = [
@@ -127,16 +129,39 @@ const KIND_PHRASES: [RegExp, ColKind][] = [
 // How many columns each group header usually covers in a SEBI results layout: a quarter has three (this
 // quarter, the previous one, the same quarter last year), a nine-month or half-year period two (this year and
 // last), a full year one.
-const GROUP_SIZE: Record<ColKind, number> = { quarter: 3, nine: 2, half: 2, year: 1, unknown: 1 };
+const GROUP_SIZE: Record<ColKind, number> = { quarter: 3, nine: 2, half: 2, year: 1, unknown: 1, foreign: 1 };
+
+// A column's own currency, printed under or over its date. A report that prints a second currency beside its own (a convenience translation) heads every
+// column with one of these; the foreign ones are marked and left unread, so they cannot mix with the reporting currency's figures.
+const OWN_UNIT = /(?:`|\u20b9|rs\.?|inr)\s*in\s+(?:crores?|lakhs?|lacs?|millions?|thousands?)|\bin\s+(?:crores?|lakhs?)\b/gi;
+const FOREIGN_UNIT = /\b(?:usd|us\$|us\s+dollars?|eur|euro|gbp)\b\s*(?:in\s+)?(?:millions?|mn|thousands?)?/gi;
+
+function markForeignColumns(text: string, dates: { index: number }[], cols: Column[]): Column[] {
+  const units = [...[...text.matchAll(OWN_UNIT)].map((m) => ({ index: m.index ?? 0, foreign: false })), ...[...text.matchAll(FOREIGN_UNIT)].map((m) => ({ index: m.index ?? 0, foreign: true }))].sort((a, b) => a.index - b.index);
+  const foreign = units.filter((u) => u.foreign).length;
+  // Only when every column carries its own unit, and both currencies appear, is the layout this one.
+  if (foreign === 0 || units.length !== cols.length || foreign === units.length) return cols;
+  // Each date takes the unit printed after it and before the next date; with none there, the one printed just before it.
+  return cols.map((c, i) => {
+    const from = dates[i].index, to = i + 1 < dates.length ? dates[i + 1].index : Infinity;
+    const u = units.find((x) => x.index > from && x.index < to) ?? [...units].reverse().find((x) => x.index < from);
+    return u?.foreign ? { ...c, kind: "foreign" as ColKind } : c;
+  });
+}
 
 // The first month of a span printed as a column heading ("April 2017 - March 2018", Gammon): the column ends with the second.
 const SPAN_START = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\s*(?:-|\u2013|to)\s*(?=(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s+\d{4}\b)/gi;
 
 export function readColumns(headerLines: string[], fyStartMonth = 4): Column[] {
   const text = headerLines.join("\n").replace(SPAN_START, "");
+  const dates = [...findDates(text).filter((d) => isPeriodEdge(d.iso)), ...findFiscalYearRanges(text, fyStartMonth)].sort((a, b) => a.index - b.index);
+  const cols = readColumnKinds(text, dates);
+  return cols.length === dates.length ? markForeignColumns(text, dates, cols) : cols;
+}
+
+function readColumnKinds(text: string, dates: { index: number; iso: string }[]): Column[] {
   // A column is headed by a month's last day, or by its first for an opening balance sheet ("As at 1 April 2022"), which must be kept or the other columns shift. Any other date is
   // the day the accounts were signed (Shriram Transport FY2020-21 prints its signature block above the figures: "April 29, 2021" four times), never a column.
-  const dates = [...findDates(text).filter((d) => isPeriodEdge(d.iso)), ...findFiscalYearRanges(text, fyStartMonth)].sort((a, b) => a.index - b.index);
   if (dates.length === 0) return [];
   const phrases: { index: number; kind: ColKind }[] = [];
   for (const [re, kind] of KIND_PHRASES) for (const m of text.matchAll(re)) phrases.push({ index: m.index ?? 0, kind });
@@ -590,13 +615,17 @@ function confidenceOf(c: Candidate): Confidence {
 }
 
 /** Read a filing's statement pages into one or more periods. */
-export function autofillFromPdfPages(pages: PdfPage[], opts: AutofillOptions = {}): AutofillResult {
+export function autofillFromPdfPages(rawPages: PdfPage[], opts: AutofillOptions = {}): AutofillResult {
+  // A font stored with every character shifted (Wockhardt FY2013-14) is decoded first; see fontShift.ts.
+  const shifted = repairShiftedFont(rawPages);
+  const pages = shifted.pages;
   const fyStart = opts.fyStartMonth ?? 4;
   const selection = selectStatementPages(pages, { preferredBasis: opts.preferredBasis ?? null });
   if (!selection) {
     throw new AutofillError("No page of this file looks like a financial statement (profit and loss, balance sheet or cash flow).");
   }
   const notes: string[] = [...selection.notes];
+  if (shifted.shift != null) notes.push(`This PDF stores its text with a shifted font; ${shifted.tokens} runs were decoded (every character ${shifted.shift} codes up) and checked against real words. Brackets in those runs could not be recovered, so read negative figures against the page.`);
 
   // Never read into a field - it is prose, not a figure - but worth a pointer: real red flags often
   // show up here before they ever become a number, and nothing else in this pipeline looks at the
