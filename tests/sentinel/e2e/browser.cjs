@@ -810,7 +810,8 @@ async function ready(page, url, waitFor) {
     await a.waitForFunction(() => document.querySelector("h1")?.textContent === "Credit");
     assert.ok(await a.locator('[data-testid="exposure"]').isVisible(), "the off-balance-sheet table is always there");
     assert.ok((await a.locator('[data-testid="debt-wall"], [data-testid="credit-missing"]').count()) > 0, "a debt wall, or a sentence saying why there is none");
-    assert.equal(await a.locator("text=NaN").count(), 0);
+    // "text=NaN" would match any word holding those letters ("financing"), so look for the bare token.
+    assert.doesNotMatch(await a.locator("#sentinel-main").innerText(), /\bNaN\b/);
     assert.deepEqual(a.errors.filter((e) => e.includes("/sentinel/credit")), []);
   }, a);
 
