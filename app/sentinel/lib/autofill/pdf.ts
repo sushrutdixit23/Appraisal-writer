@@ -218,8 +218,10 @@ const NOTE_REF_TAIL = /\s+\d{1,2}\s?\([a-z]{1,2}\)$/i;
 const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
 // A schedule letter in place of a note number, before Ind AS: "Finance costs  P", "Current tax  Q(5)" (L&T FY2015-16). One capital letter, alone, at the end.
 const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\((?:\d{1,2}|[IVX]{1,4})\))?$/;
+// Two note references joined ("Depreciation and amortisation expenses  12 & 25(6)", JSW Steel FY16).
+const NOTE_PAIR_TAIL = /\s+\d{1,2}(?:\s?\(\w{1,3}\))?\s*(?:&|and|,)\s*\d{1,2}(?:\s?\(\w{1,3}\))?$/i;
 const stripNoteRefs = (label: string) => {
-  const t = label.replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
+  const t = label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
   const m = t.match(NOTE_LIST_TAIL);
   return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
 };
@@ -259,7 +261,10 @@ const WORKING_CAPITAL = new Set<string>(["trade_receivables", "trade_payables", 
 function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number): PageRead {
   const rawLines = page.text.split(/\r?\n/);
   const lines = joinWrappedLines(rawLines);
-  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (previous ? continuedStatement(lines, previous) : inferStatement(lines));
+  // A cash flow statement that opens on its first section ("A. CASH FLOW FROM OPERATING ACTIVITIES") with its title printed after the table (JSW Steel FY16,
+  // p.182) is a cash flow statement, not more of the profit and loss account before it.
+  const opensCashFlow = previous !== "cf" && rawLines.slice(0, 12).some((l) => /^\s*(?:[A-Z][.)]\s*)?cash\s+flows?\s+(?:from|used\s+in)\s+operating\s+activities\b/i.test(l));
+  const statement = statementOfHeading(rawLines.slice(0, 12).join(" ")) ?? (opensCashFlow ? "cf" : previous ? continuedStatement(lines, previous) : inferStatement(lines));
   const notes: string[] = [];
 
   // The header is whatever sits between the title and the first line item. The title itself ("... for the year
@@ -329,6 +334,14 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   if (header.some(titleDate)) {
     const without = readColumns(header.filter((l) => !titleDate(l)), fyStart);
     if (without.length >= 2 && without.length < columns.length) columns = without;
+  }
+
+  // The same year printed over both columns ("For the year ended 31.03.2016" twice, JSW Steel FY16 consolidated cash flow) is a slip in the report:
+  // a statement's second column is the year before. Without this the second column folds into the first and last year is lost.
+  if (columns.length === 2 && columns[0].end_date === columns[1].end_date && columns[0].kind === columns[1].kind && columns[0].kind === "year" && columns[0].end_date) {
+    const d = columns[0].end_date as string;
+    columns = [columns[0], { ...columns[1], end_date: `${Number(d.slice(0, 4)) - 1}${d.slice(4)}` }];
+    notes.push(`p.${page.num} prints ${d} over both columns; the second is read as the year before.`);
   }
 
   const rows: Row[] = [];

@@ -21,3 +21,11 @@ test("the column heads give two columns when the title repeats the first date", 
   const cols = readColumns(["As at 31-3-2016", "As at 31-3-2015"]);
   assert.equal(cols.length, 2);
 });
+
+test("two joined note references are taken off the label", async () => {
+  const { autofillFromPdfPages } = await import("../../app/sentinel/lib/autofill/pdf");
+  const page = { num: 1, text: ["Statement of Profit and Loss for the year ended 31.03.2016", "Note No. For the year ended 31.03.2016 For the year ended 31.03.2015", "Revenue from operations \t19 \t40,858.96 \t50,393.31", "Finance costs \t23 \t2,687.34 \t2,908.69", "Depreciation and amortisation expenses \t12 & 25(6) \t2,551.45 \t2,784.50", "Profit before tax \t(5,066.53) \t3,248.92"].join("\n") };
+  const r = autofillFromPdfPages([page]);
+  const fy16 = r.periods.find((p) => p.period_end_date === "2016-03-31");
+  assert.equal(fy16?.fields.depreciation_amortisation?.value, 2551.45);
+});
