@@ -1,6 +1,6 @@
 name: Before and after screenshots
 # Temporary, on this branch only: screenshots of the latest Sentinel build (claude/sentinel-latest = main + PRs 82 to 89) on real
-# companies, committed back here. Run 4.
+# companies, committed back here. Run 5: the final site check (main + PRs 90 to 94), every page and the public page.
 on:
   push:
     branches: [claude/sentinel-shots]
@@ -28,7 +28,10 @@ jobs:
           cd latest
           (node scripts/demo.mjs --real > ../demo-latest.log 2>&1 &)
           for i in $(seq 1 120); do curl -sf http://localhost:3100/demo-signin > /dev/null && break; sleep 3; done
-          node ../shots-tool/latest.cjs ../shots/latest
+          (cd site && python3 -m http.server 8080 > /dev/null 2>&1 &)
+          for i in $(seq 1 20); do curl -sf http://localhost:8080/ > /dev/null && break; sleep 1; done
+          rm -rf ../shots/site-check
+          node ../shots-tool/site-check.cjs ../shots/site-check
       - name: Commit the screenshots to this branch
         if: always()
         run: |
