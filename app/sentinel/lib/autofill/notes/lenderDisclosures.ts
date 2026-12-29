@@ -78,6 +78,8 @@ export function readOwnedFund(pages: PdfPage[]): { page: number; source: string 
 
 export type MaturityPattern = {
   page: number; month: { in: number; out: number }; year: { in: number; out: number }; rows: string[];
+  /** Rows printed one figure short, read in printed order (see bucketRows). */
+  short_rows?: string[];
   /** Each bucket's money due in and out, in the table's own unit, with how many buckets fall within a month and within a year: what the Credit page draws. */
   buckets?: { in: number[]; out: number[]; month: number; year: number };
   /** The unit the table states for itself ("in Lakh", "In Crore"), when it does. */
@@ -101,8 +103,9 @@ const cellValue = (t: string): number => (/^[-\u2013\u2014]$/.test(t) ? 0 : toNu
 
 /** The table's rows, whether a row is one line, has its label on the line above, or is printed one figure to a line. `label` is the words on the row's own line, joined
  * to the line above when they cannot be placed alone ("Advances" / "(Receivables under financing activity) 7,748.07 ...", "Foreign currency" / "assets - - -"). */
-function bucketRows(block: string, width: number): { label: string; cells: number[]; text: string }[] {
-  const out: { label: string; cells: number[]; text: string }[] = [];
+function bucketRows(block: string, width: number): { label: string; cells: number[]; text: string; short?: boolean }[] {
+  const out: { label: string; cells: number[]; text: string; short?: boolean }[] = [];
+  const name = (l: string) => (sideOf(l) || NO_SIDE.test(l) ? l : `${above} ${l}`.trim());
   let above = "", label = "", cells: number[] = [], text: string[] = [];
   for (const line of block.split("\n")) {
     const tokens = line.trim().split(/\s+/).filter(Boolean);
@@ -113,11 +116,19 @@ function bucketRows(block: string, width: number): { label: string; cells: numbe
     if (words) {
       // New words end whatever was being collected: a row that never filled its buckets is a heading ("Over 1") or is not a row.
       if (label && !cells.length) above = label;
+      // One figure short, and the rest add up to its total: the missing figure is a dash the text layer dropped (DHFL FY2017-18, Foreign Currency
+      // Liabilities, p.215). Which bucket it sat in is not printed, so the figures are taken in printed order, which puts the most money in the early buckets.
+      else if (label && cells.length === width - 1 && cells[cells.length - 1] > 0) {
+        const total = cells[cells.length - 1], rest = cells.slice(0, -1);
+        // Short and not adding up is a row that cannot be placed: its cells are left one short, so the table reader refuses the table rather than drop the row.
+        const fits = Math.abs(rest.reduce((a, b) => a + b, 0) - total) <= Math.max(2, total * 0.002);
+        out.push({ label: name(label), cells: fits ? [...rest, 0, total] : cells, text: text.join(" "), short: true });
+      }
       label = words; cells = []; text = [];
     }
     if (figures.length) { cells.push(...figures.map(cellValue)); text.push(line.trim()); }
     if (cells.length === width) {
-      out.push({ label: sideOf(label) || NO_SIDE.test(label) ? label : `${above} ${label}`.trim(), cells, text: text.join(" ") });
+      out.push({ label: name(label), cells, text: text.join(" ") });
       above = ""; label = ""; cells = []; text = [];
     }
   }
@@ -166,9 +177,10 @@ function readBlock(block: string, n: number, monthBuckets: number, long: number)
   const used = new Set<string>();
   const sum = { month: { in: 0, out: 0 }, year: { in: 0, out: 0 } };
   const per = { in: new Array<number>(n).fill(0), out: new Array<number>(n).fill(0) };
-  const rows: string[] = [];
+  const rows: string[] = [], shortRows: string[] = [];
   let advances = false, owed = false;
   for (const row of bucketRows(block, n + 1)) {
+    if (row.cells.length !== n + 1) { if (sideOf(row.label)) return null; continue; }
     const total = row.cells[n], buckets = row.cells.slice(0, n);
     const key = row.label.toLowerCase().replace(/[^a-z]/g, "");
     if (used.has(key)) break; // last year's table follows with the same rows
@@ -183,8 +195,9 @@ function readBlock(block: string, n: number, monthBuckets: number, long: number)
     if (/advance/i.test(row.label)) advances = true; // "Advance", singular, in DHFL FY2017-18
     if (side === "out" && total > 0) owed = true;
     rows.push(`${row.label}: ${row.cells.map(f2).join(" ")}`);
+    if (row.short) shortRows.push(row.label);
   }
-  return advances && owed ? { ...sum, rows, buckets: { in: per.in, out: per.out, month: monthBuckets, year: n - long } } : null;
+  return advances && owed ? { ...sum, rows, ...(shortRows.length ? { short_rows: shortRows } : {}), buckets: { in: per.in, out: per.out, month: monthBuckets, year: n - long } } : null;
 }
 
 // ---- what they say -------------------------------------------------------------------------------------------------------------------
@@ -209,7 +222,8 @@ export function lenderDisclosureFindings(pages: PdfPage[], lender: boolean): Not
   if (m) {
     const gap = (x: { in: number; out: number }) => (x.out > 0 ? (x.out - x.in) / x.out : 0);
     const month = gap(m.month), year = gap(m.year);
-    const words = `Rows, in the table's own unit: ${m.rows.join(" / ")}`;
+    const short = m.short_rows?.length ? ` ${m.short_rows.join(", ")} printed one figure short and is read in printed order, the earliest buckets first.` : "";
+    const words = `Rows, in the table's own unit: ${m.rows.join(" / ")}.${short}`;
     const omits = "The note leaves out cash in hand and undrawn bank lines, so read it with the liquidity note.";
     if (month > 0.2) out.push({ id: "lender_alm_month", severity: "medium", page: m.page, title: `Within a month, ${Math.round(month * 100)}% of what falls due is not covered by what falls in`, detail: `Due out ${f2(m.month.out)}, due in ${f2(m.month.in)}. RBI's limit for an NBFC's 15-30 day bucket is 20%. ${omits} ${words}` });
     if (year >= 0.1) out.push({ id: "lender_alm_year", severity: "medium", page: m.page, title: `Within a year, ${Math.round(year * 100)}% of what falls due is not covered by what falls in`, detail: `Due out ${f2(m.year.out)}, due in ${f2(m.year.in)}: it borrows short to lend long and must refinance the difference. ${omits} ${words}` });

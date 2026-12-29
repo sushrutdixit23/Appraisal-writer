@@ -762,12 +762,12 @@ async function ready(page, url, waitFor) {
     // First line only: a count beside an item (drafts waiting) is not part of its name. A tyre maker has no Retail performance page.
     const firstLines = (xs) => xs.map((x) => x.split("\n")[0].trim());
     const links = firstLines(await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts());
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "Credit", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = firstLines(await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts());
-    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "Credit", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   }, a);
 
   await check("Shell: on a 1366 x 768 laptop every page of the project and Sign out fit on screen, and a shorter window scrolls only the middle", async () => {
@@ -800,6 +800,19 @@ async function ready(page, url, waitFor) {
       await p.getByText("More", { exact: true }).click();
       assert.ok(await p.getByRole("link", { name: "Confidence calibration" }).isVisible());
     } finally { await lap.close(); }
+  }, a);
+
+  await check("Credit: the page opens from the side nav, shows what was read, and says plainly what was not", async () => {
+    await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
+    await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Credit", exact: true }).click();
+    // Overview names "When borrowings fall due" among the notes it read, so wait for the Credit page itself.
+    await a.waitForURL(/\/sentinel\/credit\?/);
+    await a.waitForFunction(() => document.querySelector("h1")?.textContent === "Credit");
+    assert.ok(await a.locator('[data-testid="exposure"]').isVisible(), "the off-balance-sheet table is always there");
+    assert.ok((await a.locator('[data-testid="debt-wall"], [data-testid="credit-missing"]').count()) > 0, "a debt wall, or a sentence saying why there is none");
+    // "text=NaN" would match any word holding those letters ("financing"), so look for the bare token.
+    assert.doesNotMatch(await a.locator("#sentinel-main").innerText(), /\bNaN\b/);
+    assert.deepEqual(a.errors.filter((e) => e.includes("/sentinel/credit")), []);
   }, a);
 
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {

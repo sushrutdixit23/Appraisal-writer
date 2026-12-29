@@ -35,6 +35,7 @@ export function projectNav(projectId: string, canWrite: boolean, opts: { sector?
       label: "Read",
       items: [
         { href: `/sentinel/statements${w}`, label: "Statements", icon: "statements" as const, hint: "Income statement, balance sheet and cash flow by period" },
+        { href: `/sentinel/credit${w}`, label: "Credit", icon: "credit" as const, hint: "Can it repay: when borrowings fall due, debt service cover, and what sits off the balance sheet", keywords: "debt wall maturity dscr debt service coverage repayment refinancing contingent liabilities related party guarantees lender" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", icon: "kpi" as const, hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
         ...(retail ? [{ href: `/sentinel/performance${w}`, label: "Retail performance", icon: "retail" as const, hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" } as NavItem] : []),
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", icon: "peers" as const, hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },

@@ -15,7 +15,7 @@ const OUT = args.indexOf("--out") >= 0 ? args[args.indexOf("--out") + 1] : "";
 const A = IDS.alpha;
 const PAGES = [
   "/sentinel/projects", `/sentinel/projects/${A}`, `/sentinel/projects/${A}/import`, `/sentinel/projects/${A}/settings`,
-  `/sentinel/statements?workspace=${A}`, `/sentinel/kpi?workspace=${A}`, `/sentinel/analysis?workspace=${A}`, `/sentinel/covenants?workspace=${A}`,
+  `/sentinel/statements?workspace=${A}`, `/sentinel/kpi?workspace=${A}`, `/sentinel/credit?workspace=${A}`, `/sentinel/analysis?workspace=${A}`, `/sentinel/covenants?workspace=${A}`,
   `/sentinel/reviews?workspace=${A}`, `/sentinel/export?workspace=${A}`, `/sentinel/add-period?workspace=${A}`, `/sentinel/data-entry?workspace=${A}`,
   "/sentinel/digest", "/sentinel/portfolio", "/sentinel/executive", "/sentinel/calendar", "/sentinel/calibration", "/sentinel/results", "/sentinel/new-project",
 ];
