@@ -220,8 +220,10 @@ const NOTE_LIST_TAIL = /(?:\s+(?:\d{1,2}(?:\.\d{1,2}){1,2},?|and|&))+$/i;
 const SCHEDULE_REF_TAIL = /\s+[A-Z](?:\((?:\d{1,2}|[IVX]{1,4})\))?$/;
 // Two note references joined ("Depreciation and amortisation expenses  12 & 25(6)", JSW Steel FY16).
 const NOTE_PAIR_TAIL = /\s+\d{1,2}(?:\s?\(\w{1,3}\))?\s*(?:&|and|,)\s*\d{1,2}(?:\s?\(\w{1,3}\))?$/i;
+// A note number with a letter ("Equity share capital  23A  16,407", Cholamandalam FY21).
+const NOTE_LETTER_TAIL = /\s+\d{1,2}[A-Z]$/;
 const stripNoteRefs = (label: string) => {
-  const t = label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
+  const t = label.replace(NOTE_PAIR_TAIL, "").replace(NOTE_REF_TAIL, "").replace(NOTE_LETTER_TAIL, "").replace(SCHEDULE_REF_TAIL, "");
   const m = t.match(NOTE_LIST_TAIL);
   return m && /\d\.\d/.test(m[0]) ? t.slice(0, m.index).trim() : t;
 };
@@ -498,25 +500,60 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     ];
     let open: Target | null = null;
     let inAssets = false;
+    // A section's total is its first bare line, except a bare line that carries the figures of a label wrapped over the lines above it, or that adds up such
+    // lines (Tata Steel FY16 prints trade payables to micro and to other enterprises as wrapped labels with bare figures, 20.68 and 20,367.57, then their
+    // sum, 20,388.25, all before the section's 50,556.56). Every bare line is also kept, to find the grand total when the report labels it nowhere (Tata
+    // Steel: 1,63,250.01 printed under the liabilities and again under the assets).
+    const bare: { tokens: string[]; line: string; inAssets: boolean }[] = [];
+    const labelledTotals: string[][] = [];
+    let prev: "text" | "row" | "bare" = "row";
+    let chain: number[] = [];
     for (const raw of mergeSplitFigures(rawLines)) {
       const line = raw.trim();
       if (!line) continue;
       const r = splitRow(line);
       if (!r) {
         const head = normaliseLabel(line).replace(/^(?:i|ii|iii|iv) /, "");
-        if (head === "assets") { inAssets = true; open = null; continue; }
+        if (head === "assets") { inAssets = true; open = null; prev = "row"; chain = []; continue; }
         const section = SECTIONS.find((x) => x.heading.test(head));
-        if (section) { open = section.target; if (section.assets) inAssets = true; }
+        if (section) { open = section.target; if (section.assets) inAssets = true; prev = "row"; chain = []; continue; }
+        prev = "text";
         continue;
       }
       const label = normaliseLabel(r.label);
-      if (label === "" && open && r.tokens.length === cols) {
-        candidates.push({ target: open, weight: 2, sum: false, row: { label: "(section total, printed with no label)", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
-        open = null;
-      } else if (label === "total" && r.tokens.length === cols) {
+      if (label === "" && r.tokens.length === cols) {
+        bare.push({ tokens: r.tokens, line, inAssets });
+        const v = tokenValue(r.tokens[0]);
+        const sum = chain.reduce((n, x) => n + x, 0);
+        if (prev === "text") chain.push(v);
+        else if (chain.length >= 2 && Math.abs(sum - v) <= Math.max(0.02, Math.abs(v) * 1e-6)) chain = [];
+        else if (open) {
+          candidates.push({ target: open, weight: 2, sum: false, row: { label: "(section total, printed with no label)", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+          open = null;
+          chain = [];
+        }
+        prev = "bare";
+        continue;
+      }
+      if (label === "total" && r.tokens.length === cols) {
         candidates.push({ target: inAssets ? "total_assets" : "total_equity_and_liabilities", weight: 2, sum: false, row: { label: "TOTAL", tokens: r.tokens, text: line }, page: page.num, values: r.tokens.map(tokenValue), aligned: true });
+        if (!inAssets) labelledTotals.push(r.tokens);
         open = null;
       }
+      chain = [];
+      prev = "row";
+    }
+    const key = (t: string[]) => t.join(" ");
+    const grand = new Set([...bare.filter((b) => !b.inAssets).map((b) => key(b.tokens)), ...labelledTotals.map(key)].filter((k) => bare.some((a) => a.inAssets && key(a.tokens) === k)));
+    const asset = bare.find((b) => b.inAssets && grand.has(key(b.tokens)));
+    const liabSide = bare.find((b) => !b.inAssets && grand.has(key(b.tokens)));
+    // The liabilities side of the same total, so that minority interest and other sections between equity and the liabilities are counted (Tata Steel: preference
+    // shares, hybrid securities and minority interest, 3,949.24 crore).
+    if (liabSide && !candidates.some((c) => c.target === "total_equity_and_liabilities")) {
+      candidates.push({ target: "total_equity_and_liabilities", weight: 1, sum: false, row: { label: "(the same unlabelled total closes both halves of the balance sheet)", tokens: liabSide.tokens, text: liabSide.line }, page: page.num, values: liabSide.tokens.map(tokenValue), aligned: true });
+    }
+    if (asset && !candidates.some((c) => c.target === "total_assets")) {
+      candidates.push({ target: "total_assets", weight: 1, sum: false, row: { label: "(the same unlabelled total closes both halves of the balance sheet)", tokens: asset.tokens, text: asset.line }, page: page.num, values: asset.tokens.map(tokenValue), aligned: true });
     }
   }
   return { page: page.num, statement, columns, candidates, noteColumn, notes };

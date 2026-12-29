@@ -16,6 +16,8 @@ export type StatementKind = "pl" | "bs" | "cf";
 
 /** Lines that are read for a cross-check or summed into a field, but are not fields themselves. */
 export type HelperKey =
+  | "share_capital"
+  | "other_equity"
   | "pre_exceptional_pbt"
   | "post_exceptional_pbt"
   | "total_non_current_liabilities"
@@ -158,6 +160,9 @@ export const RULES: Rule[] = [
   R("current_liabilities", "bs", /^total current liabilities$/, 5),
   R("total_liabilities", "bs", /^total liabilities$/, 5),
   R("total_equity_and_liabilities", "bs", /^total (equity and liabilities|liabilities and equity)$/, 5),
+  // The two lines of equity, for a balance sheet that prints their sum with no label (Bajaj Finance FY21: "Equity share capital", "Other equity", then a bare total).
+  R("share_capital", "bs", /^(equity )?share capital$/, 4),
+  R("other_equity", "bs", /^(other equity|reserves and surplus)$/, 4),
   R("trade_payables", "bs", /^trade payables?$/, 4),
   R("trade_payables", "bs", /^sundry creditors$/, 3),
   // The label often wraps AFTER the figures ("... micro enterprises and small" / "enterprises"), so a truncated label must match too.
@@ -267,7 +272,7 @@ export function matchFieldHeader(header: string): NumericField | null {
   return null;
 }
 
-const HELPERS = new Set<string>(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPERS = new Set<string>(["share_capital", "other_equity", "pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
 export const isHelper = (t: Target): t is HelperKey => HELPERS.has(t);
 
 const KEY_ALIASES: Record<string, NumericField> = {

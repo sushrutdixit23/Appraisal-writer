@@ -196,7 +196,9 @@ export function selectStatementPages(
   // nothing changes for it.
   const primaries = scored
     .map((p) => ({ p, ...primaryStatement(p.text) }))
-    .filter((x) => x.primary && x.p.numericRows >= 4 && x.p.items >= 2);
+    // A page that says it continues the balance sheet ("Consolidated Balance Sheet (Contd.)", Bajaj Finance FY21 p.237) can hold only the equity lines,
+    // which are not among the line items counted, so it is kept on its own word.
+    .filter((x) => x.primary && x.p.numericRows >= 4 && (x.p.items >= 2 || /balance\s+sheet\s*\(\s*cont(?:d|inued)\.?\s*\)/i.test(x.p.text)));
   if (primaries.length >= 2) {
     // An Indian report often titles only its group statements ("Consolidated Statement of Profit and Loss") and prints the company's own as plain
     // "Statement of Profit and Loss" (L&T). When some statement titles say consolidated and none says standalone, a titled page that says neither is

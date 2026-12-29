@@ -60,6 +60,16 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     }
   }
 
+  // Total equity printed as share capital and other equity with an unlabelled sum under them (Bajaj Finance FY21): the two lines added. Where the statement's
+  // own total of equity and liabilities is read too, the sum must leave a positive remainder for the liabilities, or it is not used.
+  if (!f.total_equity && raw["share_capital"] && raw["other_equity"]) {
+    const sc = raw["share_capital"]!, oe = raw["other_equity"]!, tel = raw["total_equity_and_liabilities"];
+    const value = Math.round((sc.value + oe.value) * 100) / 100;
+    // Against the statement's own total, the sum must leave room for the liabilities and be more than a sliver of it (a stray "Share capital" row from a
+    // notes table gave Cholamandalam 5,376 lakh against 74,54,842 lakh).
+    if (!tel || (value < tel.value && Math.abs(value) >= tel.value * 0.005)) f.total_equity = derivedHit(value, [sc.source, oe.source], "share capital + other equity (the equity attributable to the owners; non-controlling interests, where printed, are not included)", "low");
+  }
+
   // Total liabilities (excluding equity): printed, or the two printed sub-totals, or assets less equity.
   if (!f.total_liabilities) {
     const ncl = raw["total_non_current_liabilities"], cl = raw["current_liabilities"];
