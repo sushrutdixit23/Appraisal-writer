@@ -10,7 +10,7 @@ FAKE_BACKEND_READY http://127.0.0.1:4010
 
    ▲ Next.js 15.5.31
    - Local:        http://localhost:3100
-   - Network:      http://10.1.1.130:3100
+   - Network:      http://10.1.0.137:3100
 
  ✓ Starting...
 Attention: Next.js now collects completely anonymous telemetry regarding usage.
@@ -18,648 +18,649 @@ This information is used to shape Next.js' roadmap and prioritize features.
 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
 https://nextjs.org/telemetry
 
- ✓ Ready in 1376ms
+ ✓ Ready in 1582ms
  ○ Compiling /demo-signin ...
- ✓ Compiled /demo-signin in 3s (629 modules)
- GET /demo-signin 200 in 3356ms
+ ✓ Compiled /demo-signin in 2.7s (629 modules)
+ GET /demo-signin 200 in 3257ms
 
   Open  http://localhost:3100/demo-signin   (real and fictional data; Ctrl+C stops both servers)
 
  ○ Compiling /middleware ...
- ✓ Compiled /middleware in 556ms (166 modules)
+ ✓ Compiled /middleware in 579ms (166 modules)
  ○ Compiling /sentinel/projects ...
- ✓ Compiled /sentinel/projects in 3.3s (1798 modules)
- GET /sentinel/projects 200 in 3668ms
- ✓ Compiled /sentinel/sign-in in 285ms (1755 modules)
- GET /sentinel/sign-in 200 in 398ms
- GET /demo-signin 200 in 134ms
- GET /sentinel/projects 200 in 57ms
- GET /sentinel/projects 200 in 157ms
+ ⨯ Failed to download `Source Serif 4` from Google Fonts. Using fallback font instead.
+
+Cannot read properties of null (reading '1')}
+ ✓ Compiled /sentinel/projects in 3.2s (1798 modules)
+ GET /sentinel/projects 200 in 3537ms
+ ✓ Compiled /sentinel/sign-in in 294ms (1755 modules)
+ GET /sentinel/sign-in 200 in 385ms
+ GET /demo-signin 200 in 101ms
+ GET /sentinel/projects 200 in 45ms
+ GET /sentinel/projects 200 in 105ms
  ○ Compiling /sentinel/projects/[id] ...
- ✓ Compiled /sentinel/projects/[id] in 1441ms (1882 modules)
- GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 2182ms
+ ✓ Compiled /sentinel/projects/[id] in 1344ms (1882 modules)
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 2068ms
  ○ Compiling /api/sentinel/covenants ...
- ✓ Compiled /api/sentinel/covenants in 615ms (1955 modules)
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 830ms
- ✓ Compiled /api/sentinel/decisions in 388ms (1988 modules)
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 515ms
- ✓ Compiled /sentinel/statements in 444ms (2015 modules)
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 795ms
+ ✓ Compiled /api/sentinel/covenants in 646ms (1955 modules)
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 813ms
+ ✓ Compiled /api/sentinel/decisions in 394ms (1988 modules)
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 505ms
+ ✓ Compiled /sentinel/statements in 437ms (2015 modules)
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 706ms
  ○ Compiling /sentinel/kpi ...
- ✓ Compiled /sentinel/kpi in 805ms (2050 modules)
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 1131ms
- ✓ Compiled /sentinel/analysis in 423ms (2061 modules)
- GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 639ms
- ✓ Compiled /sentinel in 446ms (2074 modules)
- GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 656ms
+ ✓ Compiled /sentinel/kpi in 583ms (2050 modules)
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 839ms
+ ✓ Compiled /sentinel/analysis in 435ms (2061 modules)
+ GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 640ms
+ ✓ Compiled /sentinel in 399ms (2074 modules)
+ GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 560ms
  ○ Compiling /api/sentinel/review-links ...
- ✓ Compiled /api/sentinel/review-links in 793ms (2082 modules)
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 896ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 905ms
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 52ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 47ms
- ✓ Compiled /sentinel/covenants in 453ms (2089 modules)
- GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 641ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 73ms
+ ✓ Compiled /api/sentinel/review-links in 740ms (2082 modules)
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 830ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 836ms
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 50ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 46ms
+ ✓ Compiled /sentinel/covenants in 411ms (2089 modules)
+ GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 569ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 57ms
  ○ Compiling /sentinel/reviews ...
- ✓ Compiled /sentinel/reviews in 537ms (2098 modules)
- GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 733ms
- ○ Compiling /sentinel/export ...
- ✓ Compiled /sentinel/export in 506ms (2109 modules)
- GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 743ms
+ ✓ Compiled /sentinel/reviews in 536ms (2098 modules)
+ GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 697ms
+ ✓ Compiled /sentinel/export in 465ms (2109 modules)
+ GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 664ms
  ○ Compiling /sentinel/digest ...
- ✓ Compiled /sentinel/digest in 552ms (2130 modules)
- GET /sentinel/digest 200 in 789ms
- ✓ Compiled /api/sentinel/requests in 466ms (2132 modules)
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 588ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 590ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 591ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 593ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 593ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 597ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 68ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 94ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 96ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 97ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 99ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 100ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 95ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 72ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 113ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 114ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 115ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 117ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 86ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 93ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 96ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 98ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 100ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 102ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 100ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 119ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 88ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 134ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 135ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 137ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 126ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 116ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 127ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 108ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 130ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 132ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 154ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 134ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 125ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 104ms
- ✓ Compiled /api/sentinel/filings in 484ms (2139 modules)
- GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 600ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 602ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 604ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 59ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 90ms
+ ✓ Compiled /sentinel/digest in 538ms (2130 modules)
+ GET /sentinel/digest 200 in 709ms
+ ✓ Compiled /api/sentinel/requests in 441ms (2132 modules)
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 548ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 551ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 553ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 554ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 556ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 558ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 58ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 83ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 87ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 88ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 89ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 91ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 91ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 69ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 110ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 112ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 114ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 115ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 85ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 94ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 101ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 108ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 110ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 111ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 103ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 126ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 98ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 119ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 121ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 123ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 121ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 113ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 137ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 161ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 163ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 165ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 150ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 137ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 124ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 80ms
+ ✓ Compiled /api/sentinel/filings in 474ms (2139 modules)
+ GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 585ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 587ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 590ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 53ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 89ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 92ms
  GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000023 200 in 92ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 94ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 94ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 72ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 113ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 115ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 115ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 116ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 100ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 100ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 100ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 102ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 103ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 104ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 98ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 87ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 91ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 93ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 96ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 86ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 86ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 91ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 116ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 107ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 107ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 109ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 110ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 112ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 95ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 84ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 56ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 57ms
- ✓ Compiled /api/sentinel/facilities in 482ms (2143 modules)
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 589ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 591ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 592ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 593ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 595ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 597ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 49ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 95ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 96ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 88ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 70ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 105ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 108ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 108ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 109ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 87ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 131ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 129ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 131ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 133ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 135ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 145ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 95ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 100ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 102ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 104ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 105ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 122ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 117ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 149ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 151ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 153ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 154ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 137ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 96ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 96ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 98ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 100ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 101ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 102ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 92ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 64ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 66ms
+ ○ Compiling /api/sentinel/facilities ...
+ ✓ Compiled /api/sentinel/facilities in 518ms (2143 modules)
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 629ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 628ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 629ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 631ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 633ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 637ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 45ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000025 200 in 87ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000026 200 in 89ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000004 200 in 91ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000005 200 in 93ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000006 200 in 94ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 92ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 72ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 107ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 109ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 109ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 111ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 93ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 123ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 147ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 149ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 150ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 152ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 135ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 110ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 85ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 87ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 94ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 86ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000033 200 in 85ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 87ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 92ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 134ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 119ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 92ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 94ms
- ○ Compiling /api/sentinel/holdings ...
- ✓ Compiled /api/sentinel/holdings in 510ms (2147 modules)
- GET /api/sentinel/holdings 200 in 612ms
- ○ Compiling /api/sentinel/alerts ...
- ✓ Compiled /api/sentinel/alerts in 601ms (2165 modules)
- GET /api/sentinel/alerts 200 in 714ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 69ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 96ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 98ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 99ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 101ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 94ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 99ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 143ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 145ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 147ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 148ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 112ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 97ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 133ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 134ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 136ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 137ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 142ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 122ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000013&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 141ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 143ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 144ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 126ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000015&summary=1 200 in 124ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 130ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 110ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 130ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 134ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 163ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 135ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 135ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 126ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 156ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 154ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 132ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 131ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 112ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 97ms
- GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 278ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 37ms
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 34ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 91ms
- ○ Compiling /sentinel/credit ...
- ✓ Compiled /sentinel/credit in 1225ms (2159 modules)
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 1474ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 70ms
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 103ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 66ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 85ms
- ○ Compiling /sentinel/projects ...
- ✓ Compiled /sentinel/projects in 1715ms (1264 modules)
- GET /sentinel/projects 200 in 2034ms
- ✓ Compiled /sentinel/sign-in in 424ms (1269 modules)
- GET /sentinel/sign-in 200 in 550ms
- ○ Compiling /demo-signin ...
- ✓ Compiled /demo-signin in 840ms (1269 modules)
- GET /demo-signin 200 in 995ms
- GET /sentinel/projects 200 in 63ms
- GET /sentinel/projects 200 in 154ms
- GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 276ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 90ms
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 54ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 105ms
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 95ms
- ✓ Compiled /sentinel/analysis in 284ms (1221 modules)
- GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 527ms
- ○ Compiling /sentinel ...
- ✓ Compiled /sentinel in 699ms (1217 modules)
- GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 900ms
- ✓ Compiled /api/sentinel/review-links in 385ms (1220 modules)
- ✓ Compiled (1225 modules)
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 877ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 883ms
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 52ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 47ms
- ✓ Compiled /sentinel/covenants in 340ms (1230 modules)
- GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 555ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 64ms
- ✓ Compiled /sentinel/reviews in 427ms (1236 modules)
- GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 623ms
- ✓ Compiled /sentinel/export in 392ms (1243 modules)
- GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 642ms
- ✓ Compiled /sentinel/digest in 416ms (1255 modules)
- GET /sentinel/digest 200 in 644ms
- ✓ Compiled /api/sentinel/requests in 394ms (1257 modules)
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 529ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 529ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 533ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 534ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 534ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 539ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 69ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 94ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 96ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 97ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 99ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 97ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 94ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 68ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 115ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 120ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 122ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 123ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 103ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 121ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 99ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 147ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 149ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 151ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 133ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 148ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 163ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 137ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 160ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 162ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 191ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 142ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 139ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 131ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 156ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 157ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 132ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 128ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 109ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 94ms
- ○ Compiling /api/sentinel/filings ...
- ✓ Compiled /api/sentinel/filings in 947ms (1264 modules)
- GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 1083ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 1085ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 1087ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 58ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 84ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 86ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000023 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 70ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 73ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 75ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 76ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 78ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 79ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 77ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 68ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 71ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 72ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 74ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 75ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 78ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 62ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 63ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 64ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 66ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 66ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 72ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 63ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 62ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 64ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 65ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 67ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 74ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 69ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 68ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 70ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 72ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 73ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 74ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 48ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 46ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 48ms
- ✓ Compiled /api/sentinel/facilities in 411ms (1268 modules)
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 541ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 543ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 545ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 545ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 544ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 550ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 51ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000025 200 in 86ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000026 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000004 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000005 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000006 200 in 93ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 81ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 71ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 108ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 110ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 111ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 111ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 85ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 86ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 104ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 93ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 95ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 96ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 87ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000033 200 in 87ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 95ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 77ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 60ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 62ms
- ✓ Compiled /api/sentinel/holdings in 444ms (1272 modules)
- GET /api/sentinel/holdings 200 in 554ms
- ✓ Compiled /api/sentinel/alerts in 486ms (1290 modules)
- GET /api/sentinel/alerts 200 in 656ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 78ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 102ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 105ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 106ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 107ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 109ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 92ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 75ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 118ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 120ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 122ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 123ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 98ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 95ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 96ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 97ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 100ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 115ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000013&summary=1 200 in 90ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 140ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 142ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 143ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 127ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000015&summary=1 200 in 121ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 129ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 108ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 129ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 130ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 157ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 131ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 131ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 117ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 152ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 154ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 125ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 118ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 112ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 92ms
- GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 270ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 62ms
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 37ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 89ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 95ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 120ms
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 143ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 82ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 85ms
- GET /sentinel/projects 200 in 103ms
- GET /sentinel/sign-in 200 in 42ms
- GET /demo-signin 200 in 77ms
- GET /sentinel/projects 200 in 49ms
- GET /sentinel/projects 200 in 98ms
- GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 154ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 43ms
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 31ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 73ms
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 95ms
- GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 84ms
- GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 82ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 97ms
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 81ms
- GET /api/sentinel/comments?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 58ms
- GET /api/sentinel/review-links?investigation_id=aba97d0a-7ab0-44a2-a61a-c3d404709c65 200 in 59ms
- GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 79ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 49ms
- GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 81ms
- GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 86ms
- GET /sentinel/digest 200 in 369ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 80ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 115ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 117ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 118ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 120ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 122ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 87ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 78ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 81ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 82ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 81ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 83ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 93ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 86ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 86ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 88ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 89ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 91ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 88ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 70ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 70ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 72ms
- GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 73ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 75ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 82ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 81ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 81ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 85ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 87ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 88ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 89ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 58ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 102ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 103ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 105ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 107ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 101ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 81ms
- GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 69ms
- GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 71ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 56ms
- GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 68ms
- GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 69ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 51ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 84ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 85ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000023 200 in 87ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 89ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 74ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 104ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 108ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 109ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 111ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 83ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 86ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 88ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 90ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 92ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 107ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 102ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 121ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 123ms
- GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 125ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 130ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 155ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 132ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 173ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 181ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 186ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 201ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 433ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 395ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 294ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 294ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 296ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 298ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 93ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 101ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 73ms
- GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 74ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 54ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 90ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 83ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000025 200 in 66ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000026 200 in 98ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000004 200 in 100ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000005 200 in 101ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000006 200 in 102ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 77ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 83ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 84ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 85ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 87ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 103ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 92ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 98ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 100ms
- GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 101ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 103ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 104ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 84ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 86ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 88ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 98ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 87ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 76ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 81ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 84ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 88ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 90ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 86ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 74ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 101ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 103ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 104ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 105ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 100ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 124ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 129ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 131ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 133ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 134ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 100ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 96ms
  GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000033 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 89ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 92ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 91ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 82ms
- GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 59ms
- GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 59ms
- GET /api/sentinel/holdings 200 in 34ms
- GET /api/sentinel/alerts 200 in 36ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 51ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 88ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 90ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 90ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 92ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 94ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 91ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 79ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 118ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 120ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 122ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 123ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 80ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 93ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 94ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 96ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 97ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 99ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 123ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 91ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 93ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 94ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 99ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 63ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 65ms
+ ○ Compiling /api/sentinel/holdings ...
+ ✓ Compiled /api/sentinel/holdings in 581ms (2147 modules)
+ GET /api/sentinel/holdings 200 in 683ms
+ ○ Compiling /api/sentinel/alerts ...
+ ✓ Compiled /api/sentinel/alerts in 558ms (2165 modules)
+ GET /api/sentinel/alerts 200 in 679ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 70ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 94ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 96ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 97ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 106ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 108ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 94ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 71ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 144ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 146ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 146ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 147ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 118ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 122ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 100ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 102ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 104ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 106ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 101ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 112ms
  GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000013&summary=1 200 in 91ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 138ms
- GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 140ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 141ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 128ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 139ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 141ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 143ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 132ms
  GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000015&summary=1 200 in 123ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 128ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 115ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 131ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 133ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 162ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 146ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 149ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 141ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 165ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 172ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 127ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 130ms
- GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 106ms
- GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 86ms
- GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 126ms
- GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 33ms
- GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 27ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 70ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 71ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 80ms
- GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 66ms
- GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 67ms
- GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 84ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 137ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 133ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 149ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 151ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 170ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 153ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 151ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 130ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 159ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 168ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 131ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 133ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 117ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 113ms
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 313ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 39ms
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 33ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 84ms
+ ○ Compiling /sentinel/credit ...
+ ✓ Compiled /sentinel/credit in 2.1s (2159 modules)
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 2326ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 83ms
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 81ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 65ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 118ms
+ ✓ Compiled /sentinel/projects in 438ms (1273 modules)
+ GET /sentinel/projects 200 in 639ms
+ ✓ Compiled /sentinel/sign-in in 487ms (1278 modules)
+ GET /sentinel/sign-in 200 in 742ms
+ ✓ Compiled /demo-signin in 459ms (1274 modules)
+ GET /demo-signin 200 in 579ms
+ GET /sentinel/projects 200 in 49ms
+ GET /sentinel/projects 200 in 125ms
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 218ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 73ms
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 48ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 73ms
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 85ms
+ ✓ Compiled /sentinel/analysis in 338ms (1252 modules)
+ GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 523ms
+ ✓ Compiled /sentinel in 298ms (1217 modules)
+ GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 489ms
+ ✓ Compiled /api/sentinel/review-links in 280ms (1220 modules)
+ ✓ Compiled (1225 modules)
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 727ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 732ms
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 57ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 63ms
+ ✓ Compiled /sentinel/covenants in 358ms (1230 modules)
+ GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 514ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 62ms
+ ○ Compiling /sentinel/reviews ...
+ ✓ Compiled /sentinel/reviews in 1410ms (1236 modules)
+ GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 1882ms
+ ✓ Compiled /sentinel/export in 430ms (1243 modules)
+ GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 613ms
+ ✓ Compiled /sentinel/digest in 349ms (1255 modules)
+ GET /sentinel/digest 200 in 516ms
+ ✓ Compiled /api/sentinel/requests in 349ms (1257 modules)
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 460ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 461ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 462ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 464ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 465ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 467ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 62ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 87ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 90ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 91ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 92ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 94ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 92ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 62ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 105ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 107ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 109ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 110ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 99ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 109ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 107ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 109ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 110ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 111ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 112ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 121ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 95ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 145ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 147ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 149ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 130ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 152ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 168ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 160ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 203ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 205ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 218ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 164ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 161ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 122ms
+ ✓ Compiled /api/sentinel/filings in 373ms (1264 modules)
+ GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 476ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 478ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 481ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 52ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 78ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 80ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000023 200 in 81ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 83ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 76ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 56ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 90ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 92ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 94ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 95ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 82ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 86ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 125ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 118ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 120ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 121ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 106ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 107ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 89ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 94ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 92ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 94ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 95ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 97ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 97ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 82ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 81ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 82ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 83ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 103ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 105ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 86ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 88ms
+ ✓ Compiled /api/sentinel/facilities in 343ms (1268 modules)
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 445ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 447ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 448ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 448ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 449ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 453ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 40ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000025 200 in 75ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000026 200 in 77ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000004 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000005 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000006 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 101ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 120ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 166ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 168ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 169ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 170ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 92ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 87ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 77ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 79ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 85ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 83ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 84ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 88ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 73ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000033 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 83ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 84ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 85ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 86ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 76ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 58ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 59ms
+ ○ Compiling /api/sentinel/holdings ...
+ ✓ Compiled /api/sentinel/holdings in 971ms (1272 modules)
+ GET /api/sentinel/holdings 200 in 1066ms
+ ✓ Compiled /api/sentinel/alerts in 389ms (1290 modules)
+ GET /api/sentinel/alerts 200 in 501ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 48ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 86ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 88ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 90ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 91ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 92ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 75ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 73ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 86ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 88ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 90ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 92ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 96ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 57ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 101ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 103ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 104ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 106ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 90ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 88ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000013&summary=1 200 in 89ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 90ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 92ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 93ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 93ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000015&summary=1 200 in 103ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 81ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 136ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 138ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 140ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 121ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 120ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 128ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 106ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 123ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 129ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 141ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 116ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 109ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 88ms
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 253ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 32ms
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 34ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 72ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 77ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 79ms
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 119ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 68ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 80ms
+ GET /sentinel/projects 200 in 87ms
+ GET /sentinel/sign-in 200 in 36ms
+ GET /demo-signin 200 in 63ms
+ GET /sentinel/projects 200 in 41ms
+ GET /sentinel/projects 200 in 78ms
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000027 200 in 141ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 31ms
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000027 200 in 28ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000027 200 in 61ms
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000027 200 in 90ms
+ GET /sentinel/analysis?workspace=40000000-0000-4000-8000-000000000027 200 in 72ms
+ GET /sentinel?workspace=40000000-0000-4000-8000-000000000027 200 in 389ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 57ms
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 58ms
+ GET /api/sentinel/comments?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 56ms
+ GET /api/sentinel/review-links?investigation_id=cb4e6523-8f58-43be-9aa4-3b86745603d9 200 in 58ms
+ GET /sentinel/covenants?workspace=40000000-0000-4000-8000-000000000027 200 in 67ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 45ms
+ GET /sentinel/reviews?workspace=40000000-0000-4000-8000-000000000027 200 in 82ms
+ GET /sentinel/export?workspace=40000000-0000-4000-8000-000000000027 200 in 82ms
+ GET /sentinel/digest 200 in 76ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000022 200 in 71ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000001 200 in 83ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000001 200 in 84ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000023 200 in 95ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000024 200 in 97ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000002 200 in 102ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000003 200 in 84ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000025 200 in 75ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000026 200 in 76ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000004 200 in 109ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000005 200 in 111ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000006 200 in 112ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000007 200 in 109ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000008 200 in 94ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000009 200 in 138ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000010 200 in 112ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000011 200 in 114ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000002 200 in 115ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000012 200 in 106ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000027 200 in 117ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000013 200 in 139ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000028 200 in 133ms
+ GET /api/sentinel/requests?workspace_id=10000000-0000-4000-8000-000000000002 200 in 134ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000014 200 in 136ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000029 200 in 142ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000015 200 in 142ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000030 200 in 100ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000016 200 in 100ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000031 200 in 102ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000032 200 in 103ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000017 200 in 111ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000018 200 in 103ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000033 200 in 100ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000001 200 in 106ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000034 200 in 108ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000003 200 in 110ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000019 200 in 108ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000020 200 in 104ms
+ GET /api/sentinel/requests?workspace_id=40000000-0000-4000-8000-000000000035 200 in 82ms
+ GET /api/sentinel/requests?workspace_id=30000000-0000-4000-8000-000000000004 200 in 66ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000002 200 in 49ms
+ GET /api/sentinel/filings?workspace_id=10000000-0000-4000-8000-000000000002 200 in 59ms
+ GET /api/sentinel/filings?workspace_id=30000000-0000-4000-8000-000000000001 200 in 59ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000022 200 in 44ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000001 200 in 76ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000001 200 in 78ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000023 200 in 79ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000024 200 in 81ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000002 200 in 81ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000003 200 in 90ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000025 200 in 68ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000026 200 in 102ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000004 200 in 105ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000005 200 in 107ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000006 200 in 107ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000007 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000008 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000009 200 in 83ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000010 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000011 200 in 86ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000002 200 in 87ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000012 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000013 200 in 79ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000027 200 in 80ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000028 200 in 82ms
+ GET /api/sentinel/covenants?workspace_id=10000000-0000-4000-8000-000000000002 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 86ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000029 200 in 102ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000015 200 in 96ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000030 200 in 94ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000016 200 in 94ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000031 200 in 96ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000032 200 in 97ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000017 200 in 89ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000018 200 in 81ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000033 200 in 82ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000001 200 in 84ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000034 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000003 200 in 87ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000019 200 in 97ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000020 200 in 85ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000035 200 in 57ms
+ GET /api/sentinel/covenants?workspace_id=30000000-0000-4000-8000-000000000004 200 in 59ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000022 200 in 51ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000001 200 in 76ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000001 200 in 77ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000023 200 in 79ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000024 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000002 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000003 200 in 83ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000025 200 in 64ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000026 200 in 97ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000004 200 in 99ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000005 200 in 100ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000006 200 in 102ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000007 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000008 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000009 200 in 77ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000010 200 in 79ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000011 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000002 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000012 200 in 85ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000027 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000013 200 in 79ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000028 200 in 81ms
+ GET /api/sentinel/facilities?workspace_id=10000000-0000-4000-8000-000000000002 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000014 200 in 83ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000029 200 in 86ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000015 200 in 79ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000030 200 in 78ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000016 200 in 81ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000031 200 in 83ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000032 200 in 84ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000017 200 in 87ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000018 200 in 82ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000033 200 in 91ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000001 200 in 85ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000034 200 in 87ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000003 200 in 88ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000019 200 in 97ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000020 200 in 80ms
+ GET /api/sentinel/facilities?workspace_id=40000000-0000-4000-8000-000000000035 200 in 53ms
+ GET /api/sentinel/facilities?workspace_id=30000000-0000-4000-8000-000000000004 200 in 54ms
+ GET /api/sentinel/holdings 200 in 37ms
+ GET /api/sentinel/alerts 200 in 26ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000022&summary=1 200 in 61ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000001&summary=1 200 in 81ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000023&summary=1 200 in 84ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000001&summary=1 200 in 85ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000024&summary=1 200 in 87ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000002&summary=1 200 in 88ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000003&summary=1 200 in 86ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000025&summary=1 200 in 70ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000026&summary=1 200 in 108ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000004&summary=1 200 in 110ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000005&summary=1 200 in 112ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000006&summary=1 200 in 113ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000007&summary=1 200 in 82ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000008&summary=1 200 in 88ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000009&summary=1 200 in 134ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000010&summary=1 200 in 135ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000011&summary=1 200 in 137ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000002&summary=1 200 in 138ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000012&summary=1 200 in 134ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000027&summary=1 200 in 119ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000013&summary=1 200 in 84ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000028&summary=1 200 in 131ms
+ GET /api/sentinel/comments?workspace_id=10000000-0000-4000-8000-000000000002&summary=1 200 in 133ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000014&summary=1 200 in 134ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000029&summary=1 200 in 112ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000015&summary=1 200 in 113ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000030&summary=1 200 in 125ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000016&summary=1 200 in 110ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000031&summary=1 200 in 124ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000032&summary=1 200 in 126ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000017&summary=1 200 in 148ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000018&summary=1 200 in 130ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000033&summary=1 200 in 131ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000001&summary=1 200 in 124ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000034&summary=1 200 in 177ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000003&summary=1 200 in 179ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000019&summary=1 200 in 139ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000020&summary=1 200 in 155ms
+ GET /api/sentinel/comments?workspace_id=40000000-0000-4000-8000-000000000035&summary=1 200 in 145ms
+ GET /api/sentinel/comments?workspace_id=30000000-0000-4000-8000-000000000004&summary=1 200 in 132ms
+ GET /sentinel/projects/40000000-0000-4000-8000-000000000014 200 in 122ms
+ GET /api/sentinel/covenants?workspace_id=40000000-0000-4000-8000-000000000014 200 in 40ms
+ GET /api/sentinel/decisions?workspace_id=40000000-0000-4000-8000-000000000014 200 in 23ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000014 200 in 68ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000010 200 in 65ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000028 200 in 55ms
+ GET /sentinel/kpi?workspace=40000000-0000-4000-8000-000000000028 200 in 85ms
+ GET /sentinel/credit?workspace=40000000-0000-4000-8000-000000000027 200 in 61ms
+ GET /sentinel/statements?workspace=40000000-0000-4000-8000-000000000029 200 in 59ms
