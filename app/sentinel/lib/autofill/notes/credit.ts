@@ -11,9 +11,11 @@ export type DebtWall = {
   unit: string | null;
   /** The year the table is stated at, when the page names one. */
   year: number | null;
-  /** One name per bucket, earliest first: "Within 1 year", then the later buckets as printed ("1-2 years", "More than 5 years"), or "Later" when the headings
-   * could not be matched to the buckets. */
+  /** One name per bucket, earliest first, as printed ("On demand", "Within 1 year", "1-5 years", "More than 5 years"), or plain names ("Within 1 year",
+   * "Later (1)") when the headings could not be matched one to one. */
   labels: string[];
+  /** How many of the first buckets fall due within twelve months: "On demand" and "Within 1 year" both do. */
+  within_year_buckets: number;
   /** Borrowings due in each bucket: every borrowings row of the table added up, bucket by bucket. */
   borrowings: number[];
   total: number;
@@ -27,21 +29,41 @@ export type RelatedExposure = { page: number; unit: string | null; /** Loans, de
 
 export type CreditFigures = { debt_wall?: DebtWall; contingent?: ContingentTotal; related_exposure?: RelatedExposure };
 
-const LATER = /(\d+(?:\.\d+)?\s*(?:-|–|to)\s*\d+(?:\.\d+)?\s*years?|(?:more|over|beyond|above|after|greater)\s*(?:than\s*)?\d+\s*years?|>\s*\d+\s*years?)/gi;
+// The bucket headings, in the order a table prints them. "On demand" and "less than 1 year" are both due within twelve months.
+const HEADING = /(on demand|repayable on demand|(?:less than|within|up ?to|under|not later than|0\s*[-–]\s*1)\s*(?:1|one)\s*years?|(?:\d+|one|two|three|four|five)\s*(?:-|–|to)\s*(?:\d+|two|three|four|five)(?:\s*years?)?(?![\d.,])|(?:more|over|beyond|above|after|greater)\s*(?:than\s*)?(?:\d+|one|two|three|four|five)(?:\s*years?)?(?![\d.,])|>\s*(?:\d+|one)\s*years?|\d+\s*\+\s*years?)/gi;
+const WORDS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5" };
 
-/** Names for the buckets after the first, from the printed headings, when there is exactly one heading per bucket. */
+const tidy = (h: string) =>
+  h.replace(/\s+/g, " ").trim().toLowerCase()
+    .replace(/\b(one|two|three|four|five)\b/g, (w) => WORDS[w])
+    .replace(/^(?:less than|within|up ?to|under|not later than|0\s*[-–]\s*1)\s*1\s*years?$/, "within 1 year")
+    .replace(/^repayable on demand$/, "on demand")
+    .replace(/\s*(?:-|–|to)\s*/, "-")
+    .replace(/(\d)$/, "$1 years").replace(/years?$/, "years").replace(/^(\d)\+ years$/, "more than $1 years").replace(/^>\s*/, "more than ")
+    .replace(/^(\d+)-(\d+) years$/, "$1-$2 years").replace(/^1 years$/, "1 year").replace(/within 1 years/, "within 1 year")
+    .replace(/^./, (c) => c.toUpperCase());
+
+/** Names for the buckets, from the printed headings, when there is exactly one heading per bucket; plain names otherwise. */
 export function bucketLabels(header: string | undefined, count: number): string[] {
-  const first = "Within 1 year";
-  if (count <= 1) return [first];
-  const found = [...(header ?? "").matchAll(LATER)].map((m) => m[1].replace(/\s+/g, " ").replace(/\s*(?:-|–|to)\s*/, "-").replace(/^./, (c) => c.toUpperCase()).trim());
-  if (found.length === count - 1) return [first, ...found];
-  return count === 2 ? [first, "After 1 year"] : [first, ...Array.from({ length: count - 1 }, (_, k) => `Later (${k + 1})`)];
+  const found = [...(header ?? "").matchAll(HEADING)].map((m) => tidy(m[1]));
+  if (found.length === count) return found;
+  // The first heading is often split over two lines and missed ("Less than" / "1 year"), leaving the later ones: those still name the later buckets.
+  if (found.length === count - 1 && !/^(?:Within 1 year|On demand)$/.test(found[0] ?? "")) return ["Within 1 year", ...found];
+  return count === 2 ? ["Within 1 year", "After 1 year"] : ["Within 1 year", ...Array.from({ length: count - 1 }, (_, k) => `Later (${k + 1})`)];
 }
 
 export function debtWall(tables: MaturityTable[]): DebtWall | null {
   const latest = Math.max(0, ...tables.map((t) => t.year_hint ?? 0));
   for (const t of tables.filter((x) => (x.year_hint ?? 0) === latest)) {
-    const rows = t.rows.filter((r) => r.kind === "borrowings");
+    // A page often prints this year's and last year's table one after the other, which read as one table: the first row of each label is this year's.
+    const seen = new Set<string>();
+    const rows = t.rows.filter((r) => {
+      if (r.kind !== "borrowings") return false;
+      const key = r.label.toLowerCase().replace(/[^a-z]/g, "");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     if (rows.length === 0) continue;
     const n = rows[0].buckets.length;
     // Rows with different bucket layouts cannot be added column by column; a mixed table is left out rather than guessed.
@@ -49,7 +71,9 @@ export function debtWall(tables: MaturityTable[]): DebtWall | null {
     const borrowings = Array.from({ length: n }, (_, k) => round(rows.reduce((s, r) => s + r.buckets[k], 0)));
     const total = round(rows.reduce((s, r) => s + r.total, 0));
     if (total <= 0) continue;
-    return { page: t.page, unit: t.unit, year: t.year_hint, labels: bucketLabels(t.header, n), borrowings, total, rows: rows.map((r) => r.text.slice(0, 200)) };
+    const labels = bucketLabels(t.header, n);
+    const within = Math.max(1, labels.findIndex((l) => !/^(?:On demand|Within 1 year)$/.test(l)) === -1 ? labels.length : labels.findIndex((l) => !/^(?:On demand|Within 1 year)$/.test(l)));
+    return { page: t.page, unit: t.unit, year: t.year_hint, labels, within_year_buckets: within, borrowings, total, rows: rows.map((r) => r.text.slice(0, 200)) };
   }
   return null;
 }

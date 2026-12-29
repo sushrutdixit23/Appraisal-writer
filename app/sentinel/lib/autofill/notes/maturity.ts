@@ -66,7 +66,7 @@ function tablesOnPage(page: PdfPage): MaturityTable[] {
         page: page.num, unit: UNIT.exec(`${context} ${page.text.slice(0, 600)}`)?.[1]?.toLowerCase().replace(/s$/, "") ?? null,
         year_hint: years.length ? Math.max(...years) : null, bucket_count: Math.max(...rows.map((r) => r.buckets.length)), rows,
         excerpt: rows.map((r) => r.text).join("\n").slice(0, 1500),
-        header: lines.slice(i, i + 4).join(" ").replace(/\s+/g, " ").slice(0, 240),
+        header: lines.slice(i, i + 6).join(" ").replace(/\s+/g, " ").slice(0, 240),
       });
     }
     i = Math.max(i, j - 1);

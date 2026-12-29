@@ -64,10 +64,13 @@ export function joinWrappedLines(lines: string[]): string[] {
     // In a statement printed in capitals the second line starts with a capital too ("XI SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY" / "INTEREST, (NET)" /
     // "(95.03)  (74.77)", JSW Steel FY2015-16).
     const capitals = (s: string) => /[A-Z]/.test(s) && s === s.toUpperCase();
-    if (next && after && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next))) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
+    // A line that opens with its own item marker ("(i) Borrowings", "(ii) Lease liabilities") is the next item, not the end of the line above: joining it
+    // to "a) Financial Liabilities" left KPI Green, Sintex and Gammon with no borrowings read.
+    const item = (s: string | undefined) => !!s && /^\((?:[ivx]{1,4}|[a-h])\)\s/i.test(s);
+    if (next && after && !item(next) && !splitRow(line) && !splitRow(next) && (/^[a-z(&,]/.test(next) || (capitals(line) && capitals(next))) && splitRow(after)?.label === "" && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next} ${after}`);
       i += 2;
-    } else if (next && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
+    } else if (next && !item(next) && !splitRow(line) && splitRow(next) && /^[a-z(&,]/.test(next) && line.length > 12 && !/[.:]$/.test(line)) {
       out.push(`${line} ${next}`);
       i++;
     } else {
