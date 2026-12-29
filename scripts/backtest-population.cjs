@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // Back-test v2: the population of failures from IBBI's own lists, and the annual reports to download for each (docs/backtest/PROTOCOL-v2.md).
 //
 //   node scripts/backtest-population.cjs <folder with IBBI's list PDFs>            writes docs/backtest/v2/population.csv and prints the download list
