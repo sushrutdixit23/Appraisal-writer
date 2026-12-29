@@ -4,22 +4,29 @@ import { findPriorYear } from "../engine";
 import { DISPLAY_UNITS, type DisplayUnit } from "../displayUnitCore";
 import type { FinancialStatement, Workspace } from "../types";
 
-export type NavItem = { href: string; label: string; exact?: boolean; /** What the page is for, shown on hover and found by the command palette. */ hint?: string; /** Extra words that find it: the other ways people say it. */ keywords?: string };
+/** The small line drawing beside a nav item (lib/shell/navIcons.tsx). */
+export type NavIcon =
+  | "overview" | "import" | "edit" | "statements" | "kpi" | "credit" | "retail" | "peers" | "investigations" | "covenants" | "reviews" | "export" | "settings"
+  | "projects" | "digest" | "alerts" | "portfolio" | "calendar" | "executive" | "results" | "calibration";
+export type NavItem = { href: string; label: string; icon?: NavIcon; exact?: boolean; /** What the page is for, shown on hover and found by the command palette. */ hint?: string; /** Extra words that find it: the other ways people say it. */ keywords?: string };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
 /** The side nav for one project, in the order an analyst works: bring the figures in, read them, decide what to do, export and share. Read-only companies
  * (the reference set) get the pages that only read. */
-export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
+export function projectNav(projectId: string, canWrite: boolean, opts: { sector?: string | null } = {}): NavGroup[] {
   const w = `?workspace=${projectId}`;
+  // Retail performance (stores, sales per sq ft, rent cover) means nothing for a steel maker or a lender, so it shows only for a retailer. With no sector
+  // known (the command list before the projects load) it stays, so it can still be found.
+  const retail = opts.sector == null || opts.sector === "retail";
   const groups: NavGroup[] = [
-    { label: null, items: [{ href: `/sentinel/projects/${projectId}`, label: "Overview", exact: true, hint: "What to read first, early warnings, what changed" }] },
+    { label: null, items: [{ href: `/sentinel/projects/${projectId}`, label: "Overview", icon: "overview" as const, exact: true, hint: "What to read first, early warnings, what changed" }] },
     ...(canWrite
       ? [
           {
             label: "Bring in data",
             items: [
-              { href: `/sentinel/projects/${projectId}/import`, label: "Import files", hint: "Annual report PDF, Excel, trial balance, BSE fetch, scanned PDF", keywords: "upload pdf excel bse ocr trial balance tally request" },
-              { href: `/sentinel/add-period${w}`, label: "Edit periods", hint: "Add, correct or delete a period by hand", keywords: "add period enter figures manual" },
+              { href: `/sentinel/projects/${projectId}/import`, label: "Import files", icon: "import" as const, hint: "Annual report PDF, Excel, trial balance, BSE fetch, scanned PDF", keywords: "upload pdf excel bse ocr trial balance tally request" },
+              { href: `/sentinel/add-period${w}`, label: "Edit periods", icon: "edit" as const, hint: "Add, correct or delete a period by hand", keywords: "add period enter figures manual" },
             ],
           },
         ]
@@ -27,35 +34,46 @@ export function projectNav(projectId: string, canWrite: boolean): NavGroup[] {
     {
       label: "Read",
       items: [
-        { href: `/sentinel/statements${w}`, label: "Statements", hint: "Income statement, balance sheet and cash flow by period" },
-        { href: `/sentinel/kpi${w}`, label: "KPIs", hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
-        { href: `/sentinel/performance${w}`, label: "Retail performance", hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" },
-        { href: `/sentinel/analysis${w}`, label: "Peers and trends", hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
+        { href: `/sentinel/statements${w}`, label: "Statements", icon: "statements" as const, hint: "Income statement, balance sheet and cash flow by period" },
+        { href: `/sentinel/kpi${w}`, label: "KPIs", icon: "kpi" as const, hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
+        ...(retail ? [{ href: `/sentinel/performance${w}`, label: "Retail performance", icon: "retail" as const, hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" } as NavItem] : []),
+        { href: `/sentinel/analysis${w}`, label: "Peers and trends", icon: "peers" as const, hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
       ],
     },
     {
       label: "Decide",
       items: [
-        { href: `/sentinel${w}`, label: "Investigations", exact: true, hint: "Flagged items waiting for your decision", keywords: "flags narrative approve reject" },
-        ...(canWrite ? [{ href: `/sentinel/covenants${w}`, label: "Covenants", hint: "Tested on the latest annual statement", keywords: "breach headroom" }] : []),
-        { href: `/sentinel/reviews${w}`, label: "Reviews", hint: "Review cycles and sign-off", keywords: "sign off cycle" },
+        { href: `/sentinel${w}`, label: "Investigations", icon: "investigations" as const, exact: true, hint: "Flagged items waiting for your decision", keywords: "flags narrative approve reject" },
+        ...(canWrite ? [{ href: `/sentinel/covenants${w}`, label: "Covenants", icon: "covenants" as const, hint: "Tested on the latest annual statement", keywords: "breach headroom" }] : []),
+        { href: `/sentinel/reviews${w}`, label: "Reviews", icon: "reviews" as const, hint: "Review cycles and sign-off", keywords: "sign off cycle" },
       ],
     },
-    { label: "Export and share", items: [{ href: `/sentinel/export${w}`, label: "Export", hint: "Excel, CSV, SQL, JSON, PDF, PowerPoint and Word downloads", keywords: "download excel csv sql json pdf pptx powerpoint word docx power bi share" }] },
-    { label: null, items: [{ href: `/sentinel/projects/${projectId}/settings`, label: "Settings", hint: "Unit, share price, filing watch, delete" }] },
+    { label: null, items: [{ href: `/sentinel/export${w}`, label: "Export", icon: "export" as const, hint: "Excel, CSV, SQL, JSON, PDF, PowerPoint and Word downloads", keywords: "download excel csv sql json pdf pptx powerpoint word docx power bi share" }, { href: `/sentinel/projects/${projectId}/settings`, label: "Settings", icon: "settings" as const, hint: "Unit, share price, filing watch, delete" }] },
   ];
   return groups;
 }
 
-/** The pages that look across every company, in the order a morning goes: what needs attention, how big each position is, what is due. (The Executive dashboard, Results brief and Confidence calibration pages still exist; they are reached by address, not from the menu.) */
+/** Pages kept out of the main list to keep it short (docs/forensic-positioning.md), folded under "More" so they can still be found without typing an address. */
+export function moreNav(): NavGroup {
+  return {
+    label: "More",
+    items: [
+      { href: "/sentinel/executive", label: "Executive dashboard", icon: "executive" as const, hint: "The signed-off findings across every company, nothing that is still a draft", keywords: "summary overview board management" },
+      { href: "/sentinel/results", label: "Results brief", icon: "results" as const, hint: "One company's quarter against the last quarter, the same quarter last year and the peers that have reported", keywords: "quarter earnings note brief" },
+      { href: "/sentinel/calibration", label: "Confidence calibration", icon: "calibration" as const, hint: "Whether the confidence score matches what reviewers decided, with the AI cost of the drafts", keywords: "accuracy calibration confidence brier" },
+    ],
+  };
+}
+
+/** The pages that look across every company, in the order a morning goes: what needs attention, how big each position is, what is due. (The Executive dashboard, Results brief and Confidence calibration pages are under More.) */
 export function bookNav(): NavGroup {
   return {
     label: "Across your book",
     items: [
-      { href: "/sentinel/digest", label: "Coverage digest", hint: "What needs attention across every company", keywords: "today attention todo morning" },
-      { href: "/sentinel/alerts", label: "Alert desk", hint: "Early-warning alerts on a 30-day clock, with maker and checker sign-off", keywords: "ews early warning red flag rfa fraud maker checker sign off tat turnaround audit" },
-      { href: "/sentinel/portfolio", label: "Portfolio", hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
-      { href: "/sentinel/calendar", label: "Results calendar", hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
+      { href: "/sentinel/digest", label: "Coverage digest", icon: "digest" as const, hint: "What needs attention across every company", keywords: "today attention todo morning" },
+      { href: "/sentinel/alerts", label: "Alert desk", icon: "alerts" as const, hint: "Early-warning alerts on a 30-day clock, with maker and checker sign-off", keywords: "ews early warning red flag rfa fraud maker checker sign off tat turnaround audit" },
+      { href: "/sentinel/portfolio", label: "Portfolio", icon: "portfolio" as const, hint: "Holdings and the weight of each finding", keywords: "holdings positions weights book exposure" },
+      { href: "/sentinel/calendar", label: "Results calendar", icon: "calendar" as const, hint: "Results due and filed", keywords: "results due deadline quarter earnings season" },
     ],
   };
 }
@@ -93,16 +111,16 @@ const UNIT_KEYWORDS: Record<DisplayUnit, string> = {
   INR_MILLION: "mn mm millions",
 };
 
-export function buildCommands(workspaces: Pick<Workspace, "id" | "company_name" | "owner_id" | "is_public_reference">[], userId: string, current: string | null): Command[] {
+export function buildCommands(workspaces: (Pick<Workspace, "id" | "company_name" | "owner_id" | "is_public_reference"> & { sector?: string | null })[], userId: string, current: string | null): Command[] {
   const out: Command[] = [
     { id: "go-projects", label: "All projects", hint: "Go to", group: "Go to", run: { href: "/sentinel/projects" } },
     { id: "new-project", label: "New project", hint: "Create a company", group: "Actions", run: { href: "/sentinel/new-project" } },
-    ...bookNav().items.map((i) => ({ id: `go-${i.label}`, label: i.label, hint: "Go to", group: "Go to", keywords: i.keywords, run: { href: i.href } })),
+    ...[...bookNav().items, ...moreNav().items].map((i) => ({ id: `go-${i.label}`, label: i.label, hint: "Go to", group: "Go to", keywords: i.keywords, run: { href: i.href } })),
   ];
   if (current) {
     const ws = workspaces.find((w) => w.id === current);
     const canWrite = !!ws && ws.owner_id === userId;
-    for (const g of projectNav(current, canWrite)) {
+    for (const g of projectNav(current, canWrite, { sector: ws?.sector })) {
       for (const item of g.items) {
         out.push({ id: `go-${item.label}`, label: item.label, hint: ws ? `Go to, ${ws.company_name}` : "Go to", group: "Go to", keywords: item.keywords, run: { href: item.href } });
       }

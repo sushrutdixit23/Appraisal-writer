@@ -759,13 +759,47 @@ async function ready(page, url, waitFor) {
   await check("Shell: the side nav follows the project, and a reference company gets only the read pages", async () => {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
-    const links = await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+    // First line only: a count beside an item (drafts waiting) is not part of its name. A tyre maker has no Retail performance page.
+    const firstLines = (xs) => xs.map((x) => x.split("\n")[0].trim());
+    const links = firstLines(await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts());
+    assert.deepEqual(links, ["Overview", "Statements", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
-    const own = await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts();
-    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+    const own = firstLines(await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts());
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  }, a);
+
+  await check("Shell: on a 1366 x 768 laptop every page of the project and Sign out fit on screen, and a shorter window scrolls only the middle", async () => {
+    const L = await session(browser, "tok-a", IDS.A, "a@example.com");
+    const lap = L.ctx;
+    try {
+      const p = L.page;
+      await p.setViewportSize({ width: 1366, height: 700 });
+      await p.goto(BASE + "/sentinel/projects/" + IDS.alpha, { waitUntil: "networkidle" });
+      await p.waitForSelector('[data-testid="project-block"]');
+      // A 1366 x 768 screen leaves a browser window about 650 to 700 px tall. The project's own pages must all be on screen without scrolling.
+      await p.setViewportSize({ width: 1366, height: 660 });
+      await p.waitForTimeout(150);
+      const lowest = await p.evaluate(() => Math.max(...[...document.querySelectorAll('nav[aria-label$=" pages"] a')].map((x) => x.getBoundingClientRect().bottom)));
+      const scrollTop = await p.evaluate(() => document.querySelector('[data-testid="nav-scroll"]').scrollTop);
+      assert.ok(scrollTop === 0 && lowest <= 660, `the last project page ends at ${lowest}px in a 660 px window`);
+      const so = p.getByRole("button", { name: "Sign out" });
+      assert.ok(await so.isVisible(), "Sign out is on screen");
+      const box = await so.boundingBox();
+      assert.ok(box && box.y + box.height <= 660, `Sign out sits at ${box && box.y}px, below the window`);
+      // Where you are is marked by more than a tint: the active link has the bar on its left edge.
+      const shadow = await p.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link", { name: "Overview" }).evaluate((el) => getComputedStyle(el).boxShadow);
+      assert.match(shadow, /inset/);
+      await p.setViewportSize({ width: 1366, height: 560 });
+      await p.waitForTimeout(150);
+      const box2 = await p.getByRole("button", { name: "Sign out" }).boundingBox();
+      assert.ok(box2 && box2.y + box2.height <= 560, "a short window keeps Sign out in view");
+      // Inside a project the book-wide pages are folded; they open, and the pages kept out of the main list open from More.
+      await p.getByText("Across your book", { exact: true }).click();
+      await p.getByText("More", { exact: true }).click();
+      assert.ok(await p.getByRole("link", { name: "Confidence calibration" }).isVisible());
+    } finally { await lap.close(); }
   }, a);
 
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
@@ -1588,7 +1622,7 @@ async function ready(page, url, waitFor) {
   await check("A mistyped address under /sentinel shows the Sentinel not-found page inside the shell, with a way back", async () => {
     await a.goto(BASE + "/sentinel/no-such-page", { waitUntil: "networkidle" });
     await a.waitForSelector('[data-testid="sentinel-not-found"]');
-    assert.ok(await a.getByRole("link", { name: "All projects" }).first().isVisible());
+    assert.ok(await a.locator("#sentinel-main").getByRole("link", { name: "All projects" }).first().isVisible());
     assert.ok(await a.locator("#sentinel-main, main").first().isVisible());
   }, a);
 
