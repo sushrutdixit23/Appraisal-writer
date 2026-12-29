@@ -21,6 +21,7 @@ import { UNIT_OPTIONS, unitLabel } from "../lib/units";
 import { setSelectedWorkspace, useSharedSelection } from "../lib/useSelectedWorkspace";
 import { prepareFromForm, type Issue } from "../lib/validate";
 import type { Basis, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 type Mode = "new" | "existing";
 
@@ -65,7 +66,7 @@ export default function DataEntryPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const userId = sessionData.session.user.id;
@@ -253,7 +254,7 @@ export default function DataEntryPage() {
           onApply={applyAutofill}
           onAiFill={applyAiFill}
           onError={(m) => { setStatus(m ? "error" : "idle"); setMessages(m ? [m] : []); }}
-          onUnauthenticated={() => router.push("/login")}
+          onUnauthenticated={() => router.push(signInHref())}
         />
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.2rem" }}>

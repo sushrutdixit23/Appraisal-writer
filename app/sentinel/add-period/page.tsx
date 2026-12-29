@@ -30,6 +30,7 @@ import { unitLabel, type CurrencyUnit } from "../lib/units";
 import { useSelectedWorkspace } from "../lib/useSelectedWorkspace";
 import { prepareFromForm, type Issue } from "../lib/validate";
 import type { Basis, FinancialStatement, ReviewCycle, Workspace } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const btnPrimary: React.CSSProperties = {
   fontFamily: "inherit",
@@ -119,7 +120,7 @@ export default function AddPeriodPage() {
     (async () => {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        router.push("/login");
+        router.push(signInHref());
         return;
       }
       const userId = sessionData.session.user.id;
@@ -515,7 +516,7 @@ export default function AddPeriodPage() {
             onApply={applyAutofill}
             onAiFill={applyAiFill}
             onError={(m) => setErrors(m ? [m] : [])}
-            onUnauthenticated={() => router.push("/login")}
+            onUnauthenticated={() => router.push(signInHref())}
             multiHint={<a href={`/sentinel/projects/${workspaceId}/import`} style={{ color: T.accent }}>Import all periods instead</a>}
           />
 

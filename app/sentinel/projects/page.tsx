@@ -14,6 +14,7 @@ import { useShell } from "../lib/shell/ShellData";
 import { SERIF, T } from "../lib/theme";
 import { unitLabel } from "../lib/units";
 import type { FinancialStatement } from "../lib/types";
+import { signInHref } from "../lib/session";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.1rem 1.25rem", textDecoration: "none", color: T.ink, display: "block" };
 
@@ -29,7 +30,7 @@ export default function ProjectsPage() {
   useEffect(() => {
     if (shellLoading) return;
     if (!signedIn) {
-      router.push("/login");
+      router.push(signInHref());
       return;
     }
     (async () => {
