@@ -1,5 +1,6 @@
 name: Before and after screenshots
-# Temporary, on this branch only: screenshots of main (before) and the brand branch (after), committed back here. Run 2.
+# Temporary, on this branch only: screenshots of the latest Sentinel build (claude/sentinel-latest = main + PR 82 + PR 83) on real
+# companies, committed back here. Run 3.
 on:
   push:
     branches: [claude/sentinel-shots]
@@ -12,42 +13,28 @@ concurrency:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/checkout@v4
-        with: { ref: main, path: before }
-      - uses: actions/checkout@v4
-        with: { ref: claude/sentinel-brand, path: after }
+        with: { ref: claude/sentinel-latest, path: latest }
       - name: Install
         run: |
-          (cd before && npm ci) && (cd after && npm ci)
-          (cd after && npx playwright install --with-deps chromium)
-      - name: Before
+          cd latest && npm ci && npx playwright install --with-deps chromium
+      - name: Latest
         run: |
-          (cd before/site && python3 -m http.server 8099 > /dev/null 2>&1 &)
-          cd before
-          (node scripts/demo.mjs > ../demo-before.log 2>&1 &)
+          cd latest
+          (node scripts/demo.mjs --real > ../demo-latest.log 2>&1 &)
           for i in $(seq 1 120); do curl -sf http://localhost:3100/demo-signin > /dev/null && break; sleep 3; done
-          node ../shots-tool/shots.cjs ../shots/brand-before ../before/site
-          pkill -f "http.server 8099" || true
-          pkill -f "next dev" || true; pkill -f serve-fake || true; sleep 5
-      - name: After
-        run: |
-          (cd after/site && python3 -m http.server 8099 > /dev/null 2>&1 &)
-          cd after
-          (node scripts/demo.mjs > ../demo-after.log 2>&1 &)
-          for i in $(seq 1 120); do curl -sf http://localhost:3100/demo-signin > /dev/null && break; sleep 3; done
-          node ../shots-tool/shots.cjs ../shots/brand-after ../after/site
-          node ../shots-tool/proof.cjs ../shots/brand-proof
+          node ../shots-tool/latest.cjs ../shots/latest
       - name: Commit the screenshots to this branch
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add shots demo-before.log demo-after.log || true
+          git add shots demo-latest.log || true
           git commit -m "Screenshots from run ${GITHUB_RUN_ID}" || exit 0
           git pull --rebase -X theirs origin claude/sentinel-shots || true
           git push
