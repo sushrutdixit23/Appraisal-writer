@@ -49,6 +49,8 @@ export type GapView = {
   within_year: { in: number; out: number; gap: number; share: number };
   within_month: { in: number; out: number; gap: number; share: number };
   unit_note: string;
+  /** Rows the report printed one figure short, read in printed order. */
+  short_rows: string[];
 };
 
 export type CreditView = {
@@ -240,7 +242,7 @@ export function buildCreditView(ws: Workspace, statements: FinancialStatement[])
           const i = din.slice(0, k).reduce((x, y) => x + y, 0), o = dout.slice(0, k).reduce((x, y) => x + y, 0);
           return { in: round(i), out: round(o), gap: round(i - o), share: o > 0 ? (i - o) / o : 0 };
         };
-        gap = { page: a.page, labels: bucketLabels(a.in.length, a.month, a.year), due_in: din, due_out: dout, cumulative, within_year: part(a.year), within_month: part(a.month), unit_note: unitNote };
+        gap = { page: a.page, labels: bucketLabels(a.in.length, a.month, a.year), due_in: din, due_out: dout, cumulative, within_year: part(a.year), within_month: part(a.month), unit_note: unitNote, short_rows: a.short_rows ?? [] };
         sources.push({ what: "Maturity pattern of assets and liabilities", page: a.page });
       }
     }
