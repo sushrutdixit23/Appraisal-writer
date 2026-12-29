@@ -105,13 +105,47 @@ function tableItems(page: PdfPage): ContingentItem[] {
   return out;
 }
 
+// "Excise duty \` 388.36 crores (previous year \` 551.43 crores);" (JSW Steel FY16): a list of items under the note's heading, each with this year's amount and,
+// in brackets, last year's. Read only inside the block that starts at the heading and ends at the next numbered item ("2. Estimated amount of contracts").
+const AMOUNT_OR_NIL = String.raw`(?:₹|Rs\.?|INR|\`)?\s?(Nil|[\d]{1,3}(?:,\d{2,3})*(?:\.\d+)?)\s*(crores?|lakhs?|lacs?|millions?)?`;
+const WITH_PRIOR = new RegExp(`${AMOUNT_OR_NIL}\\s*\\(\\s*previous\\s+year\\s*:?\\s*${AMOUNT_OR_NIL}\\s*\\)`, "gi");
+const BLOCK_START = /contingent liabilities\s*(?:not provided for)?\s*(?:in respect of)?\s*:?\s*$/i;
+const BLOCK_END = /^\s*(?:\d{1,2}\.\s+\S|commitments?\b|other commitments)/i;
+
+function previousYearItems(page: PdfPage): ContingentItem[] {
+  const lines = page.text.split(/\r?\n/);
+  const start = lines.findIndex((l) => BLOCK_START.test(l.replace(/^\s*(?:\d{1,2}\.\s*)?/, "").trim()));
+  if (start < 0) return [];
+  const block: string[] = [];
+  for (const l of lines.slice(start + 1, start + 80)) {
+    if (BLOCK_END.test(l.replace(/\t/g, " "))) break;
+    block.push(l);
+  }
+  const flat = clean(block.join(" ").replace(/\t/g, " "));
+  const out: ContingentItem[] = [];
+  for (const m of flat.matchAll(WITH_PRIOR)) {
+    const at = m.index ?? 0;
+    // "(including FDT amount paid under protest \` 665.00 crores (previous year ...))" is part of the item before it, not an item of its own.
+    if (/including[^()]{0,60}$/i.test(flat.slice(Math.max(0, at - 70), at))) continue;
+    const lead = flat.slice(Math.max(0, at - 120), at);
+    const subject = clean(lead.split(/(?:\(\w{1,4}\)|\b[a-z]\))\s/).pop() ?? "").replace(/\s+(?:is|are|of|was)$/i, "").slice(0, 80) || null;
+    const v = (x: string) => (/^nil$/i.test(x) ? 0 : num(x));
+    out.push({ text: clean(`${lead} ${m[0]}`).slice(-200), subject, current: v(m[1]), prior: v(m[3]), years: null, unit: unitOf(m[2] ?? m[4], STATED_UNIT.exec(page.text)?.[1] ?? null), kind: "sentence", page: page.num });
+  }
+  return out.length >= 2 ? out : [];
+}
+
 export function readContingentLiabilities(pages: PdfPage[]): ContingentItem[] {
   const out: ContingentItem[] = [];
+  let listed: ContingentItem[] = [];
   for (const p of pages) {
     if (!/contingent liabilit|contingencies/i.test(p.text)) continue;
-    out.push(...proseItems(p), ...tableItems(p));
+    const items = [...proseItems(p), ...tableItems(p)];
+    out.push(...items);
+    // A report prints the company's own note and the group's: the later one (the consolidated statements follow the standalone ones) is kept, not both.
+    if (items.length === 0) { const l = previousYearItems(p); if (l.length > 0) listed = l; }
   }
-  return out;
+  return out.length > 0 ? out : listed;
 }
 
 // ---- what they say ----------------------------------------------------------------------------------------------------------
