@@ -3,6 +3,8 @@
 // in, so the Credit page can cite it and put it on the same scale as the statements. Nothing is estimated: a figure the note does not print is absent.
 
 import type { ContingentItem } from "./contingent";
+import type { MaturityPattern } from "./lenderDisclosures";
+import type { LenderFigure } from "./nbfc";
 import type { MaturityTable } from "./maturity";
 import type { RptTable } from "./relatedParty";
 
@@ -27,7 +29,12 @@ export type ContingentTotal = { page: number; unit: string | null; current: numb
 
 export type RelatedExposure = { page: number; unit: string | null; /** Loans, deposits and guarantees given to related parties in the year. */ given: number; rows: { label: string; total: number }[] };
 
-export type CreditFigures = { debt_wall?: DebtWall; contingent?: ContingentTotal; related_exposure?: RelatedExposure };
+/** A lender's maturity pattern, bucket by bucket, in the table's own unit: what falls due to it (loans and investments) and from it (deposits and borrowings). */
+export type AssetLiabilityGap = { page: number; unit: string | null; in: number[]; out: number[]; /** Buckets within a month, and within a year, from the first. */ month: number; year: number };
+/** A lender's own capital and asset-quality ratios as printed, in per cent, with last year's where printed. */
+export type LenderRatios = { crar?: [number, number | null]; gnpa?: [number, number | null]; nnpa?: [number, number | null]; page: number };
+
+export type CreditFigures = { debt_wall?: DebtWall; contingent?: ContingentTotal; related_exposure?: RelatedExposure; alm?: AssetLiabilityGap; lender?: LenderRatios };
 
 // The bucket headings, in the order a table prints them. "On demand" and "less than 1 year" are both due within twelve months.
 const HEADING = /(on demand|repayable on demand|(?:less than|within|up ?to|under|not later than|0\s*[-–]\s*1)\s*(?:1|one)\s*years?|(?:\d+|one|two|three|four|five)\s*(?:-|–|to)\s*(?:\d+|two|three|four|five)(?:\s*years?)?(?![\d.,])|(?:more|over|beyond|above|after|greater)\s*(?:than\s*)?(?:\d+|one|two|three|four|five)(?:\s*years?)?(?![\d.,])|>\s*(?:\d+|one)\s*years?|\d+\s*\+\s*years?)/gi;
@@ -106,8 +113,18 @@ export function relatedExposure(tables: RptTable[]): RelatedExposure | null {
   return null;
 }
 
-export function creditFigures(maturity: MaturityTable[], contingent: ContingentItem[], rpt: RptTable[]): CreditFigures | null {
+export function creditFigures(maturity: MaturityTable[], contingent: ContingentItem[], rpt: RptTable[], lender?: { pattern: MaturityPattern | null; ratios: LenderFigure[] }): CreditFigures | null {
   const out: CreditFigures = {};
+  if (lender?.pattern?.buckets) {
+    const p = lender.pattern, b = p.buckets!;
+    out.alm = { page: p.page, unit: p.unit ?? null, in: b.in.map(round), out: b.out.map(round), month: b.month, year: b.year };
+  }
+  if (lender && lender.ratios.length) {
+    const pick = (id: LenderFigure["id"]) => lender.ratios.find((r) => r.id === id);
+    const r: LenderRatios = { page: lender.ratios[0].page };
+    for (const id of ["crar", "gnpa", "nnpa"] as const) { const f = pick(id); if (f) r[id] = [f.current, f.previous]; }
+    out.lender = r;
+  }
   const w = debtWall(maturity);
   if (w) out.debt_wall = w;
   const c = contingentTotal(contingent);

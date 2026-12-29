@@ -14,7 +14,7 @@ import { counterpartyFindings, read186, readPartyRows } from "./counterparty";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
-import { lenderDisclosureFindings } from "./lenderDisclosures";
+import { lenderDisclosureFindings, readMaturityPattern } from "./lenderDisclosures";
 import { capitalFloor, lenderFindings, readLenderFigures } from "./nbfc";
 import { repairFigures, sure, type YearFigures } from "./figures";
 import { leaseFindings, readLeases } from "./leases";
@@ -150,7 +150,7 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
     parties: collectParties(pages, partyRows, rpt, g186),
     ...(() => {
-      const credit = creditFigures(maturity, contingent, rpt);
+      const credit = creditFigures(maturity, contingent, rpt, lender ? { pattern: readMaturityPattern(pages), ratios: lenderRead.figures } : undefined);
       return credit ? { credit } : {};
     })(),
     ...(() => {

@@ -76,11 +76,21 @@ export function readOwnedFund(pages: PdfPage[]): { page: number; source: string 
 
 // ---- 3. maturity pattern -------------------------------------------------------------------------------------------------------------
 
-export type MaturityPattern = { page: number; month: { in: number; out: number }; year: { in: number; out: number }; rows: string[] };
+export type MaturityPattern = {
+  page: number; month: { in: number; out: number }; year: { in: number; out: number }; rows: string[];
+  /** Each bucket's money due in and out, in the table's own unit, with how many buckets fall within a month and within a year: what the Credit page draws. */
+  buckets?: { in: number[]; out: number[]; month: number; year: number };
+  /** The unit the table states for itself ("in Lakh", "In Crore"), when it does. */
+  unit?: "crore" | "lakh" | "million" | null;
+};
+// "over 1 year & up to 3 years", "Over 3 Years to 5 Years", "over 10 years": a bucket that starts at a year or later. Counted in the heading to know how many
+// buckets lie beyond a year: three in RBI's NBFC layout, five in the NHB layout for housing finance companies (DHFL FY2017-18: to 5, 7 and 10 years and over 10).
+const OVER_YEARS = /over\s+(\d{1,2})\s*years?\b/gi;
+const STATED_UNIT = /\(\s*(?:₹|Rs\.?|INR|`|H)?\s*in\s+(crore|lakh|lac|million)s?\s*\)/i;
 const TITLE = /maturity pattern/i;
 const SPLIT_MONTH = /8\s*(?:days?)?\s*(?:to|[-\u2013])\s*14/i;
 const SIDE: [RegExp, "in" | "out"][] = [
-  [/^(?:\W|\d|[ivx]+[.)])*(?:loans?(?: and| &) )?advances\b|^(?:\W|\d)*investments?\b|^(?:\W|\d)*foreign currency assets?\b/i, "in"],
+  [/^(?:\W|\d|[ivx]+[.)])*(?:loans?(?: and| &) )?advances?\b|^(?:\W|\d)*investments?\b|^(?:\W|\d)*foreign currency assets?\b/i, "in"],
   [/^(?:\W|\d|[ivx]+[.)])*(?:(?:public|fixed|term) )?deposits?\b|^(?:\W|\d)*(?:market |bank |other )?borrowings?\b|^(?:\W|\d)*market\b|^(?:\W|\d)*foreign currency liabilit/i, "out"],
 ];
 /** Rows that are neither money due in nor money due out, and totals of the rows above them. */
@@ -125,30 +135,56 @@ export function readMaturityPattern(pages: PdfPage[]): MaturityPattern | null {
     const block = p.text.slice(p.text.search(TITLE));
     const year = [...block.matchAll(TITLE_YEAR)][0];
     if (year && year.index === 0 && Number(year[1]) < latest) continue;
-    const n = SPLIT_MONTH.test(block.slice(0, 900)) ? 10 : 8;
-    const used = new Set<string>();
-    const sum = { month: { in: 0, out: 0 }, year: { in: 0, out: 0 } };
-    const rows: string[] = [];
-    let advances = false, owed = false;
-    for (const row of bucketRows(block, n + 1)) {
-      const total = row.cells[n], buckets = row.cells.slice(0, n);
-      const key = row.label.toLowerCase().replace(/[^a-z]/g, "");
-      if (used.has(key)) break; // last year's table follows with the same rows
-      if (NO_SIDE.test(row.label) || row.cells.every((c) => c === 0)) continue; // a row of dashes hides nothing
-      const side = sideOf(row.label);
-      // Half a table is worse than none: a full row that cannot be placed, or does not add up, may be the borrowings, and leaving it out would hide a shortfall.
-      if (!side || buckets.some((b) => b < 0) || Math.abs(buckets.reduce((a, b) => a + b, 0) - total) > Math.max(2, Math.abs(total) * 0.002)) continue page;
-      used.add(key);
-      // The last three buckets are always 1 to 3, 3 to 5 and over 5 years; the first month is one bucket, or three.
-      sum.year[side] += buckets.slice(0, n - 3).reduce((a, b) => a + b, 0);
-      sum.month[side] += buckets.slice(0, n - 7).reduce((a, b) => a + b, 0);
-      if (/advances/i.test(row.label)) advances = true;
-      if (side === "out" && total > 0) owed = true;
-      rows.push(`${row.label}: ${row.cells.map(f2).join(" ")}`);
-    }
-    if (advances && owed) return { page: p.num, ...sum, rows };
+    const head = block.slice(0, 900);
+    const split = SPLIT_MONTH.test(head);
+    // Buckets beyond a year, from the heading; RBI's NBFC layout (three) when the heading does not say ("1 to 3 years", "More than 5 Years", Cholamandalam).
+    const long = longBuckets(head);
+    const n = (split ? 10 : 8) + (long - 3);
+    const read = readBlock(block, n, split ? 3 : 1, long);
+    if (read) return { page: p.num, ...read, unit: unitOfTable(p.text) };
+    // A table printed above its own title (Cholamandalam FY2020-21, p.167: the title comes after the figures): read the page from its first line.
+    const wSplit = SPLIT_MONTH.test(p.text), wLong = longBuckets(p.text);
+    const whole = readBlock(p.text, (wSplit ? 10 : 8) + (wLong - 3), wSplit ? 3 : 1, wLong);
+    if (whole) return { page: p.num, ...whole, unit: unitOfTable(p.text) };
   }
   return null;
+}
+
+/** Buckets beyond a year. A heading that names fewer than three ("Over 1 year to 3 years, Over 3 to 5 years, Over 5 years" names two this way) is RBI's own layout,
+ * which has three. */
+function longBuckets(text: string): number {
+  const n = [...text.matchAll(OVER_YEARS)].filter((m) => Number(m[1]) >= 1).length;
+  return n >= 3 ? n : 3;
+}
+
+function unitOfTable(text: string): MaturityPattern["unit"] {
+  const u = STATED_UNIT.exec(text)?.[1]?.toLowerCase();
+  return u === "crore" || u === "lakh" || u === "million" ? u : u === "lac" ? "lakh" : null;
+}
+
+function readBlock(block: string, n: number, monthBuckets: number, long: number): Omit<MaturityPattern, "page" | "unit"> | null {
+  const used = new Set<string>();
+  const sum = { month: { in: 0, out: 0 }, year: { in: 0, out: 0 } };
+  const per = { in: new Array<number>(n).fill(0), out: new Array<number>(n).fill(0) };
+  const rows: string[] = [];
+  let advances = false, owed = false;
+  for (const row of bucketRows(block, n + 1)) {
+    const total = row.cells[n], buckets = row.cells.slice(0, n);
+    const key = row.label.toLowerCase().replace(/[^a-z]/g, "");
+    if (used.has(key)) break; // last year's table follows with the same rows
+    if (NO_SIDE.test(row.label) || row.cells.every((c) => c === 0)) continue; // a row of dashes hides nothing
+    const side = sideOf(row.label);
+    // Half a table is worse than none: a full row that cannot be placed, or does not add up, may be the borrowings, and leaving it out would hide a shortfall.
+    if (!side || buckets.some((b) => b < 0) || Math.abs(buckets.reduce((a, b) => a + b, 0) - total) > Math.max(2, Math.abs(total) * 0.002)) return null;
+    used.add(key);
+    sum.year[side] += buckets.slice(0, n - long).reduce((a, b) => a + b, 0);
+    sum.month[side] += buckets.slice(0, monthBuckets).reduce((a, b) => a + b, 0);
+    buckets.forEach((b, i) => { per[side][i] += b; });
+    if (/advance/i.test(row.label)) advances = true; // "Advance", singular, in DHFL FY2017-18
+    if (side === "out" && total > 0) owed = true;
+    rows.push(`${row.label}: ${row.cells.map(f2).join(" ")}`);
+  }
+  return advances && owed ? { ...sum, rows, buckets: { in: per.in, out: per.out, month: monthBuckets, year: n - long } } : null;
 }
 
 // ---- what they say -------------------------------------------------------------------------------------------------------------------
