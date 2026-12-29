@@ -90,3 +90,24 @@ test("contingent liabilities listed as sentences with last year in brackets are 
   assert.equal(t?.prior, 1818.15);
   assert.equal(t?.unit, "crore");
 });
+
+test("a housing finance company's maturity table with buckets to 7, 10 and over 10 years is read, with 'Advance' in the singular (DHFL FY18)", async () => {
+  const { readMaturityPattern } = await import("../../app/sentinel/lib/autofill/notes/lenderDisclosures");
+  const text = [
+    "Maturity pattern of certain items of Assets Liabilities)",
+    "(` in Lakh)",
+    "particulars \tupto 30/31 days (one month) over 1 month & up to 2 month over 2 month & up to 3 month over 3 month & up to 6 month over 6 month & up to 12 month",
+    "over 1 year & up to 3 years over 3 year & up to 5 years over 5 year & up to 7 years over 7 year & up to 10 years over 10 years Total",
+    "Liabilities",
+    "Deposits \t10,735 \t29,915 \t66,060 \t137,736 \t223,841 \t472,022 \t74,161 \t5,723 \t13,374 \t381 \t1,033,949",
+    "Borrowings from Bank \t249,912 \t36,284 \t79,234 \t154,522 \t310,595 \t1,402,974 1,079,513 \t547,532 298,859 \t45,468 \t4,204,894",
+    "Assets",
+    "Advance \t170,086 \t45,856 \t46,240 \t141,019 \t291,821 \t1,237,280 1,409,463 1,065,563 965,054 3,820,850 \t9,193,232",
+  ].join("\n");
+  const m = readMaturityPattern([{ num: 215, text }]);
+  assert.ok(m);
+  assert.equal(m!.buckets!.year, 5);
+  assert.equal(m!.year.out, 10735 + 29915 + 66060 + 137736 + 223841 + 249912 + 36284 + 79234 + 154522 + 310595);
+  assert.equal(m!.year.in, 170086 + 45856 + 46240 + 141019 + 291821);
+  assert.equal(m!.unit, "lakh");
+});

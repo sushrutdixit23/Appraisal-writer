@@ -114,11 +114,31 @@ export default function CreditPage() {
       {!v.latest && <Missing>No annual statement yet. Import the annual report on Import files to see this page.</Missing>}
 
       {v.latest && v.lender && (
-        <Missing>
-          {selected.company_name} is a lender. A bank or NBFC borrows to lend, so its repayments are matched against the loans it is owed, not against operating cash, and
-          the debt wall and debt service cover below do not apply. Its capital adequacy, bad loans and provision cover are on Overview and KPIs. What it could owe off the
-          balance sheet is still shown here.
-        </Missing>
+        <>
+          <H2>When money falls due, in and out</H2>
+          <Lead>
+            A lender borrows short and lends long. The RBI makes it print, bucket by bucket, what falls due to it (loans and investments) and what it owes (deposits and
+            borrowings). A gap in the early buckets has to be refinanced; it is how DHFL and IL&amp;FS ran out of cash.
+          </Lead>
+          {v.gap ? (
+            <div data-testid="alm-gap">
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.8rem", marginBottom: "1rem" }}>
+                <StatTile index={0} label="Owed within a year" value={amt(v.gap.within_year.out)} note="deposits and borrowings falling due" />
+                <StatTile index={1} label="Due in within a year" value={amt(v.gap.within_year.in)} note="loans and investments maturing" />
+                <StatTile index={2} label="Gap within a year" value={amt(v.gap.within_year.gap)} note={v.gap.within_year.gap < 0 ? `${Math.round(-v.gap.within_year.share * 100)}% of what falls due is not covered` : "what falls in covers what falls due"} formula="due in within a year - owed within a year, from the maturity pattern" />
+                <StatTile index={3} label="Capital adequacy (CRAR)" value={v.lender_ratios?.crar != null ? `${v.lender_ratios.crar.toFixed(2)}%` : "not read"} note={v.lender_ratios?.crar != null ? `as printed, page ${v.lender_ratios.page}` : null} />
+              </div>
+              <ColumnChart data={v.gap.labels.map((l, i) => ({ label: l, value: own(v.gap!.cumulative[i]) }))} ariaLabel={`${selected.company_name}: what falls in less what falls due, added up bucket by bucket`} unitHeader={unit} seriesLabel="Cumulative gap" caption={`What falls in less what falls due, added up from the first bucket. From the maturity pattern on page ${v.gap.page}. ${v.gap.unit_note} Within a month the gap is ${amt(v.gap.within_month.gap)}. The table leaves out cash in hand and undrawn bank lines, which the RBI's full liquidity statement counts.`} />
+            </div>
+          ) : (
+            <Missing>{v.gap_missing}</Missing>
+          )}
+          {v.lender_ratios && (v.lender_ratios.gnpa != null || v.lender_ratios.nnpa != null) && (
+            <p style={{ fontSize: "0.85rem", color: T.inkSoft, marginTop: "0.8rem" }}>
+              Bad loans as printed (page {v.lender_ratios.page}):{v.lender_ratios.gnpa != null ? ` gross ${v.lender_ratios.gnpa.toFixed(2)}%` : ""}{v.lender_ratios.gnpa != null && v.lender_ratios.nnpa != null ? "," : ""}{v.lender_ratios.nnpa != null ? ` net ${v.lender_ratios.nnpa.toFixed(2)}%` : ""}. The debt wall and debt service cover are for operating companies, so they are not drawn for a lender.
+            </p>
+          )}
+        </>
       )}
 
       {v.latest && !v.lender && (

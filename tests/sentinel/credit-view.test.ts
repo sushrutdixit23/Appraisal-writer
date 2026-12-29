@@ -73,3 +73,16 @@ test("credit: a line the report does not print stays not read, never zero", () =
   assert.ok(!v.bridge!.steps.some((s) => s.id === "capex"));
   assert.ok(v.bridge!.notes.some((n) => /Capex was not read/.test(n)));
 });
+
+test("credit: a lender's maturity pattern is drawn as the gap bucket by bucket, with the year's gap as a share of what falls due", () => {
+  const alm = { page: 215, unit: "lakh", in: [100, 0, 0, 0, 0, 50, 50, 50, 50, 50], out: [200, 0, 0, 0, 0, 20, 20, 20, 20, 20], month: 1, year: 5 };
+  const v = buildCreditView(ws({ sector: "nbfc", company_name: "Housing Finance" }), [year("FY18", "2018-03-31", { total_debt: 3, annual_report_notes: notes({ alm, lender: { page: 178, crar: [15.29, 19.12] } }) })]);
+  assert.ok(v.gap);
+  assert.deepEqual(v.gap!.labels.slice(-2), ["7-10 years", "Over 10 years"]);
+  assert.equal(v.gap!.within_year.out, 2); // 200 lakh = 2 crore
+  assert.equal(v.gap!.within_year.in, 1);
+  assert.equal(v.gap!.within_year.gap, -1);
+  assert.equal(v.gap!.within_month.gap, -1);
+  assert.equal(v.lender_ratios?.crar, 15.29);
+  assert.equal(v.wall, null);
+});

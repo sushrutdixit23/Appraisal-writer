@@ -38,9 +38,27 @@ export type WallView = {
 
 export type ExposureYear = { label: string; period_end: string; net_worth: number | null; contingent: number | null; contingent_share: number | null; related: number | null; related_share: number | null };
 
+/** A lender's maturity pattern, bucket by bucket, in the company's own unit. */
+export type GapView = {
+  page: number;
+  labels: string[];
+  due_in: number[];
+  due_out: number[];
+  /** Due in less due out, added up from the first bucket. */
+  cumulative: number[];
+  within_year: { in: number; out: number; gap: number; share: number };
+  within_month: { in: number; out: number; gap: number; share: number };
+  unit_note: string;
+};
+
 export type CreditView = {
   company: string;
   lender: boolean;
+  /** A lender's asset-liability gaps, and why there are none when there are none. */
+  gap?: GapView | null;
+  gap_missing?: string | null;
+  /** A lender's own capital and asset-quality ratios this year, as printed, in per cent. */
+  lender_ratios?: { crar: number | null; gnpa: number | null; nnpa: number | null; page: number } | null;
   basis: string | null;
   latest: { label: string; period_end: string } | null;
   wall: WallView | null;
@@ -197,5 +215,50 @@ export function buildCreditView(ws: Workspace, statements: FinancialStatement[])
   if (cont) sources.push({ what: "Contingent liabilities", page: cont.page });
   if (rel) sources.push({ what: "Loans and guarantees to related parties", page: rel.page });
 
-  return { company: ws.company_name, lender, basis, latest: { label: latest.period_label, period_end: latest.period_end_date }, wall, wall_missing: wall ? null : wallMissing, cash, cfo, bridge, dscr, exposure, sources, notes_read: !!notes };
+  // ---- a lender's asset-liability gaps ------------------------------------------------------------------------------------------
+  let gap: GapView | null = null;
+  let gapMissing: string | null = null;
+  let lenderRatios: CreditView["lender_ratios"] = null;
+  if (lender) {
+    const a = credit.alm;
+    if (!notes) gapMissing = "No annual report has been read for this company yet. Import its PDF on Import files.";
+    else if (!a) gapMissing = "The maturity pattern of assets and liabilities was not found in a layout Sentinel reads (it can be printed sideways, or only as prose).";
+    else {
+      const outTotal = a.out.reduce((x, y) => x + y, 0);
+      let f = factorFor(a.unit, unit);
+      let unitNote = a.unit ? `Printed in ${a.unit}.` : "";
+      if (f == null) {
+        f = inferFactor(outTotal, debt, unit, 1.5);
+        unitNote = f == null ? "" : "The table prints no unit; it is read at the one scale that matches the balance sheet's borrowings.";
+      }
+      if (f == null) gapMissing = `The maturity table on page ${a.page} prints no unit, and no scale makes it match the balance sheet's borrowings, so it is not drawn.`;
+      else {
+        const din = a.in.map((v) => round(v * f!)), dout = a.out.map((v) => round(v * f!));
+        const cumulative: number[] = [];
+        din.reduce((c, v, i) => { const next = round(c + v - dout[i]); cumulative.push(next); return next; }, 0);
+        const part = (k: number) => {
+          const i = din.slice(0, k).reduce((x, y) => x + y, 0), o = dout.slice(0, k).reduce((x, y) => x + y, 0);
+          return { in: round(i), out: round(o), gap: round(i - o), share: o > 0 ? (i - o) / o : 0 };
+        };
+        gap = { page: a.page, labels: bucketLabels(a.in.length, a.month, a.year), due_in: din, due_out: dout, cumulative, within_year: part(a.year), within_month: part(a.month), unit_note: unitNote };
+        sources.push({ what: "Maturity pattern of assets and liabilities", page: a.page });
+      }
+    }
+    const r = credit.lender;
+    if (r) {
+      lenderRatios = { crar: r.crar?.[0] ?? null, gnpa: r.gnpa?.[0] ?? null, nnpa: r.nnpa && (r.nnpa[0] > 0 || r.gnpa) ? r.nnpa[0] : null, page: r.page };
+      sources.push({ what: "Capital and bad-loan ratios", page: r.page });
+    }
+  }
+
+  return { company: ws.company_name, lender, gap, gap_missing: gapMissing, lender_ratios: lenderRatios, basis, latest: { label: latest.period_label, period_end: latest.period_end_date }, wall, wall_missing: wall ? null : wallMissing, cash, cfo, bridge, dscr, exposure, sources, notes_read: !!notes };
+}
+
+/** The bucket names for a maturity pattern of n buckets, `month` of them within a month and `year` within a year (RBI's NBFC layouts, and the housing-finance one). */
+export function bucketLabels(n: number, month: number, year: number): string[] {
+  const first = month === 3 ? ["1-7 days", "8-14 days", "15-30 days"] : ["Up to 1 month"];
+  const toYear = ["1-2 months", "2-3 months", "3-6 months", "6-12 months"];
+  const long = n - year === 5 ? ["1-3 years", "3-5 years", "5-7 years", "7-10 years", "Over 10 years"] : n - year === 3 ? ["1-3 years", "3-5 years", "Over 5 years"] : [];
+  const labels = [...first, ...toYear, ...long];
+  return labels.length === n && first.length + toYear.length === year ? labels : Array.from({ length: n }, (_, i) => `Bucket ${i + 1}`);
 }
