@@ -15,7 +15,7 @@ import { parseRow } from "./numeric";
 
 export type MaturityKind = "borrowings" | "lease" | "payables" | "other";
 export type MaturityRow = { label: string; kind: MaturityKind; /** Amounts per bucket, earliest first. */ buckets: number[]; total: number; text: string };
-export type MaturityTable = { page: number; unit: string | null; year_hint: number | null; bucket_count: number; rows: MaturityRow[]; excerpt: string };
+export type MaturityTable = { page: number; unit: string | null; year_hint: number | null; bucket_count: number; rows: MaturityRow[]; excerpt: string; /** The column headings as printed, for naming the buckets. */ header?: string };
 
 const HEADER = /(?:less than|within|up ?to|under|not later than|0\s*[-–]\s*1)\s*(?:1|one)\s*year|1\s*year\s*or\s*less/i;
 const UNIT = /\b(crore|crores|lakh|lakhs|million|millions|billion)\b/i;
@@ -66,6 +66,7 @@ function tablesOnPage(page: PdfPage): MaturityTable[] {
         page: page.num, unit: UNIT.exec(`${context} ${page.text.slice(0, 600)}`)?.[1]?.toLowerCase().replace(/s$/, "") ?? null,
         year_hint: years.length ? Math.max(...years) : null, bucket_count: Math.max(...rows.map((r) => r.buckets.length)), rows,
         excerpt: rows.map((r) => r.text).join("\n").slice(0, 1500),
+        header: lines.slice(i, i + 6).join(" ").replace(/\s+/g, " ").slice(0, 240),
       });
     }
     i = Math.max(i, j - 1);

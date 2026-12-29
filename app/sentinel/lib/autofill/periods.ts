@@ -52,8 +52,8 @@ export function findDates(text: string): FoundDate[] {
   // March 31, 2026, and "March 31,2020" with no space, which otherwise reads as March 2031 (Cholamandalam)
   for (const m of text.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*|\s+)(\d{4})\b`, "gi")))
     add(m as RegExpExecArray, +m[3], MONTHS[m[1].toLowerCase()], +m[2]);
-  // 31/03/2026, 31.03.2026, 31-03-2026 (day first, as Indian filings write it)
-  for (const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})\b/g)) add(m as RegExpExecArray, fullYear(+m[3]), +m[2], +m[1]);
+  // 31/03/2026, 31.03.2026, 31-03-2026 (day first, as Indian filings write it), and "31.03. 2016" with a stray space before a four-digit year (Bhushan Steel FY16)
+  for (const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](?: (?=\d{4}\b))?(\d{4}|\d{2})\b/g)) add(m as RegExpExecArray, fullYear(+m[3]), +m[2], +m[1]);
   // Mar-26, Mar 2026, March 2026
   for (const m of text.matchAll(new RegExp(String.raw`\b(${MONTH_NAMES})[a-z]*\.?[\s\-/']*(\d{4}|\d{2})\b`, "gi")))
     add(m as RegExpExecArray, fullYear(+m[2]), MONTHS[m[1].toLowerCase()], null);

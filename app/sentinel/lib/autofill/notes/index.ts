@@ -14,7 +14,7 @@ import { counterpartyFindings, read186, readPartyRows } from "./counterparty";
 import { contingentFindings, readContingentLiabilities } from "./contingent";
 import { disclosureFindings, readDisclosures } from "./disclosures";
 import { isLenderReport, leverageFindings, readKeyRatios, statementRatios, type LeverageStatement } from "./leverage";
-import { lenderDisclosureFindings } from "./lenderDisclosures";
+import { lenderDisclosureFindings, readMaturityPattern } from "./lenderDisclosures";
 import { capitalFloor, lenderFindings, readLenderFigures } from "./nbfc";
 import { repairFigures, sure, type YearFigures } from "./figures";
 import { leaseFindings, readLeases } from "./leases";
@@ -33,6 +33,7 @@ import { maturityFindings, readMaturities } from "./maturity";
 import { crossCheck, ratioFindings, readReportedRatios, type RatioId } from "./ratios";
 import { collectParties, type NoteParty } from "./parties";
 import { readRelatedParties, relatedPartyFindings } from "./relatedParty";
+import { creditFigures, type CreditFigures } from "./credit";
 
 export type NoteKind = "ageing" | "ratios" | "caro" | "contingent" | "maturity" | "related_parties" | "disclosures";
 export const NOTE_LABEL: Record<NoteKind, string> = {
@@ -56,6 +57,9 @@ export type AnnualNotes = {
   retail?: RetailFigures;
   /** The largest named related parties and section 186 borrowers, kept so a name can be followed across years and companies. Absent on notes stored before it was kept. */
   parties?: NoteParty[];
+  /** The note figures the Credit page draws: the debt wall, contingent liabilities and related-party lending, as numbers with their pages. Absent on notes stored
+   * before it was kept, and on a report that prints none of them. */
+  credit?: CreditFigures;
 };
 
 export type RetailFigures = {
@@ -146,6 +150,10 @@ export function readAnnualNotes(pages: PdfPage[], ctx: NotesContext = {}): Annua
     caro_clauses: caro.flatMap((r) => r.clauses.map((c) => ({ id: clauseKey(c), status: c.status, page: c.page, scope: r.scope }))),
     parties: collectParties(pages, partyRows, rpt, g186),
     ...(() => {
+      const credit = creditFigures(maturity, contingent, rpt, lender ? { pattern: readMaturityPattern(pages), ratios: lenderRead.figures } : undefined);
+      return credit ? { credit } : {};
+    })(),
+    ...(() => {
       const retail: RetailFigures = {};
       const rev = { current: sure(figures?.current, "revenue_from_operations"), prior: sure(figures?.prior, "revenue_from_operations") };
       if (!lender && (leases.payments || leases.liabilities) && (rev.current !== null || rev.prior !== null)) retail.revenue_ref = rev;
@@ -182,6 +190,7 @@ export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
       f: n.findings.slice(0, limit).map((f) => ({ n: f.note, i: f.id, s: f.severity === "high" ? "h" : f.severity === "medium" ? "m" : "i", t: clip(f.title, 200), d: clip(f.detail, MAX_DETAIL), p: f.page })),
       q: n.ratios.slice(0, 30).map((r) => ({ i: r.id, c: r.current, v: r.previous, p: r.page, b: r.basis })),
       ...(n.retail ? { x: n.retail } : {}),
+      ...(n.credit ? { k: n.credit } : {}),
       ...(n.parties ? { g: n.parties.slice(0, parties).map((p) => ({ n: p.name, r: p.relation, k: p.kind, a: p.amount, v: p.previous, p: p.page, u: p.unit })) } : {}),
       ...(n.caro_clauses ? { c: n.caro_clauses.slice(0, 60).map((c) => ({ i: c.id, s: c.status === "clear" ? "c" : c.status === "adverse" ? "a" : "r", p: c.page, k: c.scope === "standalone" ? "s" : c.scope === "consolidated" ? "c" : "u" })) } : {}),
     });
@@ -196,7 +205,7 @@ export function serialiseNotes(n: AnnualNotes, maxChars = 24000): string {
 export function parseNotes(raw: string | null | undefined): AnnualNotes | null {
   if (!raw) return null;
   try {
-    const j = JSON.parse(raw) as { v?: number; r?: Record<string, number>; f?: { n: NoteKind; i: string; s: string; t: string; d: string; p: number }[]; q?: { i: RatioId; c: number; v: number; p: number; b: string | null }[]; c?: { i: string; s: string; p: number; k: string }[]; x?: RetailFigures; g?: { n: string; r: NoteParty["relation"]; k: NoteParty["kind"]; a: number; v: number | null; p: number; u: string | null }[] };
+    const j = JSON.parse(raw) as { v?: number; r?: Record<string, number>; f?: { n: NoteKind; i: string; s: string; t: string; d: string; p: number }[]; q?: { i: RatioId; c: number; v: number; p: number; b: string | null }[]; c?: { i: string; s: string; p: number; k: string }[]; x?: RetailFigures; k?: CreditFigures; g?: { n: string; r: NoteParty["relation"]; k: NoteParty["kind"]; a: number; v: number | null; p: number; u: string | null }[] };
     if (j.v !== 1 || !Array.isArray(j.f)) return null;
     const read = Object.fromEntries(NOTE_KINDS.map((k) => [k, Number(j.r?.[k] ?? 0)])) as Record<NoteKind, number>;
     return {
@@ -204,6 +213,7 @@ export function parseNotes(raw: string | null | undefined): AnnualNotes | null {
       findings: j.f.filter((f) => NOTE_KINDS.includes(f.n)).map((f) => ({ note: f.n, id: String(f.i), severity: f.s === "h" ? "high" : f.s === "m" ? "medium" : "info", title: String(f.t), detail: String(f.d), page: Number(f.p) })),
       ratios: (j.q ?? []).map((r) => ({ id: r.i, current: r.c, previous: r.v, page: r.p, basis: r.b })),
       ...(j.x && typeof j.x === "object" ? { retail: j.x } : {}),
+      ...(j.k && typeof j.k === "object" ? { credit: j.k } : {}),
       ...(Array.isArray(j.g) ? { parties: j.g.map((p) => ({ name: String(p.n), relation: p.r ?? null, kind: p.k, amount: Number(p.a), previous: p.v == null ? null : Number(p.v), page: Number(p.p), unit: p.u ?? null })) } : {}),
       ...(Array.isArray(j.c) ? { caro_clauses: j.c.map((c) => ({ id: String(c.i), status: (c.s === "c" ? "clear" : c.s === "a" ? "adverse" : "read_it") as ClauseStatus, page: Number(c.p), scope: (c.k === "s" ? "standalone" : c.k === "c" ? "consolidated" : "unknown") as "standalone" | "consolidated" | "unknown" })) } : {}),
     };
