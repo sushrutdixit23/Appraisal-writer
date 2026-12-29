@@ -819,6 +819,9 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=The company's own ratios");
     assert.ok((await a.locator('[data-testid="ratio-check"], [data-testid="ratio-check-none"]').count()) === 1);
+    // The sector view is drawn only for a sector it has figures for; where it is drawn, every figure is a number or "not read".
+    const sector = a.locator('[data-testid="sector-view"]');
+    if (await sector.count()) assert.doesNotMatch(await sector.innerText(), /\bNaN\b|undefined|Infinity/);
   }, a);
 
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {

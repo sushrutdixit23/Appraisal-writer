@@ -10,6 +10,7 @@ import { getSectorConfig } from "./config";
 import { croreFactor } from "./units";
 import { computeValuation } from "./valuation";
 import type { FinancialStatement, PeerRow, Workspace } from "./types";
+import { peersOf } from "./peers";
 
 /** Same workspace, same period type, same basis, period ending exactly one
  * year earlier (year - 1, same month). Deliberately strict - a quarterly
@@ -73,7 +74,8 @@ export function buildPeerTable(
   const subject = workspaces.find((w) => w.id === subjectWorkspaceId);
   if (!subject) return [];
 
-  const sectorPeers = workspaces.filter((w) => w.sector === subject.sector);
+  // Within its industry when enough companies share it, else with the rest of its sector (lib/peers.ts).
+  const sectorPeers = peersOf(subject, workspaces).peers;
   const wsById = new Map(sectorPeers.map((w) => [w.id, w]));
 
   const candidates = statements.filter(

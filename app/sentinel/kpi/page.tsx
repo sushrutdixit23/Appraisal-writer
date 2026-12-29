@@ -52,6 +52,8 @@ import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
 import { pct, num, ratioX, formatBenchmarkNote, formatIndustryLine, formatByUnit, computeRank, buildRankRows, KIND_OF_UNIT, buildQuickSummary, PEER_RANKING_METRICS, HEALTH_COLORS, selectStyle, btnQuiet, Schedule, HealthRow, RankStat } from "./kpiShared";
 import { RatioCheck } from "./RatioCheck";
+import { SectorView } from "./SectorView";
+import { peersOf } from "../lib/peers";
 import { buildKpiTiles } from "./kpiTiles";
 import { signInHref } from "../lib/session";
 
@@ -176,7 +178,8 @@ export default function KpiDashboardPage() {
     }
   }
 
-  const sectorPeers = workspaces.filter((w) => w.sector === selected.sector);
+  const peerSet = peersOf(selected, workspaces);
+  const sectorPeers = peerSet.peers;
   const peerRows = buildPeerTable(sectorPeers, statements, selected.id, "FY");
   const selfRow = peerRows.find((r) => r.is_subject) ?? null;
 
@@ -381,7 +384,7 @@ export default function KpiDashboardPage() {
 
       <Schedule
         title="Peer standing"
-        subtitle={formatIndustryLine(rankingBenchmark, rankingDef.unit, du)}
+        subtitle={[`Compared with ${peerSet.byIndustry ? `${peerSet.label.toLowerCase()} companies` : peerSet.label} (${sectorPeers.length} including ${selected.company_name})`, formatIndustryLine(rankingBenchmark, rankingDef.unit, du)].filter(Boolean).join(". ")}
         right={
           <select aria-label="Peer ranking metric" value={rankingMetric} onChange={(e) => setRankingMetric(e.target.value)} style={selectStyle}>
             {PEER_RANKING_METRICS.map((m) => (
@@ -445,6 +448,8 @@ export default function KpiDashboardPage() {
           unitHeader={rankingDef.unit === "cr" ? du.crossLabel : undefined}
         />
       </Schedule>
+
+      <SectorView workspace={selected} workspaces={workspaces} statements={statements} />
 
       <RatioCheck workspace={selected} statements={statements} />
 

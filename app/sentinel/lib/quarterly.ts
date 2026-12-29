@@ -8,6 +8,7 @@
 // so companies with different fiscal years are compared on the same three months.
 
 import { croreFactor } from "./units";
+import { peersOf } from "./peers";
 import { fiscalYearEnd, fiscalYearOf, lastDayOfMonth, isoDate, periodForEndDate } from "./autofill/periods";
 import { getSectorConfig } from "./config";
 import type { FinancialStatement, Workspace } from "./types";
@@ -232,11 +233,12 @@ export function buildResultsBrief(workspaces: Workspace[], statements: Financial
 
   const ttm = trailingTwelveMonths(stmt, statements, f, ws.fiscal_year_start_month || 4);
 
-  // Peers: same sector, the same period end, each on its own comparison basis.
+  // Peers: the same peer group (lib/peers.ts), the same period end, each on its own comparison basis.
+  const peerSet = new Set(peersOf(ws, workspaces).peers.map((w) => w.id));
   const reported: PeerQuarter[] = [];
   const notReported: string[] = [];
   for (const p of workspaces) {
-    if (p.id === ws.id || p.sector !== ws.sector) continue;
+    if (p.id === ws.id || !peerSet.has(p.id)) continue;
     const ps = pickQuarter(p, statements, stmt.period_end_date);
     if (!ps || ps.period_end_date !== stmt.period_end_date) { notReported.push(p.company_name); continue; }
     const pf = croreFactor(p.currency_unit);

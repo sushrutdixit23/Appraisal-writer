@@ -22,6 +22,15 @@ export function isContractor(pages: PdfPage[]): boolean {
   return pages.some((p) => GATE_ASSET.test(p.text)) && pages.some((p) => GATE_KIND.test(p.text));
 }
 
+/** Contract assets (work booked but not billed) as a share of the year's revenue, both from the same report and so free of any unit. Null when the report is not
+ * a contractor's, or the row or the revenue was not read. */
+export function contractAssetsShare(pages: PdfPage[], figs: YearFigures | null | undefined, lender: boolean): { share: number; page: number } | null {
+  if (lender || !figs || !isContractor(pages)) return null;
+  const rev = sure(figs.current, "revenue_from_operations");
+  const ca = findRows(pages, figs, CONTRACT_ASSETS, notesWindow(pages, figs));
+  return ca && rev != null && rev > 0 ? { share: Math.round((ca.current / rev) * 10000) / 10000, page: ca.page } : null;
+}
+
 export function epcFindings(pages: PdfPage[], figs: YearFigures | null | undefined, lender: boolean): NoteFinding[] {
   if (lender || !figs || !isContractor(pages)) return [];
   const out: NoteFinding[] = [];
