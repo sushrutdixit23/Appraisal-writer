@@ -1,0 +1,84 @@
+// Sentinel - early signs, kept apart from what a report already admits.
+//
+// A CARO answer that says the company has defaulted on its borrowings is worth catching, but by then the lenders know. This file sorts each finding into
+// "admitted" (the report says a payment was missed, or the auditor will not sign off cleanly) or "early" (everything that can come before that), and adds
+// signs read from the statements themselves, the year against the year before. The rules and thresholds are the ones written down in
+// docs/backtest/AMENDMENT-2026-12-29-i.md before they were run; change them there first.
+//
+// None of the figure signs applies to a lender: a bank's or NBFC's cash from operations includes its lending, and its leverage is its business.
+
+import { altmanZ, beneishM, interestCover } from "./ratios";
+import type { FinancialStatement } from "./types";
+
+type Stmt = FinancialStatement;
+
+export type Timing = "admitted" | "early";
+
+/** CARO default on borrowings (2016 viii, 2020 ix), CARO unpaid statutory dues (vii in both), and a lender's own bad-loan disclosures. */
+const ADMITTED_NOTE = /^(?:caro16_viii|caro_ix|caro16_vii(?!i)|caro_vii(?!i)|lender_default|lender_divergence)/;
+
+/** Whether a finding's substance is that a payment has already been missed (or the auditor will not sign off), or a sign that can come before. Ids are a note
+ * finding's own (`caro16_viii_a`), or `auditor_report` for a modified opinion or a going-concern uncertainty. */
+export function findingTiming(id: string): Timing {
+  return id === "auditor_report" || ADMITTED_NOTE.test(id) ? "admitted" : "early";
+}
+
+export const TIMING_LABEL: Record<Timing, string> = { early: "Early sign", admitted: "The report admits it" };
+
+export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string };
+
+const fmt = (v: number, d = 2) => v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
+const days = (s: Stmt) =>
+  s.trade_receivables != null && s.revenue_from_operations != null && s.revenue_from_operations > 0 ? (s.trade_receivables / s.revenue_from_operations) * 365 : null;
+
+/** The figure signs of amendment (i) for one audited year against the one before. Empty for a lender, for a quarter, and where the figures are missing
+ * (a sign that cannot be worked out is not raised, which is not the same as clear). */
+export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean): FigureSign[] {
+  if (lender || s.period_type !== "FY") return [];
+  const p = prior && prior.period_type === "FY" ? prior : null;
+  const out: FigureSign[] = [];
+
+  const z = altmanZ(s);
+  if (z && z.zone === "distress")
+    out.push({ id: "fig_altman_distress", severity: "high", title: `Altman Z'' is ${fmt(z.score)}, in the distress zone (below 1.1)`, detail: "The emerging-market version: working capital, retained earnings, EBIT and book equity against assets and liabilities. A low score has preceded default in Altman's studies; it is a screen, not a verdict." });
+
+  const ic = interestCover(s);
+  if (ic != null && ic < 1)
+    out.push({ id: "fig_interest_cover", severity: "high", title: `Interest cover is ${fmt(ic)}: operating profit does not cover finance costs`, detail: `EBIT (profit before tax plus finance costs) ${fmt(s.profit_before_tax + (s.finance_costs ?? 0))} against finance costs ${fmt(s.finance_costs ?? 0)}. The interest is being paid from something other than this year's earnings.` });
+
+  const cfo = s.cash_from_operations, pcfo = p?.cash_from_operations;
+  if (cfo != null && pcfo != null && cfo < 0 && pcfo < 0)
+    out.push({ id: "fig_cfo_negative_twice", severity: "medium", title: "Operations used cash two years running", detail: `Cash from operations ${fmt(cfo)} this year and ${fmt(pcfo)} the year before. The business is being funded by borrowing or by selling assets.` });
+  if (cfo != null && cfo < 0 && s.profit_after_tax > 0)
+    out.push({ id: "fig_profit_not_cash", severity: "medium", title: "A profit on paper, with operations using cash", detail: `Profit after tax ${fmt(s.profit_after_tax)} while cash from operations was ${fmt(cfo)}. Profit that does not turn into cash is often tied up in receivables or stock.` });
+
+  const d = days(s), pd = p ? days(p) : null;
+  if (d != null && pd != null && pd > 0 && d - pd >= 30 && d / pd >= 1.25)
+    out.push({ id: "fig_receivable_days", severity: "medium", title: `Receivable days rose from ${Math.round(pd)} to ${Math.round(d)}`, detail: "Customers are taking longer to pay, or sales are being booked before they are collectable. Read with the receivables ageing note." });
+
+  if (s.total_debt != null && s.cash_and_equivalents != null && s.ebitda != null) {
+    const net = s.total_debt - s.cash_and_equivalents;
+    if (net > 0 && s.ebitda <= 0)
+      out.push({ id: "fig_net_debt_ebitda", severity: "medium", title: "Net debt with no operating profit to repay it", detail: `Net debt ${fmt(net)} against EBITDA of ${fmt(s.ebitda)}.` });
+    else if (net > 0 && s.ebitda > 0 && net / s.ebitda > 6)
+      out.push({ id: "fig_net_debt_ebitda", severity: "medium", title: `Net debt is ${fmt(net / s.ebitda, 1)} times EBITDA`, detail: `Above 6 times, the debt would take more than six years of this year's operating profit to repay, before interest, tax or any spending.` });
+  }
+
+  const m = beneishM(s, p);
+  if (m && m.flagged)
+    out.push({ id: "fig_beneish", severity: "medium", title: `Beneish M is ${fmt(m.score)}, above -1.78`, detail: "The pattern of receivables, margins, asset quality and accruals resembles companies that overstated earnings. It needs cost of goods and SG&A, which many Indian reports do not print." });
+
+  return out;
+}
+
+export type EarlyVerdict = { flagged: boolean; reasons: string[] };
+
+/** Amendment (i)'s second measure: at least one early-sign finding of severity high (notes or figures), or at least two medium figure signs. Admitted
+ * findings are ignored. */
+export function earlyVerdict(noteFindings: { id: string; severity: string }[], signs: FigureSign[]): EarlyVerdict {
+  const highNotes = noteFindings.filter((f) => f.severity === "high" && findingTiming(f.id) === "early").map((f) => f.id);
+  const highFigs = signs.filter((s) => s.severity === "high").map((s) => s.id);
+  const mediumFigs = signs.filter((s) => s.severity === "medium").map((s) => s.id);
+  const reasons = [...highNotes, ...highFigs, ...(mediumFigs.length >= 2 ? mediumFigs : [])];
+  return { flagged: highNotes.length + highFigs.length > 0 || mediumFigs.length >= 2, reasons };
+}
