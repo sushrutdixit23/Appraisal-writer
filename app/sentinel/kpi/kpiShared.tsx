@@ -221,7 +221,7 @@ export function HealthRow({ category, isLast }: { category: HealthCategory; isLa
       </div>
       <div style={{ display: "inline-flex", alignItems: "center", gap: "0.65rem" }}>
         <SeverityMeter level={HEALTH_LEVEL[category.status]} color={colors.text} label={`${category.label}: ${colors.statusLabel}`} />
-        <span style={{ fontSize: "0.84rem", fontWeight: 600, color: colors.text, minWidth: 64, textAlign: "right" }}>{colors.statusLabel}</span>
+        <span style={{ fontSize: "0.84rem", fontWeight: 600, color: colors.text, minWidth: 64, textAlign: "right" }}>{category.status === "no_data" && category.value != null ? "Not tested" : colors.statusLabel}</span>
       </div>
     </div>
   );

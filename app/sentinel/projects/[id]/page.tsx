@@ -15,6 +15,7 @@ import { useDisplayUnit } from "../../lib/displayUnit";
 import { parseChecks } from "../../lib/autofill/annualChecks";
 import { NOTE_KINDS, NOTE_LABEL, parseNotes } from "../../lib/autofill/notes";
 import { nothingMeasured, precisionLine } from "../../lib/evaluation/measuredAccuracy";
+import { sectorLabel } from "../../lib/config";
 import { buildEws, EWS_SOURCE_NOTE, STATUS_LABEL, type EwsStatus } from "../../lib/ews";
 import { buildNotesChange, type ChangeStatus } from "../../lib/notesChange";
 import { buildNotesTimeline } from "../../lib/notesTimeline";
@@ -184,7 +185,7 @@ export default function ProjectOverviewPage() {
         <div>
           <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>{workspace.company_name}</h1>
           <p style={{ fontSize: "0.8rem", color: T.inkSoft, margin: "0.4rem 0 0 0" }}>
-            {canWrite ? "Your project" : "Reference company, read-only"} - {workspace.sector}
+            {canWrite ? "Your project" : "Reference company, read-only"} - {sectorLabel(workspace.sector)}
             {workspace.industry ? ` - ${workspace.industry}` : ""} - reports in {unitLabel(workspace.currency_unit)} - compared {workspace.comparison_basis}
           </p>
         </div>
@@ -285,7 +286,13 @@ export default function ProjectOverviewPage() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", borderTop: `1px solid ${T.ink}`, borderBottom: `1px solid ${T.rule}` }}>
               <StatTile ledger index={0} label="Revenue" value={fmt(own(latest.revenue_from_operations))} delta={makeDelta("amount", "higher", latest.revenue_from_operations, prior?.revenue_from_operations ?? null, vs)} spark={sameBasis.map((st) => own(st.revenue_from_operations))} sparkTitle="Revenue across the years on file" />
               <StatTile ledger index={1} label="Profit after tax" value={fmt(own(latest.profit_after_tax))} note={ratios?.["pat_margin"] != null ? `${pct(ratios["pat_margin"])} of revenue` : null} delta={makeDelta("amount", "higher", latest.profit_after_tax, prior?.profit_after_tax ?? null, vs)} spark={sameBasis.map((st) => own(st.profit_after_tax))} sparkTitle="Profit after tax across the years on file" />
-              <StatTile ledger index={2} label="EBITDA margin" value={pct(ratios?.["ebitda_margin"])} delta={makeDelta("percent", "higher", ratios?.["ebitda_margin"] ?? null, priorMargin, vs)} spark={sameBasis.map((st) => (st.ebitda != null && st.revenue_from_operations ? st.ebitda / st.revenue_from_operations : null))} sparkTitle="EBITDA margin across the years on file" />
+              {workspace.sector === "nbfc" ? (() => {
+                // A lender's interest cost is its cost of goods, so EBITDA margin says little; return on equity is the figure a lender is read by.
+                const roe = (st: FinancialStatement | null | undefined) => (st && st.profit_after_tax != null && st.total_equity ? st.profit_after_tax / st.total_equity : null);
+                return <StatTile ledger index={2} label="Return on equity" value={pct(roe(latest))} delta={makeDelta("percent", "higher", roe(latest), roe(prior), vs)} spark={sameBasis.map((st) => roe(st))} sparkTitle="Return on equity (profit after tax over closing equity) across the years on file" />;
+              })() : (
+                <StatTile ledger index={2} label="EBITDA margin" value={pct(ratios?.["ebitda_margin"])} delta={makeDelta("percent", "higher", ratios?.["ebitda_margin"] ?? null, priorMargin, vs)} spark={sameBasis.map((st) => (st.ebitda != null && st.revenue_from_operations ? st.ebitda / st.revenue_from_operations : null))} sparkTitle="EBITDA margin across the years on file" />
+              )}
               <StatTile ledger index={3} label="Figures score" value={h ? h.label : "No data"} note={h ? `The figures alone, ${health!.categories.filter((c) => c.status !== "no_data").length} of ${health!.categories.length} checks have data; findings are in the verdict` : null} />
             </div>
           ) : (
