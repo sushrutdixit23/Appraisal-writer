@@ -283,7 +283,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="#sentinel-main" className="sn-skip">Skip to content</a>
       {/* Set NEXT_PUBLIC_SENTINEL_DEMO=1 when recording or screenshotting fictional data, so every frame says what it is. It sits in the bottom
           right corner, clear of the tables, which run edge to edge across the middle of most pages. */}
-      {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && (
+      {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && collapsed && (
         <div role="note" data-testid="demo-banner" style={{ position: "fixed", right: 14, bottom: 14, width: "max-content", maxWidth: "min(320px, calc(100vw - 28px))", boxSizing: "border-box", textAlign: "left", lineHeight: 1.4, zIndex: 90, background: T.ink, color: T.background, fontSize: "0.75rem", padding: "0.4rem 0.75rem", borderRadius: 3, opacity: 0.92, pointerEvents: "none" }}>
           {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
         </div>
@@ -367,6 +367,13 @@ function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         </div>
 
+        {/* With the rail open the demo's label sits here, above the account, so it never covers a chart or a table; with the rail closed it floats at the
+            bottom right as before. */}
+        {process.env.NEXT_PUBLIC_SENTINEL_DEMO === "1" && !collapsed && (
+          <p role="note" data-testid="demo-banner" style={{ flexShrink: 0, margin: "0.35rem 0 0", padding: "0.4rem 0.55rem", borderRadius: 3, background: "rgba(255,255,255,0.07)", color: T.sidebarTextMuted, fontSize: "0.68rem", lineHeight: 1.4 }}>
+            {process.env.NEXT_PUBLIC_SENTINEL_DEMO_LABEL || "Illustrative demo data: a fictional company, not a real filing"}
+          </p>
+        )}
         <div data-testid="account" style={{ flexShrink: 0, marginTop: "0.35rem", paddingTop: "0.45rem", borderTop: `1px solid ${T.sidebarRule}` }}>
           {email ? (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }} title="AI-drafted, human-approved. Nothing is final without sign-off.">
