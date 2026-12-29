@@ -813,6 +813,12 @@ async function ready(page, url, waitFor) {
     assert.deepEqual(a.errors.filter((e) => e.includes("/sentinel/credit")), []);
   }, a);
 
+  await check("KPIs: the company's own ratios section is there, and says plainly when the report printed none", async () => {
+    await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
+    await a.waitForSelector("text=The company's own ratios");
+    assert.ok((await a.locator('[data-testid="ratio-check"], [data-testid="ratio-check-none"]').count()) === 1);
+  }, a);
+
   await check("Export: every download is on one page two clicks from Projects, the JSON file reads back, and Statements and Edit periods lead to their own extras", async () => {
     await ready(a, "/sentinel/projects", "h1");
     await a.getByRole("link", { name: /Alpha Tyres/ }).first().click();
