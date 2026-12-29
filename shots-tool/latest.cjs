@@ -44,7 +44,7 @@ const PAGES = [
       try {
         await page.goto("http://localhost:3100" + url, { waitUntil: "networkidle", timeout: 240000 });
         await page.waitForTimeout(3000);
-        await page.screenshot({ path: path.join(out, `${name}-${size}.png`), fullPage: true });
+        await page.screenshot({ path: path.join(out, `${name}-${size}.png`), fullPage: size !== "laptop" });
         console.log("shot", name, size, await page.title());
       } catch (e) { console.log("FAILED", name, size, e.message); }
     }
