@@ -20,7 +20,7 @@ import { PDFParse } from "pdf-parse";
 import { autofillFromPdfPages } from "../app/sentinel/lib/autofill/pdf";
 import { planImport } from "../app/sentinel/lib/autofill/plan";
 import { isLenderReport } from "../app/sentinel/lib/autofill/notes/leverage";
-import { earlyVerdict, figureSigns } from "../app/sentinel/lib/earlyWarning";
+import { earlyVerdict, earlyVerdictV2, figureSigns } from "../app/sentinel/lib/earlyWarning";
 import type { FinancialStatement, Workspace } from "../app/sentinel/lib/types";
 import { readReceivablesAgeing, summariseTable } from "../app/sentinel/lib/autofill/notes/ageing";
 import { readCaro } from "../app/sentinel/lib/autofill/notes/caro";
@@ -95,7 +95,8 @@ async function main() {
         if (fy[0]) signs = figureSigns(fy[0], fy[1] ?? null, isLenderReport(pages));
       }
       const ev = earlyVerdict(notes.findings, signs);
-      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
+      const ev2 = earlyVerdictV2(notes.findings, signs);
+      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, early_v2: ev2.flagged, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
     }
 
     // ---- sheet rows
@@ -140,6 +141,8 @@ async function main() {
     md.push("## Backtest (pre-registered protocol: docs/backtest/PROTOCOL.md)", "", `- Cases flagged before the event: **${r(b.catch)}**`, `  - cases the readers were never tuned on: **${r(b.catch_unseen)}**`, `  - cases the readers were tuned on (shows the layout is read, not that a new failure would be caught): ${r(b.catch_seen)}`, `- Controls flagged (false alarms): **${r(b.false_alarm)}**`, `- Hard controls (distressed, survived) flagged: ${r(b.hard_controls)}`, "",
       "### Early signs only (amendment i, written before this was run)", "", "The same reports, counting only signs that come before an admitted default: the CARO default and unpaid-dues answers, a modified audit opinion and a lender's own bad-loan disclosures are left out, and signs read from the statements are added. In-sample: the rules were written by someone who had seen these reports.", "",
       `- Cases flagged early: **${r(b.early.catch)}**`, `  - unseen cases: **${r(b.early.catch_unseen)}**`, `- Controls flagged early (false alarms): **${r(b.early.false_alarm)}**`, `- Hard controls flagged early: ${r(b.early.hard_controls)}`, "",
+      "The early-v2 rule (PROTOCOL-v2.md: interest cover under one is high only two years running), on the same reports. Also in-sample, since it was written after amendment (i)'s run; it is here so the v2 test can be compared with it, not as evidence.", "",
+      `- Cases flagged early-v2: ${r(b.early_v2.catch)}`, `- Controls flagged early-v2: ${r(b.early_v2.false_alarm)}`, "",
       "| Report | Label | Flagged early | Signs |", "|---|---|---|---|", ...backtest.filter((x) => !x.not_counted).map((x) => `| ${x.file} | ${x.label} | ${x.early ? "yes" : "no"} | ${(x.early_reasons ?? []).join(", ") || "-"} |`), "",
       ...(b.left_out.length ? ["Run but left out of every rate above, because the protocol counts only a company with a dated failure and a report published before it:", "", ...b.left_out.map((x) => `- ${x.file} (${x.flagged ? "flagged" : "not flagged"}): ${x.why}.`), ""] : []),
       "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""}${x.label === "case" ? (x.seen ? " (tuned on)" : " (unseen)") : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",
