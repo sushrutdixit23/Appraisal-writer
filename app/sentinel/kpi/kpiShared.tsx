@@ -93,11 +93,12 @@ export function buildQuickSummary(healthScore: HealthScore): string | null {
   const priorityOrder = ["growth", "profitability", "liquidity", "leverage", "working_capital"];
   const sentences = priorityOrder
     .map((key) => healthScore.categories.find((c) => c.key === key))
-    .filter((c): c is HealthCategory => c != null && c.detail != null)
+    // A check switched off for the sector ("not tested") says nothing about this company, so it stays out of the summary.
+    .filter((c): c is HealthCategory => c != null && c.detail != null && c.status !== "no_data")
     .slice(0, 3)
     .map((c) => {
       const d = c.detail as string;
-      return d.charAt(0).toUpperCase() + d.slice(1);
+      return (d.charAt(0).toUpperCase() + d.slice(1)).replace(/\.$/, "");
     });
   if (sentences.length === 0) return null;
   return sentences.join(". ") + ".";
