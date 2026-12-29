@@ -1,6 +1,6 @@
 name: Before and after screenshots
 # Temporary, on this branch only: screenshots of the latest Sentinel build (claude/sentinel-latest = main + PRs 82 to 89) on real
-# companies, committed back here. Run 5: the final site check (main + PRs 90 to 94), every page and the public page.
+# companies, committed back here. Run 6: the final site check, after fixes (main + PRs 90 to 94), every page and the public page.
 on:
   push:
     branches: [claude/sentinel-shots]

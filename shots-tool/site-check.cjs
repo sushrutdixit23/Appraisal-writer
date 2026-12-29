@@ -57,13 +57,15 @@ async function inspect(page, base, url, name, size, report) {
         .filter((el) => !el.closest("[style*='overflow'], table, pre")).slice(0, 4).map((el) => `${el.tagName.toLowerCase()}${el.getAttribute("data-testid") ? "[" + el.getAttribute("data-testid") + "]" : ""} "${(el.innerText || "").slice(0, 40).replace(/\s+/g, " ")}"`) : [];
       const broken = [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute("src"));
       const m = text.match(r);
-      const emptyButtons = [...document.querySelectorAll("button, a")].filter((b) => !(b.innerText || "").trim() && !b.getAttribute("aria-label") && !b.querySelector("img[alt]") && b.offsetParent).length;
-      return { wide, offenders, broken, errorText: m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, " ") : null, title: document.title, emptyButtons, h1: document.querySelector("h1")?.innerText ?? null };
+      const emptyList = [...document.querySelectorAll("button, a")].filter((b) => !(b.innerText || "").trim() && !b.getAttribute("aria-label") && !b.getAttribute("aria-labelledby") && !b.getAttribute("title") && !b.querySelector("img[alt], svg[aria-label]") && b.offsetParent);
+      const emptyButtons = emptyList.length;
+      const emptyWhat = emptyList.slice(0, 4).map((b) => b.outerHTML.slice(0, 160));
+      return { wide, offenders, broken, errorText: m ? text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, " ") : null, title: document.title, emptyButtons, emptyWhat, h1: document.querySelector("h1")?.innerText ?? null };
     }, ERROR_TEXT.source);
     if (facts.wide > 1) issues.push(`wider than the screen by ${facts.wide}px: ${facts.offenders.join("; ")}`);
     if (facts.broken.length) issues.push(`broken images: ${facts.broken.join(", ")}`);
     if (facts.errorText) issues.push(`error text: ...${facts.errorText}...`);
-    if (facts.emptyButtons) issues.push(`${facts.emptyButtons} button(s) or link(s) with no name`);
+    if (facts.emptyButtons) issues.push(`${facts.emptyButtons} button(s) or link(s) with no name: ${facts.emptyWhat.join(" ;; ")}`);
     if (!facts.h1) issues.push("no h1");
     await page.screenshot({ path: path.join(out, `${name}-${size}.png`), fullPage: true });
     report.push({ name, size, url, title: facts.title, h1: facts.h1, issues });
