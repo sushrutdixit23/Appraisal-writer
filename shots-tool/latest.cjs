@@ -26,6 +26,9 @@ const PAGES = [
   ["15-kpi-kpigreen", `/sentinel/kpi?workspace=${KPI}`],
   ["16-credit-jsw", `/sentinel/credit?workspace=${JSW}`],
   ["17-statements-lt", `/sentinel/statements?workspace=40000000-0000-4000-8000-000000000029`],
+  ["18-credit-dhfl", `/sentinel/credit?workspace=40000000-0000-4000-8000-000000000005`],
+  ["19-kpi-hcc", `/sentinel/kpi?workspace=${HCC}`],
+  ["20-kpi-dhfl", `/sentinel/kpi?workspace=40000000-0000-4000-8000-000000000005`],
 ];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
