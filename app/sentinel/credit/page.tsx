@@ -143,7 +143,7 @@ export default function CreditPage() {
           <Lead>What the year&apos;s earnings turned into as cash, and what was left after capital spending, finance costs and the borrowings due in the next twelve months.</Lead>
           {v.bridge ? (
             <div data-testid="cash-bridge">
-              <Waterfall bridge={{ ...v.bridge, steps: v.bridge.steps.map((s) => ({ ...s, value: own(s.value) })) }} ariaLabel={`${selected.company_name}: from EBITDA to what is left`} unitHeader={unit} caption={v.bridge.notes.join(" ") || null} />
+              <Waterfall bridge={{ ...v.bridge, steps: v.bridge.steps.map((s) => ({ ...s, value: own(s.value) })) }} ariaLabel={`${selected.company_name}: from EBITDA to what is left`} unitHeader={unit} />
             </div>
           ) : (
             <Missing>EBITDA or the operating cash flow was not read for {v.latest.label}, so the cash bridge cannot be drawn.</Missing>
@@ -152,14 +152,8 @@ export default function CreditPage() {
           <H2>Debt service cover</H2>
           <Lead>Whether a year&apos;s cash pays the interest and the borrowings that fall due in the next twelve months. Below 1 means the company has to refinance or sell something.</Lead>
           <div data-testid="dscr" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.8rem", maxWidth: 760 }}>
-            <div>
-              <StatTile index={0} label="Cash cover" value={times(v.dscr?.cash ?? null)} formula="operating cash / (finance costs + borrowings due within 12 months)" />
-              <p style={{ margin: "0.35rem 0 0", fontSize: "0.82rem", fontWeight: 600, color: cash.colour }}>{cash.word}</p>
-            </div>
-            <div>
-              <StatTile index={1} label="Profit cover" value={times(v.dscr?.classic ?? null)} formula="(profit after tax + depreciation + finance costs) / (finance costs + borrowings due within 12 months)" />
-              <p style={{ margin: "0.35rem 0 0", fontSize: "0.82rem", fontWeight: 600, color: classic.colour }}>{classic.word}</p>
-            </div>
+            <StatTile index={0} label="Cash cover" value={times(v.dscr?.cash ?? null)} note={v.dscr?.cash == null ? null : cash.word} formula="operating cash / (finance costs + borrowings due within 12 months)" />
+            <StatTile index={1} label="Profit cover" value={times(v.dscr?.classic ?? null)} note={v.dscr?.classic == null ? null : classic.word} formula="(profit after tax + depreciation + finance costs) / (finance costs + borrowings due within 12 months)" />
           </div>
           {v.dscr && v.dscr.due == null && <p style={{ fontSize: "0.82rem", color: T.inkSoft, marginTop: "0.6rem" }}>Not read: the borrowings due within twelve months come from the maturity table, which was not found for this report.</p>}
         </>
@@ -185,7 +179,7 @@ export default function CreditPage() {
 function ExposureTable({ rows, amt, pct }: { rows: ExposureYear[]; amt: (x: number | null) => string; pct: (x: number | null) => string }) {
   const th: React.CSSProperties = { textAlign: "right", fontWeight: 600, fontSize: "0.78rem", color: T.inkSoft, padding: "0.45rem 0.7rem", borderBottom: `1px solid ${T.rule}` };
   const td: React.CSSProperties = { textAlign: "right", padding: "0.45rem 0.7rem", borderBottom: `1px solid ${T.rule}`, fontSize: "0.88rem" };
-  const share = (x: number | null) => <span style={{ color: x == null ? T.inkSoft : x >= 0.25 ? T.oxblood : x >= 0.1 ? T.ochre : T.ink, fontWeight: x != null && x >= 0.1 ? 600 : 400 }}>{pct(x)}{x != null && x >= 0.25 ? " (high)" : x != null && x >= 0.1 ? " (worth a look)" : ""}</span>;
+  const share = (x: number | null, nw: number | null, v: number | null) => nw != null && nw <= 0 && v != null ? <span style={{ color: T.oxblood, fontWeight: 600 }}>net worth below zero</span> : <span style={{ color: x == null ? T.inkSoft : x >= 0.25 ? T.oxblood : x >= 0.1 ? T.ochre : T.ink, fontWeight: x != null && x >= 0.1 ? 600 : 400 }}>{pct(x)}{x != null && x >= 0.25 ? " (high)" : x != null && x >= 0.1 ? " (worth a look)" : ""}</span>;
   return (
     <div style={{ overflowX: "auto" }}>
       <table data-testid="exposure" style={{ borderCollapse: "collapse", background: T.card, border: `1px solid ${T.rule}`, minWidth: 620 }}>
@@ -205,9 +199,9 @@ function ExposureTable({ rows, amt, pct }: { rows: ExposureYear[]; amt: (x: numb
               <td style={{ ...td, textAlign: "left", fontWeight: 600 }}>{r.label}</td>
               <td style={td}>{amt(r.net_worth)}</td>
               <td style={td}>{amt(r.contingent)}</td>
-              <td style={td}>{share(r.contingent_share)}</td>
+              <td style={td}>{share(r.contingent_share, r.net_worth, r.contingent)}</td>
               <td style={td}>{amt(r.related)}</td>
-              <td style={td}>{share(r.related_share)}</td>
+              <td style={td}>{share(r.related_share, r.net_worth, r.related)}</td>
             </tr>
           ))}
         </tbody>
