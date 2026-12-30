@@ -146,3 +146,43 @@ test("across returns: no return read for amendments says so; none amended is cle
   assert.equal(b.findings.find((f) => f.id === "gstr1.amendments")?.state, "clean");
   assert.equal(b.rows[0].amended_later, 0);
 });
+
+// ---- buyers who bought again -------------------------------------------------------------------------------------
+
+test("buyer retention: like-for-like months, buyers kept, lost and new, and a large lost buyer named", () => {
+  // FY26: Sep 2025 all to one buyer, Oct 2025 spread over twelve. FY27: Oct 2026 only, spread over the first nine.
+  const facts = [
+    ...s1(json1(GSTIN_MH, 2025, 9, { weights: [1] })),
+    ...s1(json1(GSTIN_MH, 2025, 10)),
+    ...s1(json1(GSTIN_MH, 2026, 10, { weights: [1, 1, 1, 1, 1, 1, 1, 1, 1] })),
+  ];
+  const m = buildGstr1Monthly(facts, [], 4);
+  assert.equal(m.retention.length, 1);
+  const r = m.retention[0];
+  assert.deepEqual(r.months, ["Oct"]); // September is only on file for FY26, so it is left out of both years
+  assert.equal(r.prior_buyers, 12);
+  assert.deepEqual([r.kept, r.lost, r.added], [9, 3, 0]);
+  assert.equal(r.gross_retention, 0.75);
+  assert.equal(Math.round(r.net_retention! * 100), 100);
+  assert.equal(r.top_lost.length, 3);
+  assert.equal(r.top_lost[0].share!.toFixed(4), (1 / 12).toFixed(4));
+  const f = m.findings.find((x) => x.id === "gstr1.buyer_retention.FY27")!;
+  assert.equal(f.severity, "medium");
+  assert.match(f.title, /took only 75\.0% of FY26's B2B sales/);
+  assert.match(f.detail, /9 of 12 FY26 buyers bought again, 3 did not and 0 were new/);
+});
+
+test("buyer retention: every buyer kept and new ones added is clean; one year on file gives nothing to compare", () => {
+  const grew = buildGstr1Monthly([...s1(json1(GSTIN_MH, 2025, 10, { weights: [1, 1, 1, 1, 1, 1] })), ...s1(json1(GSTIN_MH, 2026, 10))], [], 4);
+  const r = grew.retention[0];
+  assert.deepEqual([r.kept, r.lost, r.added], [6, 0, 6]);
+  assert.equal(r.gross_retention, 1);
+  assert.equal(grew.findings.find((x) => x.id === "gstr1.buyer_retention.FY27")?.state, "clean");
+  assert.deepEqual(buildGstr1Monthly(s1(json1(GSTIN_MH, 2026, 10)), [], 4).retention, []);
+});
+
+test("buyer retention: losing most of last year's buying base is high", () => {
+  const m = buildGstr1Monthly([...s1(json1(GSTIN_MH, 2025, 10, { weights: [10, 1, 1] })), ...s1(json1(GSTIN_MH, 2026, 10, { weights: [0, 1, 1] }))], [], 4);
+  assert.equal(m.retention[0].gross_retention!.toFixed(4), (2 / 12).toFixed(4));
+  assert.equal(m.findings.find((x) => x.id === "gstr1.buyer_retention.FY27")?.severity, "high");
+});
