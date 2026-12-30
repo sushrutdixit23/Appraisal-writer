@@ -36,7 +36,7 @@ for (const [id, l] of Object.entries(labels)) {
   const end = fyEnd(l.fy);
   const published = l.published || (end ? `${end.slice(0, 4)}-09-30` : null);
   if (!published) continue;
-  out.push({ id, company: l.company, fy: l.fy, published, estimated: !l.published, event: l.event, lead: months(published, l.event), flagged: !!r.flagged, high: r.high ?? 0, top: typeof r.top === "string" ? r.top : null });
+  out.push({ id, company: l.company, fy: l.fy, published, estimated: !l.published, event: l.event, lead: months(published, l.event), flagged: !!r.flagged, early: r.early_v4 == null ? null : !!r.early_v4, icr: r.baseline_icr ?? null, high: r.high ?? 0, top: typeof r.top === "string" ? r.top : null });
 }
 out.sort((a, b) => b.lead - a.lead);
 
@@ -53,10 +53,11 @@ lines.push(`Of ${out.length} reports of companies that later defaulted or were r
 lines.push("");
 lines.push("A report Sentinel did not flag is listed too: a miss is part of the result. The lead time is the time an analyst had, from the report being public to the event, not a forecast that Sentinel would have prevented anything.");
 lines.push("");
-lines.push("| Company | Report | Public on | Event | Months before | Sentinel flagged | First high finding |");
-lines.push("|---|---|---|---|---|---|---|");
+const yn = (v) => (v == null ? "-" : v ? "yes" : "no");
+lines.push("| Company | Report | Public on | Event | Months before | Sentinel flagged | Early signs (v4) | Interest cover below 1 | First high finding |");
+lines.push("|---|---|---|---|---|---|---|---|---|");
 for (const o of out) {
-  lines.push(`| ${o.company} | ${o.fy} | ${o.published}${o.estimated ? " (estimated)" : ""} | ${o.event} | ${o.lead > 0.5 ? o.lead.toFixed(1) : "none: the report came out at or after the event"} | ${o.flagged ? `yes (${o.high} high)` : "no"} | ${(o.top ?? "-").replace(/\|/g, "/").slice(0, 110)} |`);
+  lines.push(`| ${o.company} | ${o.fy} | ${o.published}${o.estimated ? " (estimated)" : ""} | ${o.event} | ${o.lead > 0.5 ? o.lead.toFixed(1) : "none: the report came out at or after the event"} | ${o.flagged ? `yes (${o.high} high)` : "no"} | ${yn(o.early)} | ${yn(o.icr)} | ${(o.top ?? "-").replace(/\|/g, "/").slice(0, 110)} |`);
 }
 lines.push("");
 lines.push("Estimated publication dates are 30 September after the year end, the usual date for an Indian annual report. Events and their dates are the ones recorded in docs/backtest/backtest.json, with the sources listed there.");

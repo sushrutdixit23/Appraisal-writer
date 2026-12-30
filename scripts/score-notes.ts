@@ -21,6 +21,7 @@ import { autofillFromPdfPages } from "../app/sentinel/lib/autofill/pdf";
 import { planImport } from "../app/sentinel/lib/autofill/plan";
 import { isLenderReport } from "../app/sentinel/lib/autofill/notes/leverage";
 import { earlyVerdict, earlyVerdictV2, earlyVerdictV3, earlyVerdictV4, figureSigns } from "../app/sentinel/lib/earlyWarning";
+import { BASELINE_NAMES, baselineFlags } from "../app/sentinel/lib/evaluation/baseline";
 import type { FinancialStatement, Workspace } from "../app/sentinel/lib/types";
 import { readReceivablesAgeing, summariseTable } from "../app/sentinel/lib/autofill/notes/ageing";
 import { readCaro } from "../app/sentinel/lib/autofill/notes/caro";
@@ -61,7 +62,7 @@ async function main() {
   const tie: string[] = [];
   const figs: string[] = [];
   const findingsMd: string[] = [];
-  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean; not_counted?: string }>) : {};
+  const backtestSpec = flag("backtest") ? (JSON.parse(fs.readFileSync(flag("backtest")!, "utf8")) as Record<string, { label: "case" | "control"; hard?: boolean; seen?: boolean; not_counted?: string; before?: "one" | "two" }>) : {};
   const backtest: BacktestRow[] = [];
   const earlyInputs: unknown[] = [];
 
@@ -118,9 +119,10 @@ async function main() {
       const ev2 = earlyVerdictV2(notes.findings, signs);
       const ev3 = earlyVerdictV3(notes.findings, signs3, cash, debt);
       const ev4 = earlyVerdictV4(notes.findings, signs3, cash, debt);
+      const base = baselineFlags(cur0, isLenderReport(pages));
       // The inputs of the early verdicts, kept so the regression tests (tests/sentinel/early-regressions.test.ts) re-run them without the PDFs.
       earlyInputs.push({ file: name, label: spec.label, seen: !!spec.seen, not_counted: !!spec.not_counted, lender: isLenderReport(pages), findings: notes.findings.map((f) => ({ id: f.id, severity: f.severity })), cur: cur0, prior: prior0, parent: parent0, cash, debt });
-      backtest.push({ file: name, label: spec.label, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, early_v2: ev2.flagged, early_v3: ev3.flagged, early_v3_reasons: ev3.reasons, early_v4: ev4.flagged, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
+      backtest.push({ file: name, label: spec.label, before: spec.before, hard: spec.hard, seen: spec.seen, not_counted: spec.not_counted, flags, early: ev.flagged, early_reasons: ev.reasons, early_v2: ev2.flagged, early_v3: ev3.flagged, early_v3_reasons: ev3.reasons, early_v4: ev4.flagged, baseline_icr: base.icr, baseline_altman: base.altman, baseline_either: base.either, high, medium: notes.findings.filter((f) => f.severity === "medium").length, flagged: high > 0, top: auditorHigh && !top ? `auditor's report: ${ac!.opinion}` : top ? `[${NOTE_LABEL[top.note]}] p.${top.page} ${top.title}` : null, not_read: NOTE_KINDS.filter((k) => notes.read[k] === 0).map((k) => NOTE_LABEL[k]) });
     }
 
     // ---- sheet rows
@@ -171,6 +173,12 @@ async function main() {
       `- Cases flagged early-v3: ${r(b.early_v3.catch)}`, `  - unseen cases: ${r(b.early_v3.catch_unseen)}`, `- Controls flagged early-v3: ${r(b.early_v3.false_alarm)}`, "",
       "The early-v4 rule (AMENDMENT-2026-12-30-k.md, written after seeing early-v3's result: a group-only sign does not count towards two medium signs). In-sample.", "",
       `- Cases flagged early-v4: ${r(b.early_v4.catch)}`, `  - unseen cases: ${r(b.early_v4.catch_unseen)}`, `- Controls flagged early-v4: ${r(b.early_v4.false_alarm)}`, "",
+      "### The plain checks Sentinel has to beat (amendment l)", "", "Worked out from the same statement year Sentinel judged. A check that cannot be worked out (a lender, a missing figure) counts as not flagged and is counted apart. Adds: cases Sentinel's rule flags that the plain check does not. Misses: the reverse.", "",
+      "| Plain check | Cases flagged | Controls flagged | Not worked out (cases, controls) | Sentinel's flag rule adds | misses | Early-v4 adds | misses |", "|---|---|---|---|---|---|---|---|",
+      ...(["icr", "altman", "either"] as const).map((k) => { const x = b.baselines[k]; const nm = BASELINE_NAMES[k];
+        return `| ${nm} | ${r(x.catch)} | ${r(x.false_alarm)} | ${x.not_worked_out.cases}, ${x.not_worked_out.controls} | ${x.vs_flagged.adds.length} | ${x.vs_flagged.misses.length} | ${x.vs_early_v4.adds.length} | ${x.vs_early_v4.misses.length} |`; }), "",
+      ...(b.by_before.length ? ["Cases by which report before the event (PROTOCOL-v2 reports them apart):", "", "| Report before the event | Sentinel's flag rule | Early-v4 | Interest cover below 1 |", "|---|---|---|---|",
+        ...b.by_before.map((x) => `| ${x.before === "one" ? "The last one" : "The one before that"} | ${r(x.flagged)} | ${r(x.early_v4)} | ${r(x.icr)} |`), ""] : []),
       "| Report | Label | Flagged early | Signs |", "|---|---|---|---|", ...backtest.filter((x) => !x.not_counted).map((x) => `| ${x.file} | ${x.label} | ${x.early ? "yes" : "no"} | ${(x.early_reasons ?? []).join(", ") || "-"} |`), "",
       ...(b.left_out.length ? ["Run but left out of every rate above, because the protocol counts only a company with a dated failure and a report published before it:", "", ...b.left_out.map((x) => `- ${x.file} (${x.flagged ? "flagged" : "not flagged"}): ${x.why}.`), ""] : []),
       "| Report | Label | High | Medium | Flagged | Top finding | Readers that did not recognise their note |", "|---|---|---|---|---|---|---|", ...backtest.map((x) => `| ${x.file} | ${x.label}${x.hard ? " (hard)" : ""}${x.label === "case" ? (x.seen ? " (tuned on)" : " (unseen)") : ""} | ${x.high} | ${x.medium} | ${x.flagged ? "yes" : "no"} | ${x.top ?? "-"} | ${x.not_read.join(", ") || "-"} |`), "",

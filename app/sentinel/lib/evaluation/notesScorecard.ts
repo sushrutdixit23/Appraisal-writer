@@ -101,6 +101,12 @@ export type BacktestRow = {
   early_v3_reasons?: string[];
   /** Amendment (k): early-v4. */
   early_v4?: boolean;
+  /** Amendment (l): the plain checks Sentinel has to beat, from the same statement year. Null where a check cannot be worked out. */
+  baseline_icr?: boolean | null;
+  baseline_altman?: boolean | null;
+  baseline_either?: boolean | null;
+  /** PROTOCOL-v2: which report before the event this is, "one" (the last) or "two" (the one before it). Rates are reported for each apart. */
+  before?: "one" | "two";
   /** Why a case is left out of every rate: it has no recorded event, or its report came after it (docs/backtest/PROTOCOL.md). It is still run and listed. */
   not_counted?: string;
 };
@@ -117,7 +123,26 @@ export function summariseBacktest(all: BacktestRow[]) {
     early: { catch: early(cases), catch_unseen: early(cases.filter((r) => !r.seen)), false_alarm: early(controls), hard_controls: early(hard) },
     early_v2: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v2 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v2 }))) },
     early_v3: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v3 }))), catch_unseen: rate(cases.filter((r) => !r.seen).map((r) => ({ ...r, flagged: !!r.early_v3 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v3 }))) },
-    early_v4: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v4 }))), catch_unseen: rate(cases.filter((r) => !r.seen).map((r) => ({ ...r, flagged: !!r.early_v4 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v4 }))) }, left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
+    early_v4: { catch: rate(cases.map((r) => ({ ...r, flagged: !!r.early_v4 }))), catch_unseen: rate(cases.filter((r) => !r.seen).map((r) => ({ ...r, flagged: !!r.early_v4 }))), false_alarm: rate(controls.map((r) => ({ ...r, flagged: !!r.early_v4 }))) },
+    baselines: baselineSummary(cases, controls, rate),
+    by_before: (["one", "two"] as const).map((w) => { const xs = cases.filter((r) => r.before === w); return { before: w, flagged: rate(xs), early_v4: rate(xs.map((r) => ({ ...r, flagged: !!r.early_v4 }))), icr: rate(xs.map((r) => ({ ...r, flagged: r.baseline_icr === true }))) }; }).filter((x) => x.flagged.n > 0), left_out: all.filter((r) => r.not_counted).map((r) => ({ file: r.file, flagged: r.flagged, why: r.not_counted! })) };
+}
+
+type Rate = { n: number; flagged: number; rate: number | null; interval: [number, number] | null };
+type BaselineKey = "baseline_icr" | "baseline_altman" | "baseline_either";
+
+/** Amendment (l): each plain check on the same reports, with how often it could not be worked out, and what Sentinel's two headline rules catch that the
+ * plain check does not ("adds") and miss that it catches ("misses"). A null baseline counts as not flagged, on the same denominator as Sentinel's rules. */
+function baselineSummary(cases: BacktestRow[], controls: BacktestRow[], rate: (xs: BacktestRow[]) => Rate) {
+  const on = (xs: BacktestRow[], k: BaselineKey) => rate(xs.map((r) => ({ ...r, flagged: r[k] === true })));
+  const unknown = (xs: BacktestRow[], k: BaselineKey) => xs.filter((r) => r[k] == null).length;
+  const versus = (k: BaselineKey, sentinel: (r: BacktestRow) => boolean) => ({
+    adds: cases.filter((r) => sentinel(r) && r[k] !== true).map((r) => r.file),
+    misses: cases.filter((r) => !sentinel(r) && r[k] === true).map((r) => r.file),
+  });
+  const one = (k: BaselineKey) => ({ catch: on(cases, k), false_alarm: on(controls, k), not_worked_out: { cases: unknown(cases, k), controls: unknown(controls, k) },
+    vs_flagged: versus(k, (r) => r.flagged), vs_early_v4: versus(k, (r) => !!r.early_v4) });
+  return { icr: one("baseline_icr"), altman: one("baseline_altman"), either: one("baseline_either") };
 }
 
 export type CheckTally = { check: string; cases: number; controls: number; case_files: string[]; control_files: string[] };
