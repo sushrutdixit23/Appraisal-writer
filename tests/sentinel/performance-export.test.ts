@@ -180,7 +180,7 @@ test("route: the owner gets the workbook with the GST returns on file; others ar
   backend.tables.sentinel_period_facts = gstFacts().map((f) => ({ ...f, id: randomUUID(), workspace_id: mine, document_id: docId, saved_at: undefined }));
   const res = await call("tok-a", { workspace_id: mine, unit: "as_reported" });
   assert.equal(res.status, 200);
-  assert.match(res.headers.get("content-disposition") ?? "", /filename="Made-up_Retail_Retail_performance\.xlsx"/);
+  assert.match(res.headers.get("content-disposition") ?? "", /filename="Made-up_Retail_Borrower_performance\.xlsx"/);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(Buffer.from(await res.arrayBuffer()) as never);
   assert.equal(wb.getWorksheet("Monthly GST")!.getCell("C2").value, 80);

@@ -55,17 +55,21 @@ const flat = (g: ReturnType<typeof projectNav>) => g.flatMap((x) => x.items.map(
 
 test("nav: an owner sees every page, in the order an analyst works: Overview, Bring in data, Read, Decide, then Export and Settings", () => {
   const nav = projectNav("p1", true);
-  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "Credit", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Import files", "Edit periods", "Statements", "Credit", "KPIs", "Borrower performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Bring in data", "Read", "Decide", null]);
 });
 
-test("nav: Retail performance shows only for a retailer, and stays findable while the sector is not known yet", () => {
-  assert.ok(!flat(projectNav("p1", true, { sector: "manufacturing" })).includes("Retail performance"));
-  assert.ok(!flat(projectNav("p1", false, { sector: "nbfc" })).includes("Retail performance"));
-  assert.ok(flat(projectNav("p1", true, { sector: "retail" })).includes("Retail performance"));
-  assert.ok(flat(projectNav("p1", true)).includes("Retail performance"));
+test("nav: Borrower performance (GST, bank and stock files) shows for every company that is not a lender, and stays findable while the sector is not known", () => {
+  assert.ok(flat(projectNav("p1", true, { sector: "manufacturing" })).includes("Borrower performance"));
+  assert.ok(flat(projectNav("p1", false, { sector: "epc" })).includes("Borrower performance"));
+  assert.ok(!flat(projectNav("p1", false, { sector: "nbfc" })).includes("Borrower performance"));
+  assert.ok(flat(projectNav("p1", true, { sector: "retail" })).includes("Borrower performance"));
+  assert.ok(flat(projectNav("p1", true)).includes("Borrower performance"));
   const steel = [{ id: "s1", company_name: "Steel Co", owner_id: "me", is_public_reference: false, sector: "manufacturing" }];
-  assert.ok(!buildCommands(steel, "me", "s1").some((c) => c.label === "Retail performance"), "the palette follows the nav");
+  assert.ok(buildCommands(steel, "me", "s1").some((c) => c.label === "Borrower performance"), "the palette follows the nav");
+  const lender = [{ id: "l1", company_name: "Lender Co", owner_id: "me", is_public_reference: false, sector: "nbfc" }];
+  assert.ok(!buildCommands(lender, "me", "l1").some((c) => c.label === "Borrower performance"));
+  assert.ok(filterCommands(buildCommands(steel, "me", "s1"), "gstr").some((c) => c.label === "Borrower performance"), "a search for GST finds it");
 });
 
 test("nav: the pages kept out of the main list are under More, and the palette still finds them", () => {
@@ -82,7 +86,7 @@ test("nav: every item has its own icon", () => {
 
 test("nav: a reference company gets only the pages that read, and still gets Export", () => {
   const nav = projectNav("p1", false);
-  assert.deepEqual(flat(nav), ["Overview", "Statements", "Credit", "KPIs", "Retail performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+  assert.deepEqual(flat(nav), ["Overview", "Statements", "Credit", "KPIs", "Borrower performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
   assert.deepEqual(nav.map((g) => g.label), [null, "Read", "Decide", null]);
 });
 

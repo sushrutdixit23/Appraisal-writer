@@ -770,15 +770,23 @@ async function ready(page, url, waitFor) {
   await check("Shell: the side nav follows the project, and a reference company gets only the read pages", async () => {
     await ready(a, "/sentinel/projects/" + IDS.ref1, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Apex Reference Tyres");
-    // First line only: a count beside an item (drafts waiting) is not part of its name. A tyre maker has no Retail performance page.
+    // First line only: a count beside an item (drafts waiting) is not part of its name. A tyre maker gets Borrower performance (its GST, bank and stock files).
     const firstLines = (xs) => xs.map((x) => x.split("\n")[0].trim());
     const links = firstLines(await a.getByRole("navigation", { name: /Apex Reference Tyres pages/ }).getByRole("link").allInnerTexts());
-    assert.deepEqual(links, ["Overview", "Statements", "Credit", "KPIs", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(links, ["Overview", "Statements", "Credit", "KPIs", "Borrower performance", "Peers and trends", "Investigations", "Reviews", "Export", "Settings"]);
     assert.equal(await a.locator('[data-testid="setup-checklist"]').count(), 0);
     assert.equal(await a.getByRole("link", { name: "Add period" }).count(), 0);
     await ready(a, "/sentinel/projects/" + IDS.alpha, "h1");
     const own = firstLines(await a.getByRole("navigation", { name: /Alpha Tyres pages/ }).getByRole("link").allInnerTexts());
-    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "Credit", "KPIs", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+    assert.deepEqual(own, ["Overview", "Import files", "Edit periods", "Statements", "Credit", "KPIs", "Borrower performance", "Peers and trends", "Investigations", "Covenants", "Reviews", "Export", "Settings"]);
+  }, a);
+
+  await check("Borrower performance: a tyre maker gets its GST, bank, stock and buyer tabs, without a retailer's stores and rent", async () => {
+    await ready(a, "/sentinel/performance?workspace=" + IDS.alpha, "h1");
+    assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Borrower performance");
+    const tabs = await a.locator('[aria-label="Performance view"]').innerText();
+    for (const t of ["Overview", "Margins and cover", "Monthly", "Stock and drawing power", "Cash and routing", "Mix and buyers"]) assert.ok(tabs.includes(t), `${t} in ${tabs}`);
+    assert.ok(!/Stores|rent/.test(tabs), tabs);
   }, a);
 
   await check("Shell: on a 1366 x 768 laptop every page of the project and Sign out fit on screen, and a shorter window scrolls only the middle", async () => {

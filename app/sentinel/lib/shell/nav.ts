@@ -15,9 +15,10 @@ export type NavGroup = { label: string | null; items: NavItem[] };
  * (the reference set) get the pages that only read. */
 export function projectNav(projectId: string, canWrite: boolean, opts: { sector?: string | null } = {}): NavGroup[] {
   const w = `?workspace=${projectId}`;
-  // Retail performance (stores, sales per sq ft, rent cover) means nothing for a steel maker or a lender, so it shows only for a retailer. With no sector
-  // known (the command list before the projects load) it stays, so it can still be found.
-  const retail = opts.sector == null || opts.sector === "retail";
+  // Borrower performance reads the borrower's own GST returns, bank statements, stock statements and sales by buyer, which every borrower files, so it shows
+  // for every company that is not a lender (a lender's own GST and stock files say nothing about whether it can repay). Store counts and sales per sq ft
+  // stay a retailer's tab inside the page. With no sector known (the command list before the projects load) it stays, so it can still be found.
+  const borrower = opts.sector !== "nbfc";
   const groups: NavGroup[] = [
     { label: null, items: [{ href: `/sentinel/projects/${projectId}`, label: "Overview", icon: "overview" as const, exact: true, hint: "What to read first, early warnings, what changed" }] },
     ...(canWrite
@@ -37,7 +38,7 @@ export function projectNav(projectId: string, canWrite: boolean, opts: { sector?
         { href: `/sentinel/statements${w}`, label: "Statements", icon: "statements" as const, hint: "Income statement, balance sheet and cash flow by period" },
         { href: `/sentinel/credit${w}`, label: "Credit", icon: "credit" as const, hint: "Can it repay: when borrowings fall due, debt service cover, and what sits off the balance sheet", keywords: "debt wall maturity dscr debt service coverage repayment refinancing contingent liabilities related party guarantees lender" },
         { href: `/sentinel/kpi${w}`, label: "KPIs", icon: "kpi" as const, hint: "Key figures, health, peer standing, trend", keywords: "ratios beneish altman piotroski accruals" },
-        ...(retail ? [{ href: `/sentinel/performance${w}`, label: "Retail performance", icon: "retail" as const, hint: "Growth, margins after rent, fixed-charge cover, stores and sales per sq ft", keywords: "retail sales yoy rent lease sssg same store sq ft footprint ebitda after rent" } as NavItem] : []),
+        ...(borrower ? [{ href: `/sentinel/performance${w}`, label: "Borrower performance", icon: "retail" as const, hint: "Monthly sales from GST returns, bank statements, stock and drawing power, sales by buyer, margins and cover", keywords: "gst gstr gstr-3b gstr-1 bank statement stock statement drawing power buyers customers concentration monthly sales retail stores sq ft rent cover" } as NavItem] : []),
         { href: `/sentinel/analysis${w}`, label: "Peers and trends", icon: "peers" as const, hint: "Peer benchmark and trend comparison", keywords: "benchmark compare" },
       ],
     },

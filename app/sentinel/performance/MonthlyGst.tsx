@@ -1,6 +1,6 @@
 "use client";
 
-// Sentinel - the Monthly tab of Retail performance: GSTR-3B returns in, monthly sales and books against GST out. Files are
+// Sentinel - the Monthly tab of Borrower performance: GSTR-3B returns in, monthly sales and books against GST out. Files are
 // read first and shown; nothing is saved until the person presses Save. Amounts are shown in the display unit, worked from
 // rupees. A month without every GSTIN's return is blank, never a smaller number.
 
