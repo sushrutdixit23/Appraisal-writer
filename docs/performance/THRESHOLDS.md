@@ -21,6 +21,7 @@ by a pull request that says why.
 | Ten largest B2B buyers' share of taxable value, in a year | above 50% | above 75% | A few buyers leaving would take most of the sales with them (added in P8) |
 | Share of last year's B2B sales to buyers who bought again this year, over the months both years have on file | below 80% | below 60% | Sales that have to be won again every year are weaker security for working capital (added Dec 2026) |
 | One buyer that did not buy again, as a share of last year's B2B sales | above 5% | (medium only) | A large customer gone is a question for the borrower: lost, or billed through another GSTIN (added Dec 2026) |
+| GSTR-9C unreconciled turnover, or unreconciled ITC, as a share of audited turnover | above 1% | above 5% | The books and the GST returns tell different stories about sales or credit (added Dec 2026) |
 | Credit notes as % of gross taxable value, in a year | above 5% | above 10% | Heavy returns or discounts after the sale, or sales booked and reversed (added in P8) |
 | Same-store sales growth from the store MIS, in a year | below 0% | below -5% | Like-for-like stores selling less than a year earlier means growth is coming only from new stores (added in P9) |
 | Store MIS sales for a year against audited revenue | more than 5% apart | more than 15% apart | The MIS is the borrower's own; online, franchise and other income explain a few percent, not more (added in P9) |
