@@ -23,6 +23,7 @@ import { BankStatements } from "./BankStatements";
 import { GstMix } from "./GstMix";
 import { MonthlyGst } from "./MonthlyGst";
 import { StockStatements } from "./StockStatements";
+import { TaxAnnual } from "./TaxAnnual";
 import { StoreMisView } from "./StoreMisView";
 import { DataTable, type DataColumn } from "../lib/viz/DataTable";
 import { LineChart } from "../lib/viz/LineChart";
@@ -33,7 +34,7 @@ import { SERIF, T } from "../lib/theme";
 import type { FinancialStatement, Workspace } from "../lib/types";
 import { signInHref } from "../lib/session";
 
-type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "mix" | "findings";
+type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "mix" | "tax" | "findings";
 const tabsFor = (retail: boolean): { value: Tab; label: string }[] => [
   { value: "overview", label: "Overview" },
   { value: "margins", label: retail ? "Margins and rent" : "Margins and cover" },
@@ -42,6 +43,7 @@ const tabsFor = (retail: boolean): { value: Tab; label: string }[] => [
   { value: "stock", label: "Stock and drawing power" },
   { value: "bank", label: "Cash and routing" },
   { value: "mix", label: "Mix and buyers" },
+  { value: "tax", label: "Tax audit and GST annual" },
   { value: "findings", label: "Findings and sources" },
 ];
 
@@ -260,6 +262,7 @@ export default function PerformancePage() {
       {view === "stock" && <StockStatements workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
       {view === "bank" && <BankStatements workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
       {view === "mix" && <GstMix workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
+      {view === "tax" && <TaxAnnual workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
 
       {view === "findings" && (
         <>

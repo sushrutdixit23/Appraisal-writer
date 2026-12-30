@@ -785,8 +785,11 @@ async function ready(page, url, waitFor) {
     await ready(a, "/sentinel/performance?workspace=" + IDS.alpha, "h1");
     assert.equal(await a.getByRole("heading", { level: 1 }).innerText(), "Borrower performance");
     const tabs = await a.locator('[aria-label="Performance view"]').innerText();
-    for (const t of ["Overview", "Margins and cover", "Monthly", "Stock and drawing power", "Cash and routing", "Mix and buyers"]) assert.ok(tabs.includes(t), `${t} in ${tabs}`);
+    for (const t of ["Overview", "Margins and cover", "Monthly", "Stock and drawing power", "Cash and routing", "Mix and buyers", "Tax audit and GST annual"]) assert.ok(tabs.includes(t), `${t} in ${tabs}`);
     assert.ok(!/Stores|rent/.test(tabs), tabs);
+    await a.locator('[aria-label="Performance view"]').getByRole("radio", { name: "Tax audit and GST annual" }).click();
+    await a.waitForSelector("text=/No tax audit report or GSTR-9C saved yet|are not set up on this database/");
+    assert.ok(await a.locator('[data-testid="tax-audit-upload"]').count() === 1, "the owner can add a tax audit report");
   }, a);
 
   await check("Shell: on a 1366 x 768 laptop every page of the project and Sign out fit on screen, and a shorter window scrolls only the middle", async () => {
