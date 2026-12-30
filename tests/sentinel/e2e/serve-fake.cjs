@@ -60,6 +60,15 @@ b.tables.sentinel_statements = [
   fy(IDS.ref3, "FY26", "2026-03-31", 800, 140, 70, 52), fy(IDS.ref3, "FY25", "2025-03-31", 760, 133, 66, 49),
   fy(IDS.bravo, "FY26", "2026-03-31", 4321, 800, 400, 300), fy(IDS.bravo, "FY25", "2025-03-31", 4000, 700, 350, 260),
 ];
+// Where Alpha's latest figures came from, as the statement route records them on import (lib/audit.ts): one read from a page,
+// one worked out; the others have no source on file, as a typed-in period would.
+{
+  const alphaFy26 = b.tables.sentinel_statements.find((x) => x.workspace_id === IDS.alpha && x.period_label === "FY26");
+  b.tables.sentinel_field_sources = [
+    { statement_id: alphaFy26.id, workspace_id: IDS.alpha, field: "revenue_from_operations", kind: "rules", detail: "Read from p.135 | Revenue from operations | 1,300.00  1,000.00", confirmed_by: null, confirmed_at: null, recorded_at: "2026-12-30T00:00:00Z" },
+    { statement_id: alphaFy26.id, workspace_id: IDS.alpha, field: "ebitda", kind: "derived", detail: "Worked out: profit before tax + finance costs + depreciation and amortisation - other income. From p.135 | Profit before tax | 130.00  100.00 ; p.136 | Finance costs | 40.00  35.00", confirmed_by: null, confirmed_at: null, recorded_at: "2026-12-30T00:00:00Z" },
+  ];
+}
 // SENTINEL_DEMO=1: a fuller, fictional history for screenshots and recordings (five years, cash flow and balance sheet on Alpha).
 // Off by default, so the browser checks keep the two-year figures they assert on.
 if (process.env.SENTINEL_DEMO) {

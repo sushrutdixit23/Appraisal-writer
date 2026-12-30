@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import { sortWorkspaces, workspaceOptionLabel } from "../lib/access";
 import { buildCreditView, type ExposureYear } from "../lib/credit/view";
+import { biggestMover, dupontYears, PART_NAME, type DuPontYear } from "../lib/credit/dupontView";
 import { useDisplayUnit } from "../lib/displayUnit";
 import { signInHref } from "../lib/session";
 import { SERIF, T } from "../lib/theme";
@@ -179,6 +180,8 @@ export default function CreditPage() {
         </>
       )}
 
+      {v.latest && <DuPontSection years={dupontYears(statements, selected.id, v.basis)} lender={v.lender} basis={v.basis} />}
+
       {v.latest && (
         <>
           <H2>Off the balance sheet</H2>
@@ -193,6 +196,60 @@ export default function CreditPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** Return on equity taken apart, year by year: margin x asset turnover x leverage. */
+function DuPontSection({ years, lender, basis }: { years: DuPontYear[]; lender: boolean; basis: string | null }) {
+  const cell: React.CSSProperties = { padding: "0.45rem 0.7rem", borderTop: `1px solid ${T.rule}`, fontSize: "0.85rem", textAlign: "right", fontVariantNumeric: "tabular-nums" };
+  const head: React.CSSProperties = { ...cell, borderTop: "none", fontWeight: 600 };
+  const last = years[years.length - 1];
+  const prev = years[years.length - 2];
+  const mover = last && prev ? biggestMover(prev, last) : null;
+  const rows: { name: string; get: (y: DuPontYear) => string }[] = [
+    { name: "Net margin (profit / revenue)", get: (y) => `${(y.net_margin * 100).toFixed(1)}%` },
+    { name: "Asset turnover (revenue / average assets)", get: (y) => `${y.asset_turnover.toFixed(2)}x` },
+    { name: "Leverage (average assets / average equity)", get: (y) => `${y.equity_multiplier.toFixed(2)}x` },
+    { name: "Return on equity", get: (y) => `${(y.return_on_equity * 100).toFixed(1)}%` },
+  ];
+  return (
+    <>
+      <H2>Where the return on equity comes from</H2>
+      <Lead>
+        Return on equity is the margin on sales, times how much revenue each rupee of assets brings in, times how many rupees of assets each rupee of the owners&apos; money carries.
+        A return that rises only because leverage rose is borrowed{lender ? "; for a lender, leverage is the business, so watch it against capital adequacy" : ""}.
+      </Lead>
+      {years.length === 0 ? (
+        <Missing>Revenue, profit, total assets and equity are needed for at least one full year{basis ? ` on the ${basis} basis` : ""} to take the return apart.</Missing>
+      ) : (
+        <div data-testid="dupont" style={{ overflowX: "auto", maxWidth: 860 }}>
+          <table style={{ borderCollapse: "collapse", width: "100%", background: T.card, border: `1px solid ${T.rule}` }}>
+            <thead>
+              <tr>
+                <th scope="col" style={{ ...head, textAlign: "left" }}>{basis ? `${basis[0].toUpperCase()}${basis.slice(1)}` : "Year"}</th>
+                {years.map((y) => <th key={y.label} scope="col" style={head}>{y.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.name} style={i === rows.length - 1 ? { fontWeight: 600 } : undefined}>
+                  <th scope="row" style={{ ...cell, textAlign: "left", fontWeight: i === rows.length - 1 ? 600 : 500 }}>{r.name}</th>
+                  {years.map((y) => <td key={y.label} style={cell}>{r.get(y)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p data-testid="dupont-mover" style={{ fontSize: "0.82rem", color: T.inkSoft, margin: "0.6rem 0 0", lineHeight: 1.5 }}>
+            {mover && prev && last
+              ? `From ${prev.label} to ${last.label}, return on equity went from ${(prev.return_on_equity * 100).toFixed(1)}% to ${(last.return_on_equity * 100).toFixed(1)}%, and ${PART_NAME[mover.part]} moved it most (${mover.up ? "up" : "down"}, about ${Math.round(mover.share * 100)}% of the change).`
+              : last && prev
+                ? `A loss or negative equity in ${prev.label} or ${last.label} means the change cannot be split between the three parts.`
+                : "One year on file: a second year shows which part moved the return."}
+            {" "}Profit is the year&apos;s profit as printed, including any share of minority holders; averages use the year before where it is on file.
+          </p>
+        </div>
+      )}
+    </>
   );
 }
 
