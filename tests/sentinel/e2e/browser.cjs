@@ -854,6 +854,14 @@ async function ready(page, url, waitFor) {
     assert.doesNotMatch(await a.locator("#sentinel-main").innerText(), /\bNaN\b|Infinity/);
   }, a);
 
+  await check("Credit: the sales stress test is drawn, or says which figure it needs", async () => {
+    await ready(a, "/sentinel/credit?workspace=" + IDS.alpha, "h1");
+    await a.waitForSelector("text=If sales fall");
+    assert.equal(await a.locator('[data-testid="stress"], [data-testid="stress-missing"]').count(), 1);
+    if (await a.locator('[data-testid="stress-missing"]').count()) assert.match(await a.locator('[data-testid="stress-missing"]').innerText(), /not on file/);
+    assert.doesNotMatch(await a.locator("#sentinel-main").innerText(), /\bNaN\b|Infinity|undefined/);
+  }, a);
+
   await check("KPIs: the company's own ratios section is there, and says plainly when the report printed none", async () => {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=The company's own ratios");

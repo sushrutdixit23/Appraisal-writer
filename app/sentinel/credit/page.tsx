@@ -12,6 +12,8 @@ import { supabase } from "../../lib/supabase";
 import { sortWorkspaces, workspaceOptionLabel } from "../lib/access";
 import { buildCreditView, type ExposureYear } from "../lib/credit/view";
 import { biggestMover, dupontYears, PART_NAME, type DuPontYear } from "../lib/credit/dupontView";
+import type { CovenantRow } from "../lib/covenants";
+import { StressTest } from "./StressTest";
 import { useDisplayUnit } from "../lib/displayUnit";
 import { signInHref } from "../lib/session";
 import { SERIF, T } from "../lib/theme";
@@ -45,6 +47,7 @@ export default function CreditPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [userId, setUserId] = useState("");
   const [statements, setStatements] = useState<FinancialStatement[]>([]);
+  const [covenants, setCovenants] = useState<CovenantRow[]>([]);
   const [selectedId, setSelectedId] = useSelectedWorkspace(workspaces.map((w) => w.id));
 
   useEffect(() => {
@@ -66,6 +69,9 @@ export default function CreditPage() {
       const { data: stmtData, error: stmtError } = await supabase.from("sentinel_statements").select("*").in("workspace_id", ws.map((w) => w.id));
       if (stmtError) setError(stmtError.message);
       else setStatements((stmtData ?? []) as FinancialStatement[]);
+      // The covenants the analyst entered, for the stress test. Only the owner can read them; an error leaves the test without covenants.
+      const { data: covData } = await supabase.from("sentinel_covenants").select("*").in("workspace_id", ws.map((w) => w.id));
+      setCovenants((covData ?? []) as CovenantRow[]);
       setLoading(false);
     })();
   }, [router]);
@@ -177,6 +183,16 @@ export default function CreditPage() {
             <StatTile index={1} label="Profit cover" value={times(v.dscr?.classic ?? null)} note={v.dscr?.classic == null ? null : classic.word} formula="(profit after tax + depreciation + finance costs) / (finance costs + borrowings due within 12 months)" />
           </div>
           {v.dscr && v.dscr.due == null && <p style={{ fontSize: "0.82rem", color: T.inkSoft, marginTop: "0.6rem" }}>Not read: the borrowings due within twelve months come from the maturity table, which was not found for this report.</p>}
+
+          <StressTest
+            statement={[...statements].filter((s) => s.workspace_id === selected.id && s.period_type === "FY" && s.basis === v.basis).sort((a, b) => b.period_end_date.localeCompare(a.period_end_date))[0] ?? null}
+            covenants={covenants.filter((c) => c.workspace_id === selected.id)}
+            workspaceId={selected.id}
+            canEditCovenants={selected.owner_id === userId}
+            amt={amt}
+            unit={unit}
+            today={new Date().toISOString().slice(0, 10)}
+          />
         </>
       )}
 
