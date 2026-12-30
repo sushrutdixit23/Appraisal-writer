@@ -17,6 +17,10 @@ export const PERF_THRESHOLDS = {
   cashWithdrawal: { medium: 0.1, high: 0.25 },
   gstr1Vs3b: { medium: 0.02, high: 0.1 },
   buyerTop10: { medium: 0.5, high: 0.75 },
+  // Lower is worse: the share of last year's B2B sales that came from buyers who bought again this year.
+  buyerRetention: { medium: 0.8, high: 0.6 },
+  // One buyer that stopped buying and was this large a share of last year's B2B sales is named on its own.
+  lostBuyerShare: 0.05,
   creditNotes: { medium: 0.05, high: 0.1 },
   gstr1Amend: { medium: 0.05, high: 0.15 },
   gstr1AmendAgeMonths: 6,

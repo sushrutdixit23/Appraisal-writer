@@ -25,7 +25,25 @@ export type Gstr1Row = {
 };
 export type Ranked = { key: string; label: string; value: number; share: number | null };
 export type Gstr1Year = { fy: number; label: string; months: number; total: number; top10_share: number | null; b2c_share: number | null; credit_note_pct: number | null; buyers: Ranked[]; hsn: Ranked[]; states: Ranked[] };
-export type Gstr1Monthly = { rows: Gstr1Row[]; years: Gstr1Year[]; findings: DocFinding[] };
+/** Buyers who bought again: one year's B2B buyers (by GSTIN, across the company's own GSTINs) against the year before, over
+ * the months of the year that both years have on file, so a part year is compared like for like. */
+export type BuyerRetention = {
+  label: string; prior_label: string;
+  months: string[]; // month names compared, e.g. "Apr", "May"
+  prior_buyers: number; buyers: number; kept: number; lost: number; added: number;
+  prior_sales: number; // last year's sales to buyers named in the returns
+  kept_prior_sales: number; // of which, to buyers who bought again
+  kept_sales: number; // what those buyers bought this year
+  lost_sales: number; added_sales: number;
+  /** kept_prior_sales / prior_sales: how much of last year's buying base is still there. */
+  gross_retention: number | null;
+  /** kept_sales / prior_sales: what last year's buyers bought this year, against what they bought last year. */
+  net_retention: number | null;
+  /** Share of each year's B2B sales to buyers named in the returns (the rest is an "others" line on returns read before Dec 2026). */
+  named_share_prior: number | null; named_share: number | null;
+  top_lost: Ranked[];
+};
+export type Gstr1Monthly = { rows: Gstr1Row[]; years: Gstr1Year[]; retention: BuyerRetention[]; findings: DocFinding[] };
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const rs = (v: number) => `Rs ${Math.round(v).toLocaleString("en-IN")}`;
@@ -167,5 +185,83 @@ export function buildGstr1Monthly(facts1: StoredFact[], facts3b: StoredFact[], f
       findings.push({ id: `gstr1.credit_notes.${label}`, state: l ? "finding" : "clean", severity: l ?? "info", title: `${label}: credit notes ${pct(share)} of gross taxable value`, detail: `${period}: ${rs(cn)} against ${rs(gross)}.`, source_ref: "GSTR-1 cdnr, cdnur", threshold_note: `${STARTING_ASSUMPTION}: above ${pct(T.creditNotes.medium)} medium, above ${pct(T.creditNotes.high)} high` });
     }
   }
-  return { rows, years, findings };
+  const retention = buyerRetention(live, rows, fyStartMonth);
+  for (const r of retention) findings.push(retentionFinding(r));
+  return { rows, years, retention, findings };
+}
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Year-on-year buyer retention from the buyer GSTINs of GSTR-1 (b2b with cdnr netted). B2C sales have no buyer, so they are not in it. */
+export function buyerRetention(live: StoredFact[], rows: Gstr1Row[], fyStartMonth: number): BuyerRetention[] {
+  const fyOf = (m: string) => fiscalYearOfMonth(m, fyStartMonth);
+  const fys = [...new Set(rows.map((r) => fyOf(r.month)))].sort();
+  const out: BuyerRetention[] = [];
+  for (const fy of fys) {
+    if (!fys.includes(fy - 1)) continue;
+    const mm = (fyYear: number) => new Set(rows.filter((r) => fyOf(r.month) === fyYear).map((r) => r.month.slice(5, 7)));
+    const now = mm(fy), before = mm(fy - 1);
+    const common = [...now].filter((m) => before.has(m));
+    if (common.length === 0) continue;
+    const take = (fyYear: number) => {
+      const named = new Map<string, number>();
+      let others = 0;
+      for (const f of live) {
+        if (f.metric !== "gstr1_buyer_taxable") continue;
+        const month = f.period_start.slice(0, 7);
+        if (fyOf(month) !== fyYear || !common.includes(month.slice(5, 7))) continue;
+        const buyer = f.dimension_key.split(":").slice(1).join(":");
+        if (buyer === "others") others += f.value ?? 0;
+        else named.set(buyer, (named.get(buyer) ?? 0) + (f.value ?? 0));
+      }
+      const active = new Map([...named].filter(([, v]) => v > 0));
+      const total = [...active.values()].reduce((s, v) => s + v, 0);
+      return { active, total, others };
+    };
+    const a = take(fy - 1), b = take(fy);
+    if (a.active.size === 0 || b.active.size === 0) continue;
+    const keptKeys = [...a.active.keys()].filter((k) => b.active.has(k));
+    const lostKeys = [...a.active.keys()].filter((k) => !b.active.has(k));
+    const addedKeys = [...b.active.keys()].filter((k) => !a.active.has(k));
+    const sum = (m: Map<string, number>, keys: string[]) => keys.reduce((s, k) => s + (m.get(k) ?? 0), 0);
+    const keptPrior = sum(a.active, keptKeys), kept = sum(b.active, keptKeys);
+    const label = (y: number) => `FY${String(y % 100).padStart(2, "0")}`;
+    const order = (m: string) => (Number(m) - fyStartMonth + 12) % 12;
+    out.push({
+      label: label(fy), prior_label: label(fy - 1),
+      months: common.sort((x, y) => order(x) - order(y)).map((m) => MONTH_NAMES[Number(m) - 1]),
+      prior_buyers: a.active.size, buyers: b.active.size, kept: keptKeys.length, lost: lostKeys.length, added: addedKeys.length,
+      prior_sales: a.total, kept_prior_sales: keptPrior, kept_sales: kept, lost_sales: sum(a.active, lostKeys), added_sales: sum(b.active, addedKeys),
+      gross_retention: a.total > 0 ? keptPrior / a.total : null,
+      net_retention: a.total > 0 ? kept / a.total : null,
+      named_share_prior: a.total + a.others > 0 ? a.total / (a.total + Math.max(0, a.others)) : null,
+      named_share: b.total + b.others > 0 ? b.total / (b.total + Math.max(0, b.others)) : null,
+      top_lost: lostKeys.map((k) => ({ key: k, label: k, value: a.active.get(k)!, share: a.total > 0 ? a.active.get(k)! / a.total : null })).sort((x, y) => y.value - x.value).slice(0, 5),
+    });
+  }
+  return out;
+}
+
+function retentionFinding(r: BuyerRetention): DocFinding {
+  const over = r.months.length === 12 ? "the full year" : `${r.months.length} month${r.months.length === 1 ? "" : "s"} both years have on file (${r.months[0]} to ${r.months.at(-1)})`;
+  const note = `${STARTING_ASSUMPTION}: buyers who bought again took under ${pct(T.buyerRetention.medium)} of last year's B2B sales medium, under ${pct(T.buyerRetention.high)} high; a single lost buyer over ${pct(T.lostBuyerShare)} of last year's B2B sales is named`;
+  const g = r.gross_retention ?? 1;
+  const bigLost = r.top_lost.filter((b) => (b.share ?? 0) > T.lostBuyerShare);
+  const l = g < T.buyerRetention.high ? "high" : g < T.buyerRetention.medium || bigLost.length ? "medium" : null;
+  const partial = (r.named_share_prior ?? 1) < 0.95 || (r.named_share ?? 1) < 0.95
+    ? ` Only buyers named in the returns are counted (${pct(r.named_share_prior ?? 0)} of ${r.prior_label}'s and ${pct(r.named_share ?? 0)} of ${r.label}'s B2B sales); returns saved before Dec 2026 name only the 25 largest each month, so add them again to name the rest.`
+    : "";
+  const detail = `Over ${over}: ${r.kept} of ${r.prior_buyers} ${r.prior_label} buyers bought again, ${r.lost} did not and ${r.added} were new. `
+    + `Buyers who bought again took ${pct(g)} of ${r.prior_label}'s B2B sales and bought ${pct(r.net_retention ?? 0)} of what they bought the year before; new buyers made up ${rs(r.added_sales)} against ${rs(r.lost_sales)} lost.`
+    + (r.top_lost.length ? ` Largest buyers lost: ${r.top_lost.slice(0, 3).map((b) => `${b.key} ${pct(b.share ?? 0)}`).join(", ")}.` : "")
+    + partial + " A lost buyer can be one that moved to another GSTIN of the same group; check the names before reading it as a lost customer.";
+  return {
+    id: `gstr1.buyer_retention.${r.label}`, state: l ? "finding" : "clean", severity: l ?? "info",
+    title: g < T.buyerRetention.medium
+      ? `${r.label}: buyers who bought again took only ${pct(g)} of ${r.prior_label}'s B2B sales`
+      : bigLost.length
+        ? `${r.label}: ${bigLost.length === 1 ? `a buyer that took ${pct(bigLost[0].share ?? 0)}` : `${bigLost.length} buyers that each took over ${pct(T.lostBuyerShare)}`} of ${r.prior_label}'s B2B sales did not buy again`
+        : `${r.label}: buyers who bought again took ${pct(g)} of ${r.prior_label}'s B2B sales`,
+    detail, source_ref: "GSTR-1 b2b, cdnr (buyer GSTIN)", threshold_note: note,
+  };
 }

@@ -76,6 +76,8 @@ export function readAmendments(j: AmendTables): { byMonth: Map<string, { value: 
   return { byMonth, count, unknown };
 }
 const TOP = 25;
+// Buyers are kept by name up to this many per return, so buyer retention year on year sees nearly every buyer; the rest are one "others" line.
+const BUYERS_KEPT = 500;
 
 export const GSTR1_METRICS = [
   "gstr1_b2b_taxable", "gstr1_b2cl_taxable", "gstr1_b2cs_taxable", "gstr1_export_taxable", "gstr1_nil_exempt",
@@ -142,8 +144,8 @@ export function returnToRead(j: Json1, filename: string): DocRead {
   put("gstr1_tax_total", taxTotal, "IGST + CGST + SGST + cess over all tables, credit notes netted");
   put("gstr1_b2b_buyers", buyers.size, "b2b, distinct ctin", undefined, "count");
   const ranked = [...buyers].sort((a, b) => b[1] - a[1]);
-  ranked.slice(0, TOP).forEach(([ctin, v]) => put("gstr1_buyer_taxable", v, `b2b and cdnr, ctin ${ctin}`, { type: "counterparty", key: `${own.gstin}:${ctin}` }));
-  if (ranked.length > TOP) put("gstr1_buyer_taxable", ranked.slice(TOP).reduce((s, [, v]) => s + v, 0), `b2b and cdnr, ${ranked.length - TOP} other buyers`, { type: "counterparty", key: `${own.gstin}:others` });
+  ranked.slice(0, BUYERS_KEPT).forEach(([ctin, v]) => put("gstr1_buyer_taxable", v, `b2b and cdnr, ctin ${ctin}`, { type: "counterparty", key: `${own.gstin}:${ctin}` }));
+  if (ranked.length > BUYERS_KEPT) put("gstr1_buyer_taxable", ranked.slice(BUYERS_KEPT).reduce((s, [, v]) => s + v, 0), `b2b and cdnr, ${ranked.length - BUYERS_KEPT} other buyers`, { type: "counterparty", key: `${own.gstin}:others` });
   for (const [code, v] of states) put("gstr1_state_taxable", v, `place of supply ${code}`, { type: "state", key: `${own.gstin}:${code}` });
   const hsnRanked = [...hsn].sort((a, b) => b[1].v - a[1].v);
   hsnRanked.slice(0, TOP).forEach(([k, h]) => put("gstr1_hsn_taxable", h.v, `hsn ${k}${h.desc ? ` (${h.desc.slice(0, 40)})` : ""}`, { type: "hsn", key: `${own.gstin}:${k}` }));
