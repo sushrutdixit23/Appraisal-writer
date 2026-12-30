@@ -48,6 +48,7 @@ const HAS_PAGE = /\(p\.\s?\d/;
 import type { FinancialStatement } from "../../lib/types";
 import { signInHref } from "../../lib/session";
 import { TIMING_LABEL, figureSigns, findingTiming } from "../../lib/earlyWarning";
+import { interestCover } from "../../lib/ratios";
 import { EMPTY_POLICY, applyPolicy, signEnabled, type Policy } from "../../lib/ewsPolicy";
 
 const card: React.CSSProperties = { background: T.card, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.2rem 1.4rem" };
@@ -80,6 +81,8 @@ export default function ProjectOverviewPage() {
   const [decisionsSetUp, setDecisionsSetUp] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [policy, setPolicy] = useState<Policy>(EMPTY_POLICY);
+  // Same-sector peers' annual statements, for the context line beside interest cover (amendment (j): context only, it does not change the count).
+  const [peerYears, setPeerYears] = useState<FinancialStatement[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -132,6 +135,13 @@ export default function ProjectOverviewPage() {
           if (r.ok && !cancelled) setPolicy(((await r.json()) as { policy?: Policy }).policy ?? EMPTY_POLICY);
         }
       } catch { /* the template list is shown */ }
+      try {
+        const peers = workspaces.filter((w) => w.id !== id && w.sector === workspace.sector).map((w) => w.id).slice(0, 40);
+        if (peers.length) {
+          const { data } = await supabase.from("sentinel_statements").select("*").in("workspace_id", peers).eq("period_type", "FY");
+          if (!cancelled) setPeerYears((data ?? []) as FinancialStatement[]);
+        }
+      } catch { /* no peer context is shown */ }
       setLoaded(true);
     })();
     return () => {
@@ -551,7 +561,16 @@ export default function ProjectOverviewPage() {
           ?? [...annual].sort((x, y) => y.period_end_date.localeCompare(x.period_end_date))[0];
         if (!latest) return null;
         const own = new Map(policy.rows.map((r) => [r.item_id, r]));
-        const signs = figureSigns(latest, findPriorYear(latest, statements), false).filter((g) => signEnabled(policy, g.id))
+        // Amendment (j): the parent's own figures for the same year, when the signs are read from the group's, and receivables against the sales run rate.
+        const saCur = latest.basis === "consolidated" ? statements.find((x) => x.basis === "standalone" && x.period_type === "FY" && x.period_end_date === latest.period_end_date) : undefined;
+        const parent = saCur ? { cur: saCur, prior: findPriorYear(saCur, statements) } : null;
+        // Peers in the sector that year: each peer's own basis for that year end, one figure per company.
+        const peerCovers = [...new Map(peerYears.filter((x) => x.period_end_date === latest.period_end_date).sort((a, b) => (a.basis === b.basis ? 0 : a.basis === "consolidated" ? 1 : -1)).map((x) => [x.workspace_id, x])).values()]
+          .map((x) => interestCover(x)).filter((v): v is number => v != null).sort((a, b) => a - b);
+        const peerMedian = peerCovers.length >= 2 ? peerCovers[Math.floor((peerCovers.length - 1) / 2)] : null;
+        const signs = figureSigns(latest, findPriorYear(latest, statements), false, { parent, growthAdjusted: true }).filter((g) => signEnabled(policy, g.id))
+          // Early-v3's weight: one bad year of interest cover, or a sign the parent is clear of, counts as medium (lib/earlyWarning.ts earlyVerdictV3).
+          .map((g) => ({ ...g, severity: g.group_only || (g.id === "fig_interest_cover" && !g.twice) ? ("medium" as const) : g.severity }))
           .map((g) => ({ ...g, title: own.get(g.id)?.wording ?? g.title, severity: own.get(g.id)?.severity ?? g.severity }));
         return (
           <section aria-label="Early signs in the figures" style={{ marginBottom: "1.8rem" }} data-testid="figure-signs">
@@ -564,10 +583,15 @@ export default function ProjectOverviewPage() {
                 <div key={g.id} style={{ marginTop: "0.7rem", paddingTop: "0.6rem", borderTop: `1px solid ${T.rule}` }} data-testid="figure-sign" data-id={g.id}>
                   <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{g.title} <span style={{ color: T.inkSoft, fontWeight: 400 }}>({g.severity}, computed from the statements)</span></div>
                   <div style={{ fontSize: "0.82rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>{g.detail}</div>
+                  {g.id === "fig_interest_cover" && peerMedian != null && (
+                    <div data-testid="peer-cover" style={{ fontSize: "0.8rem", color: T.inkSoft, lineHeight: 1.55, marginTop: 2 }}>
+                      Peers in this sector that year: median interest cover {peerMedian.toFixed(2)} across {peerCovers.length} companies on file.{peerMedian < 1.5 ? " Much of the sector was stretched; read this company against them, not alone." : ""}
+                    </div>
+                  )}
                 </div>
               ))}
               <p style={{ margin: "0.8rem 0 0 0", fontSize: "0.78rem", color: T.inkSoft, lineHeight: 1.5 }}>
-                In the back-test on 37 reports, these signs with the early note findings caught 10 of 17 failures before anything was admitted, and also flagged 7 of 16 healthy companies. One bad year is common; read a sign with the years around it.
+                In the back-test on 37 reports, these signs with the early note findings caught 10 of 17 failures before anything was admitted. They also flagged 4 of 16 healthy companies under rules written down before the run, and 2 of 16 after one more fix; both were measured on the companies the fixes were found on. Read a sign with the years around it.
               </p>
             </div>
           </section>

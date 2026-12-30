@@ -81,5 +81,6 @@ test("healthy tech companies' saved pages (TCS, Infosys, Wipro, HCLTech, Tech Ma
 test("a lender's own report about its borrowers is shown but never high: the words cannot say who the debtor is", () => {
   assert.deepEqual(rules("During the year the Company made one application under the Insolvency and Bankruptcy Code, 2016 against a borrower."), [["insolvency", "medium"]]);
   assert.deepEqual(rules("The Company has used one time restructuring under the resolution framework approved by the Board for eligible customers."), [["debt_restructuring", "medium"]]);
-  assert.deepEqual(rules("Delayed payment interest is levied on customers for delays in repayment of their loans."), [["lender_default", "medium"]]);
+  // Amendment (j) rule 5: a charge the company levies on its own customers is not the company paying its lenders late, so it is not a finding at all.
+  assert.deepEqual(rules("Delayed payment interest is levied on customers for delays in repayment of their loans."), []);
 });

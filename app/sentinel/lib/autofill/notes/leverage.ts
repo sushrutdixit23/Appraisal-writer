@@ -92,7 +92,7 @@ export function readKeyRatios(pages: PdfPage[]): KeyRatio[] {
   return out;
 }
 
-export type LeverageStatement = { finance_costs?: number | null; profit_before_tax?: number | null; total_debt?: number | null; total_equity?: number | null; revenue?: number | null };
+export type LeverageStatement = { finance_costs?: number | null; profit_before_tax?: number | null; total_debt?: number | null; total_equity?: number | null; revenue?: number | null; cash?: number | null };
 
 /** Ratios worked out from the statement figures, when they are there and plausible. */
 export function statementRatios(s: LeverageStatement | null | undefined): KeyRatio[] {

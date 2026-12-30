@@ -1,3 +1,27 @@
+# The last sums that did not add up, and the printed ratios (30 December 2026)
+
+Every period in the seed was re-read and its four sums checked: **24 of 464 were off before, 1 of 478 now**. Of the 100 ratios the companies print, 5 differed
+from Sentinel's working; **1 does now**, 56 agree and 43 cannot be checked (they need lines the statements do not hold, such as loan repayments). The
+back-test gives the same flags and rates on all 37 reports. `tests/sentinel/sum-layouts.test.ts` fails if any seeded sum goes off again.
+
+| Layout | Where it showed | Now |
+|---|---|---|
+| **Income printed between other income and total income** ("Finance income"; insurance premium) | Cigniti (4 periods), DHFL FY2016-17 consolidated, Suzlon (no "Other income" line at all) | Added, operating lines to revenue and the rest to other income, only when the printed total income proves it. Suzlon's EBITDA now matches the 1,857.23 crore its directors' report prints |
+| **A joint ventures' share on its own line** under the associates' share, or worded "Joint Venture Companies" | IL&FS Transportation consolidated (2), Aditya Birla Capital consolidated (2) | Added to the associates' share; a note page's line is not |
+| **An "Exceptional items" or "Tax expense" heading with no figures**, its total printed with no label under the lines | Sasken (its tax had not been read at all), HCC, Sintex | Read when the lines above add up to it in every column; the exceptional sign is set by income less expenses less profit before tax |
+| **A label wrapped over two lines** ("PROFIT BEFORE EXCEPTIONAL ITEMS" / "AND TAX"; "... ASSOCIATES AND" / "MINORITY INTEREST 842.79") | Wockhardt consolidated: minority interest stored as the profit before it | Read whole; "Revenue from operations (net)" now wins over the gross line above it |
+| **Non-controlling interest inside the equity section** | Unitech consolidated (2) | Counted with the liabilities when the balance sheet only adds up with it |
+| **A repeated "Total Tax:" block after a discontinued operation** | Srei FY2019-20 standalone: continuing deferred tax (10.02) read in place of the total 6.37 | The lines under the total heading win |
+| **A printed line no field holds**: profit before tax from discontinued operations inside a total profit before tax; a gain on disposal of a holding below profit before tax | Srei FY2019-20, Videocon FY2016-17 consolidated | Recorded in the period's notes ("Sum bridge"), and the sum shows as adding up with that line named. Videocon's minority share sign is set to match |
+| **Signs lost with a shifted font** | Wockhardt FY2013-14 consolidated: every tax line decoded with its sign reversed | Only on such a PDF, and only when the reversed total closes the profit lines |
+| **Shriram Transport's copy drops capital letters** ("rot before tax"), so its statements cannot be found | Tax read as current + deferred, leaving out "Tax adjustment for earlier years"; the associate's share below tax missing | Its four periods are kept and corrected against pp.97 and 221 (`data/report-seed/corrections.json`); the seed script refuses a correction that does not close the profit lines |
+| **Ratio table titled for one basis on a page that names the other** | Bajaj Finserv p.33: "Significant standalone ratios" checked against the consolidated figures | The table's own title decides |
+| **Company definitions not tried**: net margin before exceptional items; EBIT without other income | Suzlon FY2023-24 net margin 10.99%, FY2024-25 ROCE 22.68% | Both definitions are tried; both agree |
+
+**Still off, and why.** Wockhardt FY2012-13 consolidated tax: its deferred tax credit and the discontinued operation's profit after tax both depend on
+brackets the shifted font lost, so the sum cannot be closed from the text. KPI Green FY2023-24 inventory turnover (1.95) is worked from cost of goods
+sold, which its statement does not print as one line.
+
 # Layouts before Ind AS, group profit lines, and a check on every period (29 December 2026, second part)
 
 | Fault | Where it showed | Now |

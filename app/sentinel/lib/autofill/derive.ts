@@ -9,6 +9,8 @@ import type { Issue } from "../validate";
 export type Raw = Partial<Record<string, FieldHit>>;
 
 const near = (a: number, b: number, tol = 0.5) => Math.abs(a - b) <= Math.max(tol, Math.abs(b) * 0.005);
+/** As the sum checks compare (sumChecks.ts): a rupee or 0.05%. For the rules below that add a line only when it closes a sum exactly. */
+const tight = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.0005);
 const derivedHit = (value: number, sources: string[], formula: string, confidence: Confidence = "low"): FieldHit => ({
   value,
   source: sources.join(" ; "),
@@ -18,8 +20,18 @@ const derivedHit = (value: number, sources: string[], formula: string, confidenc
 
 /** Fill what can be worked out, fix the sign of exceptional items against the printed profit lines, and
  * report what was done. `raw` holds the best line found per target, including the helper lines. */
-export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, FieldHit>>; notes: string[] } {
+export function deriveFields(rawIn: Raw, opts: { bracketsUnreliable?: boolean } = {}): { fields: Partial<Record<NumericField, FieldHit>>; notes: string[] } {
   const notes: string[] = [];
+  const raw: Raw = { ...rawIn };
+  // The joint ventures' share printed on its own line under the associates' share (IL&FS Transportation FY2017-18): the two are one share of the group's
+  // investees, so they are added. A statement that prints only the joint ventures' line has it used alone.
+  {
+    const jv = raw["share_of_jv"], as = raw["share_of_associates"];
+    const pg = (h: FieldHit) => /^p\.(\d+)/.exec(h.source)?.[1];
+    // Only a line on the statement's own page: a note's "Share of loss of joint venture (0.17)" (Coffee Day FY2017-18, p.247) is inside the associates' line.
+    if (jv && as && jv.source !== as.source && pg(jv) === pg(as)) raw["share_of_associates"] = { ...as, value: Math.round((as.value + jv.value) * 100) / 100, source: `${as.source} ; ${jv.source}`, derived: "share of associates + share of joint ventures, printed on two lines" };
+    else if (jv && !as && (!raw["profit_before_tax"] || pg(jv) === pg(raw["profit_before_tax"]!))) raw["share_of_associates"] = jv;
+  }
   const f: Partial<Record<NumericField, FieldHit>> = {};
   for (const [k, v] of Object.entries(raw)) {
     if (v && !HELPER_KEYS.has(k)) f[k as NumericField] = v;
@@ -45,6 +57,35 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
       f.exceptional_items = derivedHit(implied, [raw["pre_exceptional_pbt"]!.source, raw["profit_before_tax"]!.source], "profit before exceptional items - profit before tax");
     } else if (printed) {
       notes.push(`Exceptional items (${printed.value}) do not match the gap between profit before and after them (${implied}); check the sign and the lines.`);
+    }
+  } else if (pre == null && raw["exceptional_items"] && raw["total_income"] && raw["total_expenses"] && raw["profit_before_tax"]) {
+    // No line before the exceptional items to settle their sign against (Sasken FY2020-21 prints a provision as "(2,002.31)" under an "Exceptional items"
+    // heading, then profit before tax). Income less expenses less profit before tax is what they must be; a printed figure of that size takes that sign.
+    const printed = raw["exceptional_items"]!;
+    const implied = Math.round((raw["total_income"]!.value - raw["total_expenses"]!.value - raw["profit_before_tax"]!.value) * 100) / 100;
+    if (Math.abs(implied) > 0.005 && near(Math.abs(printed.value), Math.abs(implied)) && !near(printed.value, implied)) {
+      f.exceptional_items = { ...printed, value: implied, derived: "sign set so that total income - total expenses - exceptional items = profit before tax" };
+      notes.push(`Exceptional items were printed as ${printed.value}; income less expenses less profit before tax shows ${implied}, so the sign was set to match.`);
+    }
+  }
+
+  // Income printed between other income and total income on lines the two fields do not cover ("Finance income", Cigniti; insurance premium, DHFL FY2016-17
+  // consolidated). Added only when revenue + other income misses the printed total income and the lines close the gap exactly: operating lines to revenue,
+  // the rest to other income.
+  {
+    const rev = f.revenue_from_operations, ti = f.total_income;
+    const xr = raw["income_extra_revenue"], xo = raw["income_extra_other"];
+    // A statement with no "Other income" line at all, only "Other operating income" and "Finance income" (Suzlon FY2024-25): other income starts at nil.
+    const oi = f.other_income ?? (rev && ti && (xr || xo) ? { value: 0, source: "(no other income line printed)", confidence: "medium" as const } : undefined);
+    if (rev && oi && ti && (xr || xo) && !tight(rev.value + oi.value, ti.value)) {
+      const tries: [boolean, boolean][] = [[!!xr, false], [false, !!xo], [!!xr, !!xo]];
+      const hit = tries.find(([r, o]) => (r || o) && tight(rev.value + oi.value + (r ? xr!.value : 0) + (o ? xo!.value : 0), ti.value));
+      if (hit) {
+        const [r, o] = hit;
+        if (r) f.revenue_from_operations = derivedHit(Math.round((rev.value + xr!.value) * 100) / 100, [rev.source, xr!.source], "revenue from operations + operating income printed on its own line above total income (it is in the printed total income)", rev.confidence);
+        if (o) f.other_income = derivedHit(Math.round((oi.value + xo!.value) * 100) / 100, f.other_income ? [oi.source, xo!.source] : [xo!.source], "other income + the income printed on its own line above total income (it is in the printed total income)", oi.confidence);
+        notes.push(`Revenue and other income (${rev.value} + ${oi.value}) fall short of the printed total income (${ti.value}); the line${r && o ? "s" : ""} printed between them and the total (${[r ? xr!.value : null, o ? xo!.value : null].filter((x) => x != null).join(", ")}) close the gap and ${r && o ? "were" : "was"} added.`);
+      }
     }
   }
 
@@ -155,6 +196,20 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     }
   }
 
+  // A PDF whose text had to be decoded from a shifted font loses its brackets (fontShift.ts), and in Wockhardt FY2013-14 every tax line came out with its
+  // sign the wrong way round: current (55.50), MAT credit 45.23, earlier years 8.08, deferred (45.69) add to (47.88), where profit before tax 890.67 less
+  // the profit for the year 840.71 and the minority share 2.07 is a charge of 47.88. Only on such a PDF, and only when the negated total is the one that
+  // closes the profit lines, the tax built from its lines is negated.
+  if (opts.bracketsUnreliable && f.tax_expense?.derived && f.profit_before_tax && f.profit_after_tax) {
+    const pbt = f.profit_before_tax.value, pat = f.profit_after_tax.value, t = f.tax_expense.value;
+    const a = Math.abs(f.share_of_associates?.value ?? 0), m = Math.abs(f.minority_interest?.value ?? 0);
+    const closes = (tax: number) => [0, a, -a].some((sa) => [0, m, -m].some((sm) => tight(pbt - tax + sa - sm, pat)));
+    if (Math.abs(t) > 0.005 && !closes(t) && closes(-t)) {
+      f.tax_expense = { ...f.tax_expense, value: -t, derived: `${f.tax_expense.derived}, with every sign reversed: this PDF's brackets could not be recovered, and only the reversed total closes profit before tax and the profit for the year` };
+      notes.push(`The tax lines add to ${t} as decoded; this PDF's brackets could not be recovered, and only ${-t} closes profit before tax and the profit for the year, so that sign was used.`);
+    }
+  }
+
   // Group statements before Ind AS print the associates' share and the minority share between tax and the profit for the year, with signs that depend
   // on how the line is worded ("Add/(Less): Minority Interest", "(IX+X-XI)"). When profit before tax less tax does not give the profit for the year, the
   // signs that make profit before tax - tax + associates - minority = profit for the year are kept (JSW Steel FY2015-16 consolidated: (2,374.81) -
@@ -181,6 +236,46 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
     }
   }
 
+  // A non-controlling interest printed inside the equity section (Unitech FY2016-17: 33.06 crore under "c) Non Controlling Interest") is outside the
+  // equity Sentinel stores (the owners' share). When the balance sheet only adds up with it, it is counted with the liabilities, as a minority-interest
+  // section already is.
+  {
+    const ta = f.total_assets, tl = f.total_liabilities, eq = f.total_equity, nci = raw["bs_non_controlling"];
+    if (ta && tl && eq && nci && nci.value > 0 && !tight(tl.value + eq.value, ta.value) && tight(tl.value + eq.value + nci.value, ta.value)) {
+      f.total_liabilities = derivedHit(Math.round((tl.value + nci.value) * 100) / 100, [tl.source, nci.source], `${tl.derived ?? "total liabilities"} + the non-controlling interest printed in the equity section (it is outside the owners' equity)`);
+      notes.push(`Total liabilities and equity (${tl.value} + ${eq.value}) fall short of total assets (${ta.value}) by the non-controlling interest printed in the equity section (${nci.value}); it is counted with the liabilities.`);
+    }
+  }
+
+  // A printed line that no field holds but that closes one of the four sums (sumChecks.ts): profit before tax from discontinued operations, which a
+  // "Total profit before tax" includes (Srei FY2019-20), and a group's gain on disposal of a holding printed below profit before tax (Videocon FY2016-17).
+  // Recorded as "Sum bridge (<check>): <value> | <what> | <where>" so the check can show that the sum adds up with it, and with what.
+  {
+    const ti = f.total_income, te = f.total_expenses, pbtH = f.profit_before_tax, taxH = f.tax_expense, patH = f.profit_after_tax;
+    const disc = raw["pbt_discontinued"], other = raw["below_pbt_other"];
+    const ex = f.exceptional_items?.value ?? 0, a = f.share_of_associates?.value ?? 0, m = f.minority_interest?.value ?? 0;
+    if (disc && ti && te && pbtH) {
+      const gap = pbtH.value - (ti.value - te.value - ex);
+      if (Math.abs(gap) > 0.5 && tight(gap, disc.value)) notes.push(`Sum bridge (profit): ${disc.value} | profit before tax from discontinued operations, which the printed profit before tax includes | ${disc.source.split(" |")[0]}`);
+    }
+    if (other && pbtH && taxH && patH) {
+      const tries = [pbtH.value - taxH.value + a - m, pbtH.value - taxH.value + a + m, pbtH.value - taxH.value];
+      for (const sign of [1, -1]) {
+        if (tries.some((w) => !tight(w, patH.value)) && tries.some((w) => tight(w + sign * other.value, patH.value))) {
+          // The figure recorded is the whole gap between profit before tax less tax and the profit for the year, which is what the sum check measures.
+          const residual = Math.round((patH.value - (pbtH.value - taxH.value)) * 100) / 100;
+          notes.push(`Sum bridge (tax): ${residual} | the associates' and minority shares and "${(other.source.split(" | ")[1] ?? "a line printed below profit before tax").trim()}" (${sign * other.value}) | ${other.source.split(" |")[0]}`);
+          const gapNote = notes.findIndex((n) => n.startsWith("Profit before tax less tax ("));
+          if (gapNote >= 0) notes.splice(gapNote, 1);
+          if (f.minority_interest && !tight(pbtH.value - taxH.value + a - m + sign * other.value, patH.value) && tight(pbtH.value - taxH.value + a + m + sign * other.value, patH.value)) {
+            f.minority_interest = { ...f.minority_interest!, value: -m, derived: "sign set so that profit before tax - tax + associates + the line below profit before tax - minority interest = profit for the year" };
+          }
+          break;
+        }
+      }
+    }
+  }
+
   // Capex is entered as a positive amount; the cash-flow statement prints the outflow in brackets.
   if (f.capex && f.capex.value < 0) f.capex = { ...f.capex, value: Math.abs(f.capex.value), derived: "sign dropped: capex is entered as a positive amount" };
 
@@ -199,7 +294,7 @@ export function deriveFields(raw: Raw): { fields: Partial<Record<NumericField, F
   return { fields: f, notes };
 }
 
-const HELPER_KEYS = new Set(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPER_KEYS = new Set(["pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities", "income_extra_revenue", "income_extra_other", "share_of_jv", "bs_non_controlling", "pbt_discontinued", "below_pbt_other"]);
 
 /** Accounting checks over the filled values; every field involved in a failed check drops to low confidence. */
 export function checkAndDowngrade(fields: Partial<Record<NumericField, FieldHit>>): Issue[] {

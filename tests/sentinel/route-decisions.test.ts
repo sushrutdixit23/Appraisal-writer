@@ -3,7 +3,7 @@ import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import JSZip from "jszip";
-import { DELETE, GET, POST } from "../../app/api/sentinel/decisions/route";
+import { DELETE, GET, PATCH, POST } from "../../app/api/sentinel/decisions/route";
 import { POST as MEMO } from "../../app/api/sentinel/export/memo/route";
 import { serialiseNotes } from "../../app/sentinel/lib/autofill/notes";
 import { decisionKey } from "../../app/sentinel/lib/findingDecisions";
@@ -58,11 +58,43 @@ test("clearing a decision removes it", async () => {
   assert.equal((await list("tok-a", mine)).decisions.length, 0);
 });
 
-test("the memo prints a dismissed finding with its reason and does not drop it", async () => {
-  await put("tok-a", mine);
+const memoXml = async () => {
   const res = await MEMO(req("tok-a", "POST", { workspace_id: mine }, "http://localhost/api/sentinel/export/memo"));
   assert.equal(res.status, 200);
-  const xml = await (await JSZip.loadAsync(Buffer.from(await res.arrayBuffer()))).file("word/document.xml")!.async("string");
-  assert.ok(xml.includes("Dismissed by the analyst") && xml.includes("tax matter under appeal") && xml.includes("1,944 crore"));
-  assert.ok(xml.includes("it does not remove the finding"));
+  return (await JSZip.loadAsync(Buffer.from(await res.arrayBuffer()))).file("word/document.xml")!.async("string");
+};
+const C = randomUUID();
+const nameChecker = () => { backend.addUser("tok-c", C); backend.tables.sentinel_workspace_checkers = [{ id: randomUUID(), workspace_id: mine, checker_id: C, revoked_at: null }]; };
+const review = (token: string, action: string, note = "") => PATCH(req(token, "PATCH", { workspace_id: mine, finding_key: KEY, action, note }));
+
+test("a dismissal waits for a second person: until a checker agrees, the memo lists it as proposed, not dismissed", async () => {
+  await put("tok-a", mine);
+  assert.equal((await list("tok-a", mine)).decisions[0].decision, "dismiss");
+  assert.equal(((await list("tok-a", mine)).decisions[0] as { review_status?: string }).review_status, "proposed");
+  let xml = await memoXml();
+  assert.ok(xml.includes("Dismissals waiting for a checker") && xml.includes("tax matter under appeal") && xml.includes("1,944 crore"));
+  assert.ok(!xml.includes("Dismissed by the analyst"));
+  nameChecker();
+  // The checker sees it waiting, agrees, and only then does the memo count it as dismissed.
+  const waiting = await (await GET(req("tok-c", "GET", undefined, "http://localhost/api/sentinel/decisions?review=1"))).json() as { waiting: { title: string; company_name: string }[] };
+  assert.deepEqual(waiting.waiting.map((w) => [w.title, w.company_name]), [[TITLE, "Mine"]]);
+  assert.equal((await review("tok-c", "agree", "Read the appeal order")).status, 200);
+  xml = await memoXml();
+  assert.ok(xml.includes("Dismissed by the analyst") && xml.includes("Read the appeal order") && xml.includes("it does not remove the finding"));
+  assert.equal(((await (await GET(req("tok-c", "GET", undefined, "http://localhost/api/sentinel/decisions?review=1"))).json()) as { waiting: unknown[] }).waiting.length, 0);
+});
+
+test("only a named checker can agree or send back, never the owner who dismissed it, and a send-back needs a note", async () => {
+  await put("tok-a", mine);
+  assert.equal((await review("tok-a", "agree")).status, 403, "the owner cannot check their own dismissal");
+  assert.equal((await review("tok-b", "agree")).status, 404, "someone with no role on the company does not see it");
+  nameChecker();
+  assert.equal((await review("tok-c", "send_back")).status, 400);
+  assert.equal((await review("tok-c", "send_back", "Ask for the appeal order first")).status, 200);
+  assert.equal((await review("tok-c", "agree")).status, 409, "a sent-back dismissal is not waiting any more");
+  const xml = await memoXml();
+  assert.ok(xml.includes("Dismissals waiting for a checker") && xml.includes("Ask for the appeal order first"));
+  // The owner proposes again with a new reason, and it waits for the checker again.
+  await put("tok-a", mine, { reason: "Appeal order attached to the file" });
+  assert.equal(((await list("tok-a", mine)).decisions[0] as { review_status?: string }).review_status, "proposed");
 });

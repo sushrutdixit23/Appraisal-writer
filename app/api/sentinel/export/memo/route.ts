@@ -53,7 +53,9 @@ export async function POST(req: Request) {
     charges = parsed.charges;
   }
   // The caller's own keep / dismiss decisions. The table may not exist yet: the memo is then written without them.
-  const dec = await a.admin.from("sentinel_finding_decisions").select("finding_key,title,decision,reason,decided_at").eq("workspace_id", workspace.id).eq("owner_id", who.userId);
+  // With the review columns (migration 20261230100000), a dismissal no checker has agreed with is printed as proposed. Without them, as before.
+  let dec: { data: unknown[] | null; error: { code?: string; message: string } | null } = await a.admin.from("sentinel_finding_decisions").select("finding_key,title,decision,reason,decided_at,review_status,checker_note,checked_at").eq("workspace_id", workspace.id).eq("owner_id", who.userId);
+  if (dec.error && (dec.error.code === "42703" || /review_status|checker_note|checked_at/.test(dec.error.message))) dec = await a.admin.from("sentinel_finding_decisions").select("finding_key,title,decision,reason,decided_at").eq("workspace_id", workspace.id).eq("owner_id", who.userId);
   const decisions = dec.error ? null : ((dec.data ?? []) as Decision[]);
   // How often a figure was edited after import. The log table may not exist yet; the memo then says the log was not available.
   const log = await a.admin.from("sentinel_statement_changes").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id);

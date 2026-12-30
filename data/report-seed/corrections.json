@@ -1,0 +1,9 @@
+{
+  "_about": "Figures in periods carried over from an earlier reading (see make-report-seed.cjs), corrected against the printed page of the report copy in the folder. Each entry names the page and the printed lines, in the words of the page, and make-report-seed.cjs refuses a correction that does not make the period's own profit lines add up. Shriram Transport's copy drops several capital letters from its text (\"rot before tax\" for \"Profit before tax\"), so the reader cannot find its statements; its figures can still be read off the page by eye.",
+  "corrections": [
+    {"company": "Shriram Transport Finance", "basis": "standalone", "period": "FY21", "set": {"tax_expense": 790.75}, "page": 97, "printed": "Current tax 1,197.77; Deferred tax (545.36); Tax adjustment for earlier years 138.34. The earlier reading left out the earlier-years line."},
+    {"company": "Shriram Transport Finance", "basis": "standalone", "period": "FY20", "set": {"tax_expense": 936.83}, "page": 97, "printed": "Current tax 921.20; Deferred tax 14.79; Tax adjustment for earlier years 0.84."},
+    {"company": "Shriram Transport Finance", "basis": "consolidated", "period": "FY21", "set": {"tax_expense": 790.75, "share_of_associates": 11.57}, "page": 221, "printed": "Current tax 1,197.77; Deferred tax (545.36); Tax adjustment for earlier years 138.34; Share of profit of associate 11.57, printed below the tax."},
+    {"company": "Shriram Transport Finance", "basis": "consolidated", "period": "FY20", "set": {"tax_expense": 936.83, "share_of_associates": 10.43}, "page": 221, "printed": "Current tax 921.20; Deferred tax 14.79; Tax adjustment for earlier years 0.84; Share of profit of associate 10.43, printed below the tax."}
+  ]
+}

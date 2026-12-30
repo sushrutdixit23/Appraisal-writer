@@ -36,7 +36,29 @@ export const FIGURE_SIGN_LABEL: Record<string, string> = {
   fig_beneish: "Beneish M above -1.78",
 };
 
-export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string; /** Interest cover only: under one in the year before too. */ twice?: boolean };
+export type FigureSign = { id: string; severity: "high" | "medium"; title: string; detail: string; /** Interest cover only: under one in the year before too. */ twice?: boolean;
+  /** Amendment (j) rule 1: the sign is in the group's figures only; the parent's own figures are comfortably clear of it. */ group_only?: boolean };
+
+/** Amendment (j): what early-v3 adds to the figure signs. `parent` is the same report's standalone year and the one before, when the signs are read from the
+ * consolidated figures; `growthAdjusted` measures receivable days against the year-end run rate of sales. */
+export type FigureOptions = { parent?: { cur: Stmt; prior: Stmt | null } | null; growthAdjusted?: boolean };
+
+/** The parent's own figures are comfortably clear of a sign (amendment (j) rule 1): interest cover at least 2.5 in both years; operating cash positive in both
+ * years; net debt at most 3 times EBITDA. Signs it does not cover (Altman, receivables, Beneish) are never group-only. */
+export function parentClearOf(id: string, parent: { cur: Stmt; prior: Stmt | null } | null | undefined): boolean {
+  if (!parent || !parent.prior) return false;
+  const { cur, prior } = parent;
+  if (id === "fig_interest_cover") {
+    const a = interestCover(cur), b = interestCover(prior);
+    return a != null && b != null && a >= 2.5 && b >= 2.5;
+  }
+  if (id === "fig_cfo_negative_twice" || id === "fig_profit_not_cash") return cur.cash_from_operations != null && prior.cash_from_operations != null && cur.cash_from_operations > 0 && prior.cash_from_operations > 0;
+  if (id === "fig_net_debt_ebitda") {
+    if (cur.total_debt == null || cur.cash_and_equivalents == null || cur.ebitda == null || cur.ebitda <= 0) return false;
+    return (cur.total_debt - cur.cash_and_equivalents) / cur.ebitda <= 3;
+  }
+  return false;
+}
 
 const fmt = (v: number, d = 2) => v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
 const days = (s: Stmt) =>
@@ -44,7 +66,7 @@ const days = (s: Stmt) =>
 
 /** The figure signs of amendment (i) for one audited year against the one before. Empty for a lender, for a quarter, and where the figures are missing
  * (a sign that cannot be worked out is not raised, which is not the same as clear). */
-export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean): FigureSign[] {
+export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean, opts: FigureOptions = {}): FigureSign[] {
   if (lender || s.period_type !== "FY") return [];
   const p = prior && prior.period_type === "FY" ? prior : null;
   const out: FigureSign[] = [];
@@ -64,9 +86,14 @@ export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean): Figur
   if (cfo != null && cfo < 0 && s.profit_after_tax > 0)
     out.push({ id: "fig_profit_not_cash", severity: "medium", title: "A profit on paper, with operations using cash", detail: `Profit after tax ${fmt(s.profit_after_tax)} while cash from operations was ${fmt(cfo)}. Profit that does not turn into cash is often tied up in receivables or stock.` });
 
-  const d = days(s), pd = p ? days(p) : null;
+  // Amendment (j) rule 4: with sales growing, year-end receivables belong to a run rate above the year's average; measure against revenue times the square
+  // root of one plus growth (steady growth through the year). The year before is left as read, which only makes a rise harder to show.
+  const growth = p && p.revenue_from_operations && s.revenue_from_operations ? s.revenue_from_operations / p.revenue_from_operations - 1 : null;
+  const runRate = opts.growthAdjusted && growth != null && growth > 0 ? Math.sqrt(1 + growth) : 1;
+  const dRaw = days(s);
+  const d = dRaw != null ? dRaw / runRate : null, pd = p ? days(p) : null;
   if (d != null && pd != null && pd > 0 && d - pd >= 30 && d / pd >= 1.25)
-    out.push({ id: "fig_receivable_days", severity: "medium", title: `Receivable days rose from ${Math.round(pd)} to ${Math.round(d)}`, detail: "Customers are taking longer to pay, or sales are being booked before they are collectable. Read with the receivables ageing note." });
+    out.push({ id: "fig_receivable_days", severity: "medium", title: `Receivable days rose from ${Math.round(pd)} to ${Math.round(d)}`, detail: `Customers are taking longer to pay, or sales are being booked before they are collectable. Read with the receivables ageing note.${runRate > 1 ? ` Measured against the year-end run rate of sales, which grew ${(growth! * 100).toFixed(0)}%.` : ""}` });
 
   if (s.total_debt != null && s.cash_and_equivalents != null && s.ebitda != null) {
     const net = s.total_debt - s.cash_and_equivalents;
@@ -80,6 +107,10 @@ export function figureSigns(s: Stmt, prior: Stmt | null, lender: boolean): Figur
   if (m && m.flagged)
     out.push({ id: "fig_beneish", severity: "medium", title: `Beneish M is ${fmt(m.score)}, above -1.78`, detail: "The pattern of receivables, margins, asset quality and accruals resembles companies that overstated earnings. It needs cost of goods and SG&A, which many Indian reports do not print." });
 
+  if (opts.parent) for (const g of out) if (parentClearOf(g.id, opts.parent)) {
+    g.group_only = true;
+    g.detail += " This is in the group's figures only: the parent's own figures are comfortably clear of it, so it counts as medium.";
+  }
   return out;
 }
 
@@ -99,4 +130,18 @@ export function earlyVerdict(noteFindings: { id: string; severity: string }[], s
  * bad year counts as medium. Fixed in docs/backtest/PROTOCOL-v2.md before any v2 report was read. */
 export function earlyVerdictV2(noteFindings: { id: string; severity: string }[], signs: FigureSign[]): EarlyVerdict {
   return earlyVerdict(noteFindings, signs.map((g) => (g.id === "fig_interest_cover" && !g.twice ? { ...g, severity: "medium" as const } : g)));
+}
+
+/** Amendment (j)'s early-v3 rule: early-v2, with a group-only sign and a short-term debt finding covered by cash (`cash` and `debt` from the same statement)
+ * counted as medium. The auditor and disclosure fixes (rules 2 and 5) are in the reader itself, so every measure that re-reads a report gets them. */
+export function earlyVerdictV3(noteFindings: { id: string; severity: string }[], signs: FigureSign[], cash?: number | null, debt?: number | null): EarlyVerdict {
+  const covered = cash != null && debt != null && debt > 0 && cash >= debt;
+  const notes = noteFindings.map((f) => (covered && f.id === "maturity_borrowings" && f.severity === "high" ? { ...f, severity: "medium" } : f));
+  return earlyVerdictV2(notes, signs.map((g) => (g.group_only ? { ...g, severity: "medium" as const } : g)));
+}
+
+/** Amendment (k)'s early-v4 rule, written after seeing early-v3's result: early-v3, except that a group-only sign does not count towards the two medium figure
+ * signs that flag a report. In-sample until PROTOCOL-v2's sample tests it. */
+export function earlyVerdictV4(noteFindings: { id: string; severity: string }[], signs: FigureSign[], cash?: number | null, debt?: number | null): EarlyVerdict {
+  return earlyVerdictV3(noteFindings, signs.filter((g) => !g.group_only), cash, debt);
 }

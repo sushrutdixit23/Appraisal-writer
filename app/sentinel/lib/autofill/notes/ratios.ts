@@ -146,6 +146,17 @@ export function readReportedRatios(pages: PdfPage[]): ReportedRatio[] {
     if (new Set(starts.map((x) => x.n.id)).size < MIN_RATIOS_ON_PAGE) continue;
     const basis = sectionOf(page.text) ?? section ?? basisOf(`${page.text.slice(0, 500)} ${page.text.slice(-500)}`);
     const seen = new Set<RatioId>();
+    // A table's own title names its basis even on a page that also talks about the other set: "Table 13: Significant standalone ratios of Bajaj Finserv",
+    // with "Consolidated Financials" printed under the table (Bajaj Finserv FY2021-22, p.33). The nearest title above a ratio row that names one basis wins.
+    const titleBasis = (i: number): ReportedRatio["basis"] => {
+      for (let j = i - 1; j >= Math.max(0, i - 8); j--) {
+        if (!/ratios?\b/i.test(lines[j])) continue;
+        const b = basisOf(lines[j]);
+        if (b) return b;
+      }
+      return null;
+    };
+    const tableBasis = starts.length > 0 ? titleBasis(starts[0].i) : null;
     starts.forEach(({ i, n }, k) => {
       if (seen.has(n.id)) return;
       const end = k + 1 < starts.length ? starts[k + 1].i : Math.min(lines.length, i + 14);
@@ -162,7 +173,7 @@ export function readReportedRatios(pages: PdfPage[]): ReportedRatio[] {
       seen.add(n.id);
       out.push({
         id: n.id, label: n.label.replace(/\s+/g, " "), current: a.current, previous: a.previous, printed_variance: a.printed, variance_kind: a.kind, computed_variance: computed,
-        page: page.num, basis, source: lines.slice(i, at + 1).join(" ").replace(/\t/g, " ").replace(/\s+/g, " ").trim().slice(0, 240),
+        page: page.num, basis: titleBasis(i) ?? tableBasis ?? basis, source: lines.slice(i, at + 1).join(" ").replace(/\t/g, " ").replace(/\s+/g, " ").trim().slice(0, 240),
       });
     });
   }

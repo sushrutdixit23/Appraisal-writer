@@ -37,6 +37,10 @@ async function readFolder(folder) {
 
   const tables = { sentinel_workspaces: [], sentinel_statements: [] };
   const report = [];
+  // A company whose copy in the folder cannot be read keeps the periods the committed seed already has for it (Shriram Transport: its text is missing
+  // capital letters), with the corrections in data/report-seed/corrections.json applied, each checked against the period's own profit lines.
+  const previous = fs.existsSync(OUT_JSON) ? JSON.parse(fs.readFileSync(OUT_JSON, "utf8")).tables : null;
+  const { corrections } = JSON.parse(fs.readFileSync(path.join(root, "data/report-seed/corrections.json"), "utf8"));
   for (const [i, m] of manifest.entries()) {
     const file = path.join(folder, `${m.file}.pdf`);
     if (!fs.existsSync(file)) { report.push(`${m.company_name}: ${m.file}.pdf not in ${folder}, skipped`); continue; }
@@ -57,7 +61,27 @@ async function readFolder(folder) {
     const rows = planImport(files, ws, []);
     const kept = rows.filter((r) => r.status === "new" && r.statement);
     const fy = kept.filter((r) => r.period_type === "FY");
-    if (fy.length === 0) { report.push(`${m.company_name}: no year could be imported (${rows.map((r) => r.errors[0]).filter(Boolean).slice(0, 2).join(" | ") || "nothing read"}), skipped`); continue; }
+    if (fy.length === 0) {
+      const why = rows.map((r) => r.errors[0]).filter(Boolean).slice(0, 2).join(" | ") || "nothing read";
+      const was = previous?.sentinel_workspaces.find((w) => w.company_name === m.company_name);
+      if (!was) { report.push(`${m.company_name}: no year could be imported (${why}), skipped`); continue; }
+      const id = wsId(i + 1);
+      tables.sentinel_workspaces.push({ ...was, id });
+      for (const st of previous.sentinel_statements.filter((x) => x.workspace_id === was.id)) {
+        const row = { ...st, id: stmtId(id, st.period_label, st.basis), workspace_id: id };
+        for (const c of corrections.filter((c) => c.company === m.company_name && c.basis === row.basis && c.period === row.period_label)) {
+          const next = { ...row, ...c.set };
+          const worked = next.profit_before_tax - next.tax_expense + (next.share_of_associates ?? 0) - (next.minority_interest ?? 0);
+          if (Math.abs(worked - next.profit_after_tax) > Math.max(1, Math.abs(next.profit_after_tax) * 0.0005)) throw new Error(`correction for ${m.company_name} ${row.basis} ${row.period_label} does not make profit before tax - tax + associates - minority = profit for the year`);
+          const said = `Corrected (Dec 2026) against p.${c.page}: ${Object.entries(c.set).map(([k, v]) => `${k.replace(/_/g, " ")} ${row[k] ?? "unread"} -> ${v}`).join(", ")}. Printed: ${c.printed}`;
+          if (!(row.extraction_notes ?? "").includes(said)) next.extraction_notes = `${(row.extraction_notes ?? "").trimEnd()} ${said}`.trim();
+          Object.assign(row, next);
+        }
+        tables.sentinel_statements.push(row);
+      }
+      report.push(`${m.company_name}: no year could be imported from this copy (${why}); kept the ${tables.sentinel_statements.filter((x) => x.workspace_id === id).length} periods already in the seed, with ${corrections.filter((c) => c.company === m.company_name).length} corrections from data/report-seed/corrections.json`);
+      continue;
+    }
 
     // The project's basis is the one its richest audited year was read on.
     const richest = fy.reduce((a, b) => (b.figures > a.figures ? b : a));
