@@ -1,8 +1,9 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-// Sentinel - Retail performance. Growth, margins, rent, cover, working-capital days and store productivity from the company's own
-// statements and the annual-report notes Sentinel has read (lib/performance/retail.ts; definitions in docs/performance/METRICS.md).
+// Sentinel - Borrower performance. Growth, margins, cover and working-capital days from the company's own statements and the annual-report notes
+// Sentinel has read, and the borrower's own monthly files: GST returns, bank statements, stock statements, sales by buyer (lib/performance/retail.ts;
+// definitions in docs/performance/METRICS.md). Rent, stores and sales per sq ft are a retailer's, so those views show only for one.
 // Every column chart starts at zero, every figure keeps its source, and a missing input shows as not read, never as zero.
 // The Monthly tab reads GSTR-3B returns (MonthlyGst.tsx): monthly sales, same month last year, TTM, YTD and books against GST.
 // The Stock and drawing power tab reads stock statements (StockStatements.tsx).
@@ -33,10 +34,10 @@ import type { FinancialStatement, Workspace } from "../lib/types";
 import { signInHref } from "../lib/session";
 
 type Tab = "overview" | "margins" | "stores" | "monthly" | "stock" | "bank" | "mix" | "findings";
-const TABS: { value: Tab; label: string }[] = [
+const tabsFor = (retail: boolean): { value: Tab; label: string }[] => [
   { value: "overview", label: "Overview" },
-  { value: "margins", label: "Margins and rent" },
-  { value: "stores", label: "Stores" },
+  { value: "margins", label: retail ? "Margins and rent" : "Margins and cover" },
+  ...(retail ? [{ value: "stores" as const, label: "Stores" }] : []),
   { value: "monthly", label: "Monthly" },
   { value: "stock", label: "Stock and drawing power" },
   { value: "bank", label: "Cash and routing" },
@@ -92,7 +93,7 @@ export default function PerformancePage() {
   if (workspaces.length === 0) {
     return (
       <div>
-        <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Retail performance</h1>
+        <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", margin: 0 }}>Borrower performance</h1>
         <p style={{ fontSize: "0.9rem", color: T.inkSoft, marginTop: "0.8rem" }}>No companies yet. Create one via New Project first.</p>
       </div>
     );
@@ -100,6 +101,10 @@ export default function PerformancePage() {
 
   const selected = workspaces.find((w) => w.id === selectedId) ?? workspaces[0];
   const perf = buildRetailPerformance(selected, statements);
+  const isRetail = selected.sector === "retail";
+  const lender = selected.sector === "nbfc";
+  const TABS = tabsFor(isRetail);
+  const view: Tab = TABS.some((t) => t.value === tab) ? tab : "overview";
   const unit = du.ownLabel(selected.currency_unit);
   const fromCr = ownFromCrore(du, selected.currency_unit);
   const amt = (v: number | null) => (v == null ? "not read" : fromCr(v).toLocaleString("en-IN", { maximumFractionDigits: 0 }));
@@ -110,7 +115,8 @@ export default function PerformancePage() {
   const cols = (f: (a: AnnualPerf) => number | null, conv = true) =>
     perf.annual.map((a) => ({ label: a.label, date: a.period_end, value: f(a) == null ? null : conv ? fromCr(f(a)!) : f(a) }));
 
-  const annualColumns: DataColumn<AnnualPerf>[] = [
+  const RETAIL_ONLY = new Set(["rent", "earm", "stores", "psf"]);
+  const allColumns: DataColumn<AnnualPerf>[] = [
     { key: "label", header: "Year", value: (a) => a.label },
     { key: "sales", header: "Sales", unit, value: (a) => (a.sales == null ? null : fromCr(a.sales)), format: (v) => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }) },
     { key: "yoy", header: "Growth", value: (a) => a.sales_yoy, format: (v) => `${(v * 100).toFixed(1)}%`, heat: "higher" },
@@ -124,15 +130,22 @@ export default function PerformancePage() {
     { key: "stores", header: "Stores", value: (a) => a.stores, format: (v) => v.toFixed(0) },
     { key: "psf", header: "Sales per sq ft", unit: "Rs a year", value: (a) => a.sales_per_sqft, format: (v) => v.toLocaleString("en-IN"), heat: "higher" },
   ];
+  // Rent and store columns are a retailer's; for any other borrower they would only show "not read".
+  const annualColumns = isRetail ? allColumns : allColumns.filter((c) => !RETAIL_ONLY.has(c.key));
 
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem" }}>
         <div>
-          <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", color: T.ink, margin: 0 }}>Retail performance</h1>
+          <h1 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: "2.1rem", color: T.ink, margin: 0 }}>Borrower performance</h1>
           <p style={{ fontSize: "0.95rem", color: T.inkSoft, margin: "0.4rem 0 0", maxWidth: 720 }}>
-            Worked out from {selected.company_name}&apos;s {perf.basis ?? "own"} statements and the annual-report notes Sentinel has read. Thresholds are starting assumptions.
+            Worked out from {selected.company_name}&apos;s {perf.basis ?? "own"} statements and the annual-report notes Sentinel has read, and from the GST returns, bank statements and stock statements you load here. Thresholds are starting assumptions.
           </p>
+          {lender && (
+            <p data-testid="perf-lender-note" style={{ fontSize: "0.88rem", color: T.inkSoft, margin: "0.4rem 0 0", maxWidth: 720 }}>
+              {selected.company_name} is a lender, so its own GST, bank and stock files say little about whether it can repay. Its asset quality and funding are on the Credit page.
+            </p>
+          )}
         </div>
         <label style={{ fontSize: "0.85rem", color: T.inkSoft }}>
           Company{" "}
@@ -145,19 +158,19 @@ export default function PerformancePage() {
       </div>
 
       <div style={{ marginTop: "1.2rem" }}>
-        <Segmented options={TABS} value={tab} onChange={setTab} ariaLabel="Performance view" />
+        <Segmented options={TABS} value={view} onChange={setTab} ariaLabel="Performance view" />
       </div>
 
       {perf.notes.map((n) => (
         <p key={n} style={{ fontSize: "0.9rem", color: T.inkSoft, marginTop: "0.8rem" }}>{n}</p>
       ))}
 
-      {tab === "overview" && last && (
+      {view === "overview" && last && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.8rem", marginTop: "1.2rem" }}>
             <StatTile ledger index={0} label={`Sales, ${last.label}`} value={`${amt(last.sales)} ${unit}`} delta={makeDelta("amount", "higher", last.sales, prev?.sales ?? null, prev?.label)} spark={perf.annual.map((a) => a.sales)} formula="Revenue from operations" note={last.sources.sales} />
             <StatTile ledger index={1} label="EBITDA margin" value={pct(last.ebitda_margin)} delta={makeDelta("percent", "higher", last.ebitda_margin, prev?.ebitda_margin ?? null, prev?.label)} spark={perf.annual.map((a) => a.ebitda_margin)} formula="EBITDA / sales" />
-            <StatTile ledger index={2} label="EBITDA after rent" value={pct(last.ebitda_after_rent_margin)} formula="(EBITDA - lease payments) / sales" note={last.sources.lease_payments ?? "Needs the lease payments from the annual report"} />
+            {isRetail && <StatTile ledger index={2} label="EBITDA after rent" value={pct(last.ebitda_after_rent_margin)} formula="(EBITDA - lease payments) / sales" note={last.sources.lease_payments ?? "Needs the lease payments from the annual report"} />}
             <StatTile ledger index={3} label="Fixed-charge cover" value={times(last.fixed_charge_cover)} formula="EBITDA / (finance costs + lease payments)" />
             <StatTile ledger index={4} label="Inventory days" value={daysOf(last.inventory_days)} delta={makeDelta("days", "lower", last.inventory_days, prev?.inventory_days ?? null, prev?.label)} formula="Inventory / cost of goods sold x 365" />
           </div>
@@ -185,30 +198,34 @@ export default function PerformancePage() {
         </>
       )}
 
-      {tab === "margins" && perf.annual.length > 0 && (
+      {view === "margins" && perf.annual.length > 0 && (
         <>
           <H2>Margins by year</H2>
           <LineChart
             xLabels={labels}
             xDates={dates}
             kind="percent"
-            ariaLabel="Gross, EBITDA and EBITDA-after-rent margins by year"
+            ariaLabel={isRetail ? "Gross, EBITDA and EBITDA-after-rent margins by year" : "Gross and EBITDA margins by year"}
             series={[
               { id: "gm", label: "Gross margin", values: perf.annual.map((a) => a.gross_margin), subject: true },
               { id: "em", label: "EBITDA margin", values: perf.annual.map((a) => a.ebitda_margin) },
-              { id: "ear", label: "EBITDA after rent", values: perf.annual.map((a) => a.ebitda_after_rent_margin) },
+              ...(isRetail ? [{ id: "ear", label: "EBITDA after rent", values: perf.annual.map((a) => a.ebitda_after_rent_margin) }] : []),
             ]}
           />
-          <H2>Lease payments as a share of sales</H2>
-          <ColumnChart data={cols((a) => a.rent_pct_sales, false)} kind="percent" seriesLabel="Rent of sales" ariaLabel="Lease payments as a share of sales by year" />
+          {isRetail && (
+            <>
+              <H2>Lease payments as a share of sales</H2>
+              <ColumnChart data={cols((a) => a.rent_pct_sales, false)} kind="percent" seriesLabel="Rent of sales" ariaLabel="Lease payments as a share of sales by year" />
+            </>
+          )}
           <H2>Fixed-charge cover</H2>
           <ColumnChart data={cols((a) => a.fixed_charge_cover, false)} kind="multiple" seriesLabel="Fixed-charge cover" ariaLabel="Fixed-charge cover by year" />
           <H2>Every year</H2>
-          <DataTable columns={annualColumns} rows={perf.annual} rowKey={(a) => a.period_end} ariaLabel="Retail performance by year" csvName={`${selected.company_name}-retail-performance`} />
+          <DataTable columns={annualColumns} rows={perf.annual} rowKey={(a) => a.period_end} ariaLabel="Performance by year" csvName={`${selected.company_name}-performance`} />
         </>
       )}
 
-      {tab === "stores" && (
+      {view === "stores" && (
         <>
           <H2>Stores and space</H2>
           {perf.annual.every((a) => a.stores == null && a.area_sqft == null) ? (
@@ -239,12 +256,12 @@ export default function PerformancePage() {
         </>
       )}
 
-      {tab === "monthly" && <MonthlyGst workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
-      {tab === "stock" && <StockStatements workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
-      {tab === "bank" && <BankStatements workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
-      {tab === "mix" && <GstMix workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
+      {view === "monthly" && <MonthlyGst workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
+      {view === "stock" && <StockStatements workspace={selected} statements={statements.filter((st) => st.workspace_id === selected.id)} canWrite={!!userId && selected.owner_id === userId} />}
+      {view === "bank" && <BankStatements workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
+      {view === "mix" && <GstMix workspace={selected} canWrite={!!userId && selected.owner_id === userId} />}
 
-      {tab === "findings" && (
+      {view === "findings" && (
         <>
           <H2>Findings</H2>
           {perf.findings.length === 0 && <p style={{ color: T.inkSoft }}>Nothing to check yet.</p>}

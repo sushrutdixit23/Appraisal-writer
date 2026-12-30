@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       generatedOn: new Date().toISOString().slice(0, 10),
     });
     const base = safeFilename(workspace.company_name);
-    return new NextResponse(new Uint8Array(buffer), { status: 200, headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${base}_Retail_performance.xlsx"` } });
+    return new NextResponse(new Uint8Array(buffer), { status: 200, headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${base}_Borrower_performance.xlsx"` } });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Export failed." }, { status: 502 });
   }
