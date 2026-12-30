@@ -33,9 +33,12 @@ async function readFolder(folder) {
   const req = (m) => require(path.join(lib, m));
   const { autofillFromPdfPages } = req("autofill/pdf.js");
   const { planImport } = req("autofill/plan.js");
+  const { classifySource } = req("audit.js");
   const { PDFParse } = require(path.join(root, "node_modules/pdf-parse"));
 
-  const tables = { sentinel_workspaces: [], sentinel_statements: [] };
+  // sentinel_field_sources: where each figure came from (the page and printed line, or how it was worked out), the rows the
+  // statement route records for a person's own import, so the Financial Statements page can show them for these companies too.
+  const tables = { sentinel_workspaces: [], sentinel_statements: [], sentinel_field_sources: [] };
   const report = [];
   // A company whose copy in the folder cannot be read keeps the periods the committed seed already has for it (Shriram Transport: its text is missing
   // capital letters), with the corrections in data/report-seed/corrections.json applied, each checked against the period's own profit lines.
@@ -70,6 +73,7 @@ async function readFolder(folder) {
       for (const st of previous.sentinel_statements.filter((x) => x.workspace_id === was.id)) {
         const row = { ...st, id: stmtId(id, st.period_label, st.basis), workspace_id: id };
         for (const c of corrections.filter((c) => c.company === m.company_name && c.basis === row.basis && c.period === row.period_label)) {
+          if (Object.entries(c.set).every(([k, v]) => row[k] === v)) continue; // already in the seed from an earlier run
           const next = { ...row, ...c.set };
           const worked = next.profit_before_tax - next.tax_expense + (next.share_of_associates ?? 0) - (next.minority_interest ?? 0);
           if (Math.abs(worked - next.profit_after_tax) > Math.max(1, Math.abs(next.profit_after_tax) * 0.0005)) throw new Error(`correction for ${m.company_name} ${row.basis} ${row.period_label} does not make profit before tax - tax + associates - minority = profit for the year`);
@@ -78,6 +82,12 @@ async function readFolder(folder) {
           Object.assign(row, next);
         }
         tables.sentinel_statements.push(row);
+        for (const f of (previous.sentinel_field_sources ?? []).filter((x) => x.statement_id === st.id)) {
+          if (corrections.some((c) => c.company === m.company_name && c.basis === row.basis && c.period === row.period_label && f.field in c.set)) continue;
+          tables.sentinel_field_sources.push({ ...f, statement_id: row.id, workspace_id: id });
+        }
+        for (const c of corrections.filter((c) => c.company === m.company_name && c.basis === row.basis && c.period === row.period_label))
+          for (const field of Object.keys(c.set)) tables.sentinel_field_sources.push({ statement_id: row.id, workspace_id: id, field, kind: "typed", detail: `Corrected by hand against p.${c.page}. Printed: ${c.printed}`.slice(0, 500) });
       }
       report.push(`${m.company_name}: no year could be imported from this copy (${why}); kept the ${tables.sentinel_statements.filter((x) => x.workspace_id === id).length} periods already in the seed, with ${corrections.filter((c) => c.company === m.company_name).length} corrections from data/report-seed/corrections.json`);
       continue;
@@ -90,7 +100,14 @@ async function readFolder(folder) {
       id, owner_id: DEMO_OWNER, is_public_reference: false, company_name: m.company_name, sector: m.sector, industry: m.industry,
       fiscal_year_start_month: 4, currency: "INR", currency_unit: "INR_CRORE", comparison_basis: richest.basis, ticker: null, bse_code: null,
     });
-    for (const r of kept) tables.sentinel_statements.push({ ...r.statement, id: stmtId(id, r.period_label, r.basis), workspace_id: id, review_cycle_id: null });
+    for (const r of kept) {
+      const statement = { ...r.statement, id: stmtId(id, r.period_label, r.basis), workspace_id: id, review_cycle_id: null };
+      tables.sentinel_statements.push(statement);
+      for (const [field, text] of Object.entries(r.sources ?? {})) {
+        const src = statement[field] == null ? null : classifySource(text);
+        if (src) tables.sentinel_field_sources.push({ statement_id: statement.id, workspace_id: id, field, kind: src.kind, detail: src.detail });
+      }
+    }
 
     const notes = fy.find((r) => r.statement.annual_report_notes);
     const findings = notes ? JSON.parse(notes.statement.annual_report_notes).f ?? [] : [];
@@ -103,7 +120,7 @@ async function readFolder(folder) {
   // ASCII only: text copied from the reports (rupee signs, dashes) is kept as \u escapes, which JSON.parse reads back unchanged.
   fs.writeFileSync(OUT_JSON, JSON.stringify({ tables }, null, 1).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`));
   console.log(report.join("\n"));
-  console.log(`\nwrote ${path.relative(root, OUT_JSON)}: ${tables.sentinel_workspaces.length} companies, ${tables.sentinel_statements.length} periods`);
+  console.log(`\nwrote ${path.relative(root, OUT_JSON)}: ${tables.sentinel_workspaces.length} companies, ${tables.sentinel_statements.length} periods, ${tables.sentinel_field_sources.length} figure sources`);
 }
 
 // Every literal is ASCII (U&'' strings, with \XXXX for anything else) and long text is cut into pieces of at most 500 characters, one
@@ -153,6 +170,10 @@ function writeSql(email) {
     const sources = [...new Set(own.map((x) => x.source_file.replace(/ \((consolidated|standalone)\)$/, "")))]
       .flatMap((f) => [`${f} (consolidated)`, `${f} (standalone)`]);
     out.push(
+      "delete from sentinel_field_sources f using sentinel_statements s, sentinel_workspaces w",
+      `where f.statement_id = s.id and s.workspace_id = w.id and w.owner_id = ${owner} and lower(w.company_name) = lower(${name})`,
+      `and s.source_file in (${sources.map(q).join(", ")});`,
+      "",
       "delete from sentinel_statements s using sentinel_workspaces w",
       `where s.workspace_id = w.id and w.owner_id = ${owner} and lower(w.company_name) = lower(${name})`,
       `and s.source_file in (${sources.map(q).join(", ")});`,
@@ -165,6 +186,17 @@ function writeSql(email) {
         `select w.id, ${record.map(([, v]) => lit(v)).join(", ")} from sentinel_workspaces w`,
         `where w.owner_id = ${owner} and lower(w.company_name) = lower(${name})`,
         `and not exists (select 1 from sentinel_statements s where s.workspace_id = w.id and s.period_label = ${q(s.period_label)} and s.basis = ${q(s.basis)});`,
+        ""
+      );
+      // Where each figure came from. Kept with the period this file added: a period the person entered themselves keeps its own sources.
+      const src = (tables.sentinel_field_sources ?? []).filter((f) => f.statement_id === s.id);
+      if (src.length === 0) continue;
+      out.push(
+        "insert into sentinel_field_sources (statement_id, workspace_id, field, kind, detail)",
+        "select s.id, s.workspace_id, v.field, v.kind, v.detail from sentinel_statements s join sentinel_workspaces w on w.id = s.workspace_id",
+        `cross join (values\n  ${src.map((f) => `(${q(f.field)}, ${q(f.kind)}, ${f.detail == null ? "null" : q(f.detail)})`).join(",\n  ")}\n) as v(field, kind, detail)`,
+        `where w.owner_id = ${owner} and lower(w.company_name) = lower(${name}) and s.period_label = ${q(s.period_label)} and s.basis = ${q(s.basis)} and s.source_file = ${q(s.source_file)}`,
+        "on conflict (statement_id, field) do nothing;",
         ""
       );
     }

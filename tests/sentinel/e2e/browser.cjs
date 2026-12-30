@@ -834,6 +834,26 @@ async function ready(page, url, waitFor) {
     assert.deepEqual(a.errors.filter((e) => e.includes("/sentinel/credit")), []);
   }, a);
 
+  await check("Statements: each figure shows where it came from, the page and the line as printed, or how it was worked out", async () => {
+    await ready(a, "/sentinel/statements?workspace=" + IDS.alpha, '[data-testid="figure-sources"]');
+    const box = a.locator('[data-testid="figure-sources"]');
+    const rev = box.locator('tr[data-field="revenue_from_operations"]');
+    assert.equal(await rev.getAttribute("data-how"), "read");
+    assert.match(await rev.innerText(), /Read from the PDF[\s\S]*p\.135[\s\S]*Revenue from operations/);
+    const ebitda = box.locator('tr[data-field="ebitda"]');
+    assert.equal(await ebitda.getAttribute("data-how"), "worked_out");
+    assert.match(await ebitda.innerText(), /p\.135, p\.136/);
+    assert.equal(await box.locator('tr[data-field="profit_after_tax"]').getAttribute("data-how"), "none");
+    assert.match(await a.locator('[data-testid="figure-sources-summary"]').innerText(), /1 read from a printed line, 1 worked out from printed lines, \d+ with no source on file/);
+  }, a);
+
+  await check("Credit: return on equity is taken apart into margin, asset turnover and leverage, or says what it needs", async () => {
+    await ready(a, "/sentinel/credit?workspace=" + IDS.alpha, "h1");
+    await a.waitForSelector("text=Where the return on equity comes from");
+    assert.equal(await a.locator('[data-testid="dupont"], [data-testid="credit-missing"]:has-text("take the return apart")').count(), 1);
+    assert.doesNotMatch(await a.locator("#sentinel-main").innerText(), /\bNaN\b|Infinity/);
+  }, a);
+
   await check("KPIs: the company's own ratios section is there, and says plainly when the report printed none", async () => {
     await ready(a, "/sentinel/kpi?workspace=" + IDS.alpha, 'select[aria-label="Company"]');
     await a.waitForSelector("text=The company's own ratios");

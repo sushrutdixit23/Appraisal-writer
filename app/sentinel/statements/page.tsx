@@ -26,6 +26,8 @@ import { VIZ } from "../lib/viz/tokens";
 import { SERIF, T } from "../lib/theme";
 import { Segmented } from "../lib/motion";
 import { sumChecks } from "../lib/sumChecks";
+import type { StoredSource } from "../lib/figureSources";
+import { FigureSources } from "./FigureSources";
 import { formatAccounting } from "../lib/viz/format";
 
 const primaryBtn: React.CSSProperties = { fontFamily: "inherit", fontSize: "0.9rem", fontWeight: 700, height: 44, padding: "0 1.25rem", border: 0, borderRadius: 8, background: T.positive, color: "#fff", whiteSpace: "nowrap" };
@@ -130,7 +132,21 @@ export default function FinancialStatementsPage() {
   const [commonSize, setCommonSize] = useState(false);
   const [downloadingXlsx, setDownloadingXlsx] = useState(false);
   const [downloadingData, setDownloadingData] = useState<string | null>(null);
+  const [sources, setSources] = useState<{ workspace: string; rows: StoredSource[]; missingTable: boolean } | null>(null);
   const du = useDisplayUnit();
+
+  // Where each figure came from, read for the selected company only (it can be a few thousand rows across all of them).
+  useEffect(() => {
+    if (!subjectId) return;
+    let live = true;
+    (async () => {
+      const { data, error: srcError } = await supabase.from("sentinel_field_sources").select("statement_id, field, kind, detail").eq("workspace_id", subjectId);
+      if (!live) return;
+      const missingTable = !!srcError && /42P01|PGRST205|does not exist|schema cache/i.test(`${srcError.code ?? ""} ${srcError.message}`);
+      setSources({ workspace: subjectId, rows: srcError ? [] : ((data ?? []) as StoredSource[]), missingTable });
+    })();
+    return () => { live = false; };
+  }, [subjectId]);
 
   useEffect(() => {
     (async () => {
@@ -373,6 +389,10 @@ export default function FinancialStatementsPage() {
           />
 
           <AddsUp periods={periods} convert={(x) => du.fromCompany(x, workspace.currency_unit)} unitLabel={du.ownLabel(workspace.currency_unit)} />
+
+          {sources?.workspace === subjectId && (
+            <FigureSources key={subjectId} periods={periods} stored={sources.rows} missingTable={sources.missingTable} convert={(x) => du.fromCompany(x, workspace.currency_unit)} unitLabel={du.ownLabel(workspace.currency_unit)} />
+          )}
 
           {bridge && latestPeriod && (
             <section aria-label="Revenue to profit" style={{ background: VIZ.surface, border: `1px solid ${T.rule}`, borderRadius: 3, padding: "1.4rem 1.6rem", marginTop: "1.5rem" }}>
