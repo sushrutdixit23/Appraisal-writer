@@ -34,11 +34,16 @@
       "label": "Missed",
       "company": "Dewan Housing Finance",
       "year": "2017-18",
-      "image": null,
+      "image": "pages/dhfl.webp",
+      "w": 1191,
+      "h": 1560,
+      "box": [5.0, 65.6, 86.6, 22.4],
+      "pdfPage": 215,
       "pdfPages": 267,
-      "reader": "Every reader",
-      "quote": null,
-      "then": "Sentinel raised no high or medium finding. The report came out on 29 June 2018, and RBI took over DHFL's board on 20 November 2019. DHFL is a lender. Its trouble showed in the quality of its loans and in borrowing short to lend long, and Sentinel does not read either yet."
+      "printedPage": 214,
+      "reader": "A lender's maturity table",
+      "quote": "Assets Liability Management (Maturity pattern of certain items of Assets Liabilities)",
+      "then": "Sentinel raised one medium sign here: within a year, 37% of what fell due was not covered by what fell in. It flags a company only on a high sign, so this still counts as a miss. The report came out on 29 June 2018, and RBI took over DHFL's board on 20 November 2019."
     },
     {
       "id": "bajajfinserv",
