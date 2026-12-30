@@ -38,6 +38,12 @@ const SIZE = 30, FROM = "2019-04-01", TO = "2024-03-31";
   const csv = ["company,cin,commenced,list,report,fy_end,file"];
   for (const c of p.chosen) for (const r of c.reports) csv.push([JSON.stringify(c.company), c.cin, c.commenced, c.list, r.label, r.fy_end, `${r.file}.pdf`].join(","));
   fs.writeFileSync(path.join(out, "population.csv"), csv.join("\n") + "\n");
+  // The labels the run and scripts/lead-time.cjs read (amendment l): one entry per report, the event being IBBI's commencement date. Controls are added by
+  // hand to the same file from v2/controls.csv, before any report is read.
+  const labelsPath = path.join(out, "backtest.json");
+  const labels = fs.existsSync(labelsPath) ? JSON.parse(fs.readFileSync(labelsPath, "utf8")) : {};
+  for (const c of p.chosen) for (const r of c.reports) labels[r.file] = { label: "case", company: c.company, fy: r.label, event: c.commenced, published: null, seen: false, cin: c.cin, before: c.reports.indexOf(r) === 0 ? "one" : "two" };
+  fs.writeFileSync(labelsPath, JSON.stringify(labels, null, 2) + "\n");
   const have = flag("check") ? new Set(fs.readdirSync(flag("check")).map((f) => f.toLowerCase())) : null;
   let missing = 0;
   for (const c of p.chosen) {
@@ -49,5 +55,5 @@ const SIZE = 30, FROM = "2019-04-01", TO = "2024-03-31";
     }
   }
   if (have) console.log(`\n${missing} of ${p.chosen.length * 2} reports still to download.`);
-  console.log(`\nWrote docs/backtest/v2/population.csv`);
+  console.log(`\nWrote docs/backtest/v2/population.csv and docs/backtest/v2/backtest.json`);
 })();
