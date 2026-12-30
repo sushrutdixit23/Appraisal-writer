@@ -6,7 +6,7 @@
 // This file builds the plain document model (earningsNote.ts's blocks); earningsNoteDocx.ts renders it to Word.
 
 import { buildBasisGap } from "./basisGap";
-import { decisionKey, decisionLine, type Decision } from "./findingDecisions";
+import { decisionKey, decisionLine, isDismissed, isProposedDismissal, type Decision } from "./findingDecisions";
 import { checkCharges, type Charge } from "./mcaCharges";
 import { parseChecks } from "./autofill/annualChecks";
 import { NOTE_KINDS, parseNotes } from "./autofill/notes";
@@ -117,13 +117,24 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
     });
   }
 
-  const dismissed = allFindings.filter((f) => decided.get(decisionKey(f))?.decision === "dismiss");
+  // A dismissal counts only once a second person agreed (findingDecisions.ts); one that waits for a checker, or was sent back, is listed as proposed.
+  const dismissed = allFindings.filter((f) => isDismissed(decided.get(decisionKey(f))));
+  const proposed = allFindings.filter((f) => isProposedDismissal(decided.get(decisionKey(f))));
   if (dismissed.length > 0) {
     sections.push({
       heading: "Dismissed by the analyst",
       blocks: [
-        { kind: "paragraph", text: "These findings were raised by Sentinel's readers and dismissed by the analyst, with the reason given. They still count in the points, the category counts and the policy check above; a dismissal records a judgement, it does not remove the finding." },
-        { kind: "table", table: { head: ["Finding", "PDF page", "Reason", "Date"], rows: dismissed.map((f) => { const d = decided.get(decisionKey(f))!; return [f.title, f.page != null ? String(f.page) : "-", d.reason ?? "", d.decided_at.slice(0, 10)]; }), numeric: false } },
+        { kind: "paragraph", text: "These findings were raised by Sentinel's readers and dismissed by the analyst, with the reason given, and a second person agreed where the decision was made after dismissals needed one. They still count in the points, the category counts and the policy check above; a dismissal records a judgement, it does not remove the finding." },
+        { kind: "table", table: { head: ["Finding", "PDF page", "Reason", "Date", "Checker"], rows: dismissed.map((f) => { const d = decided.get(decisionKey(f))!; return [f.title, f.page != null ? String(f.page) : "-", d.reason ?? "", d.decided_at.slice(0, 10), d.checked_at ? `agreed ${d.checked_at.slice(0, 10)}${d.checker_note ? `: ${d.checker_note}` : ""}` : "before checks were needed"]; }), numeric: false } },
+      ],
+    });
+  }
+  if (proposed.length > 0) {
+    sections.push({
+      heading: "Dismissals waiting for a checker",
+      blocks: [
+        { kind: "paragraph", text: "The analyst proposed to dismiss these findings, but no second person has agreed, so they stand as findings." },
+        { kind: "table", table: { head: ["Finding", "PDF page", "Reason given", "Status"], rows: proposed.map((f) => { const d = decided.get(decisionKey(f))!; return [f.title, f.page != null ? String(f.page) : "-", d.reason ?? "", d.review_status === "sent_back" ? `sent back${d.checker_note ? `: ${d.checker_note}` : ""}` : "waiting for a checker"]; }), numeric: false } },
       ],
     });
   }
@@ -204,7 +215,7 @@ export function buildForensicMemo(workspace: Workspace, statements: FinancialSta
           `Auditor's report checks read from ${checksRow ? checksRow.period_label : "no report"}.`,
           options.changes_logged != null ? `Figures edited after import: ${options.changes_logged} change${options.changes_logged === 1 ? "" : "s"} recorded in the statement change log.` : "The statement change log was not available when this memo was made.",
           `Charges: ${options.charges && options.charges.length > 0 ? `${options.charges.length} loaded from a list the analyst downloaded` : "none loaded (the MCA charge register was not consulted)"}.`,
-          `Decisions: ${(options.decisions ?? []).length} recorded by the analyst (${dismissed.length} dismissed).`,
+          `Decisions: ${(options.decisions ?? []).length} recorded by the analyst (${dismissed.length} dismissed, ${proposed.length} waiting for a checker).`,
           `Covenants: ${myCovenants.length} on file. Policy: ${options.policy ? `${options.policy.name} (${options.policy.rules.length} rule${options.policy.rules.length === 1 ? "" : "s"})` : "none loaded"}.`,
           "Rules, not a model, produced the findings. A model was not used to write or rank anything in this memo.",
           `Prepared ${today}.`,

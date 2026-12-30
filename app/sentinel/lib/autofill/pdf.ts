@@ -33,7 +33,13 @@ import type { Basis, PeriodType } from "../types";
 const AMOUNT = /^(?:\(-?\d[\d,]*(?:\.\d+)?\)|-?\d[\d,]*(?:\.\d+)?)$/;
 const DASH = /^[-–—]$/;
 
-export type Row = { label: string; tokens: string[]; text: string };
+export type Row = {
+  label: string; tokens: string[]; text: string;
+  /** The words printed on the line above with no figures, when they read as the start of this label ("PROFIT BEFORE EXCEPTIONAL ITEMS" over "AND TAX"). */
+  lead?: string;
+  /** Printed under a "Total tax" heading, the block that repeats a year's tax after a discontinued operation. */
+  totalTaxBlock?: boolean;
+};
 
 const cleanToken = (t: string) => t.replace(/−/g, "-").replace(/₹/g, "");
 
@@ -391,19 +397,31 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
   }
 
   const rows: Row[] = [];
+  // A label wrapped over two lines: "PROFIT BEFORE EXCEPTIONAL ITEMS" over "AND TAX  840.84 ..."; "PROFIT/(LOSS) OF ASSOCIATES AND" over "MINORITY INTEREST
+  // 842.79 ..." (Wockhardt FY2013-14). The line with the figures keeps the words above it, so its last words alone are not mistaken for another line.
+  // Only a line that stops mid-phrase ("... ASSOCIATES AND") or a line that starts mid-phrase ("AND TAX") is a wrapped label; a heading such as
+  // "Adjustments for:" is not (JSW Steel, Nucleus: the depreciation line under it on the cash flow page).
+  const JOINS_ON = /\b(and|of|or)\s*$|&\s*$/i, JOINS_FROM = /^\s*(and|of|or|before|after)\b/i;
+  // A tax block repeated as a total after a discontinued operation ("(XIV) Total Tax:" over current, earlier-year and deferred tax, Srei FY2019-20): the
+  // lines under that heading are the year's tax, so they outrank the same words printed for the continuing operations above.
+  let totalTaxBlock = false;
   for (let i = 0; i < lines.length; i++) {
     const r = splitRow(lines[i]);
+    if (!r && /^total tax( expenses?)?$/.test(normaliseLabel(lines[i]))) totalTaxBlock = true;
     if (!r || r.label.length <= 1) continue;
+    const prevText = i > 0 ? lines[i - 1].trim() : "";
+    const lead = i > 0 && !splitRow(lines[i - 1]) && /[a-z]{2}/i.test(prevText) && prevText.length <= 120 && (JOINS_ON.test(prevText) || JOINS_FROM.test(r.label)) ? prevText : undefined;
+    const extra: Partial<Row> = { ...(lead ? { lead } : {}), ...(totalTaxBlock ? { totalTaxBlock } : {}) };
     // Each year's figure on a line of its own ("Revenue from operations (net)  102631.69" over "92004.58", L&T): with the header giving the
     // column count, a row one figure short takes the label-less line under it.
     const next = i + 1 < lines.length ? splitRow(lines[i + 1]) : null;
     if (columns.length >= 2 && next && next.label === "" && r.tokens.length >= 1 && r.tokens.length + next.tokens.length === columns.length) {
       // A lettered note reference ("Property, plant and equipment 8(a) 8,259 8,346") is not an amount, so it is left on the end of the label: take it off.
-      rows.push({ label: stripNoteRefs(r.label), tokens: [...r.tokens, ...next.tokens], text: `${lines[i]} ${lines[i + 1]}` });
+      rows.push({ label: stripNoteRefs(r.label), tokens: [...r.tokens, ...next.tokens], text: `${lines[i]} ${lines[i + 1]}`, ...extra });
       i++;
       continue;
     }
-    rows.push({ label: stripNoteRefs(r.label), tokens: r.tokens, text: lines[i] });
+    rows.push({ label: stripNoteRefs(r.label), tokens: r.tokens, text: lines[i], ...extra });
   }
 
   // A note-number column ("Revenue from operations  24  1,000.00  900.00") shows up as one extra small
@@ -459,7 +477,39 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
       candidates.push({ target: "revenue_from_operations", weight: 4, sum: false, row: { label: "Revenue from operations, net of excise duty", tokens: net.tokens, text: lines[i + 1] }, page: page.num, values: net.tokens.map(tokenValue), aligned: true });
     }
   }
-  for (const row of rows) {
+  // A total printed with no label under a heading that carries no figures: "Exceptional items" over "Provision for impairment of investment in subsidiaries
+  // - (2,002.31)" and a bare "- (2,002.31)"; "Tax expense" over current and deferred taxes and a bare "2,795.24  3,351.12" (Sasken FY2021-22). Taken as the
+  // heading's figure only when the lines between add up to it in every column, and before the next profit line.
+  if (statement === "pl" && columns.length >= 1) {
+    for (let i = 0; i < lines.length; i++) {
+      if (splitRow(lines[i])) continue;
+      const head = lines[i].trim();
+      const hm = /[a-z]{3}/i.test(head) ? matchLabel(head, statement) : null;
+      if (!hm || (hm.target !== "exceptional_items" && hm.target !== "tax_expense")) continue;
+      const parts: number[][] = [];
+      for (let j = i + 1; j < Math.min(lines.length, i + 8); j++) {
+        const r = splitRow(lines[j]);
+        if (!r) { if (/[a-z]{3}/i.test(lines[j])) continue; else break; }
+        const rm = r.label ? matchLabel(r.label, statement) : null;
+        if (rm && (rm.target === "profit_before_tax" || rm.target === "profit_after_tax" || rm.target === "pre_exceptional_pbt")) break;
+        let toks = r.tokens;
+        if (toks.length === columns.length + 1 && /^\d{1,2}$/.test(toks[0])) toks = toks.slice(1); // a note number in front
+        if (toks.length !== columns.length) break;
+        const vals = toks.map(tokenValue);
+        if (r.label === "") {
+          const adds = parts.length > 0 && vals.every((v, c) => Math.abs(parts.reduce((n, p) => n + p[c], 0) - v) <= Math.max(0.02, Math.abs(v) * 1e-6));
+          if (adds) candidates.push({ target: hm.target, weight: 3, sum: false, row: { label: `${head} (total printed with no label)`, tokens: toks, text: lines[j] }, page: page.num, values: vals, aligned: true });
+          break;
+        }
+        parts.push(vals);
+      }
+    }
+  }
+  for (const row0 of rows) {
+    // A wrapped label is read whole; if the whole label matches nothing, the line is not read as its last words.
+    const row: Row = row0.lead ? { ...row0, label: `${row0.lead} ${row0.label}` } : row0;
+    const afterTotalTax = !!row0.totalTaxBlock;
+    const TAX_PARTS = new Set<Target>(["tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years"]);
     // Before Ind AS: "Gross revenue from operations 1,312,406.77 1,173,501.72" over "Less: Excise duty 132,143.41 1,180,263.36 108,924.65 1,064,577.07",
     // where the excise row also prints the net revenue after each year's duty. The net figures are revenue from operations.
     if (statement === "pl" && columns.length >= 2 && /^less excise duty( on sales| recovered on sales| on sale of goods)?$/.test(normaliseLabel(row.label)) && row.tokens.length === columns.length * 2) {
@@ -492,7 +542,7 @@ function readPage(page: PdfPage, previous: StatementKind | null, fyStart: number
     if (tokens.length === 0) continue;
     candidates.push({
       target: match.target,
-      weight: match.weight,
+      weight: match.weight + (afterTotalTax && TAX_PARTS.has(match.target) ? 1 : 0),
       sum: match.sum,
       row,
       page: page.num,
@@ -716,7 +766,7 @@ export function autofillFromPdfPages(rawPages: PdfPage[], opts: AutofillOptions 
         raw[target] = { value: best.cand.values[best.col], source: sourceOf(best.cand), confidence: confidenceOf(best.cand) };
       }
     }
-    const { fields, notes: dnotes } = deriveFields(raw);
+    const { fields, notes: dnotes } = deriveFields(raw, { bracketsUnreliable: shifted.shift != null });
     const issues = checkAndDowngrade(fields);
 
     const label = slot.end_date ? periodForEndDate(slot.end_date, mode === "quarter" ? "quarter" : "year", fyStart) : null;

@@ -106,6 +106,51 @@ function AlertCard({ a, onDone }: { a: Row; onDone: () => void }) {
   );
 }
 
+type Waiting = { workspace_id: string; company_name: string; finding_key: string; title: string; reason: string | null; decided_at: string };
+
+/** Findings an owner proposed to dismiss on a company this person checks. A dismissal counts only once a second person agrees (lib/findingDecisions.ts). */
+function DismissalChecks() {
+  const [rows, setRows] = useState<Waiting[]>([]);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await call("/api/sentinel/decisions?review=1");
+    setRows(r.ok ? ((r.body.waiting ?? []) as Waiting[]) : []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  if (rows.length === 0) return null;
+  const act = async (w: Waiting, action: "agree" | "send_back") => {
+    const k = `${w.workspace_id}|${w.finding_key}`;
+    const r = await call("/api/sentinel/decisions", { method: "PATCH", body: JSON.stringify({ workspace_id: w.workspace_id, finding_key: w.finding_key, action, note: notes[k] ?? "" }) });
+    setMsg(r.ok ? (action === "agree" ? `Agreed: "${w.title}" now counts as dismissed.` : `Sent back: "${w.title}" stands as a finding.`) : String(r.body.error ?? "That did not go through."));
+    if (r.ok) load();
+  };
+  return (
+    <section style={box} data-testid="dismissals-waiting">
+      <h2 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: "1.15rem", margin: "0 0 0.3rem 0" }}>Dismissals waiting for you</h2>
+      <p style={{ margin: "0 0 0.4rem 0", fontSize: "0.82rem", color: T.inkSoft }}>The owner wants to dismiss these findings. Each stands as a finding until you agree.</p>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {rows.map((w) => {
+          const k = `${w.workspace_id}|${w.finding_key}`;
+          return (
+            <li key={k} style={{ padding: "0.6rem 0", borderTop: `1px solid ${T.rule}`, fontSize: "0.84rem" }}>
+              <span style={{ color: T.inkSoft, fontSize: "0.78rem" }}>{w.company_name}</span>
+              <p style={{ margin: "0.1rem 0", fontWeight: 500 }}>{w.title}</p>
+              <p style={{ margin: "0.1rem 0 0.4rem 0", color: T.inkSoft }}>Reason given on {w.decided_at.slice(0, 10)}: {w.reason ?? "none"}</p>
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                <input aria-label="Note for the owner" placeholder="Note (required to send back)" value={notes[k] ?? ""} onChange={(e) => setNotes({ ...notes, [k]: e.target.value })} style={{ flex: "1 1 220px", fontSize: "0.82rem", padding: "0.3rem 0.5rem", border: `1px solid ${T.rule}` }} />
+                <button style={btn} data-testid="dismissal-agree" onClick={() => act(w, "agree")}>Agree to dismiss</button>
+                <button style={{ ...quiet, color: T.negative, border: `1px solid ${T.negative}` }} data-testid="dismissal-send-back" onClick={() => act(w, "send_back")}>Send back</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {msg && <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.8rem", color: T.inkSoft }}>{msg}</p>}
+    </section>
+  );
+}
+
 function CompanySetup({ c, onRaised }: { c: Company; onRaised: () => void }) {
   const [checkers, setCheckers] = useState<{ email: string; signed_in: boolean }[]>([]);
   const [email, setEmail] = useState("");
@@ -234,6 +279,8 @@ export default function AlertsPage() {
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{live.map((a) => <AlertCard key={a.id} a={a} onDone={load} />)}</ul>
         )}
       </section>
+
+      <DismissalChecks />
 
       {done.length > 0 && (
         <section style={box}>

@@ -64,6 +64,14 @@ async function check(name, fn, page) {
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const field = (page, label) => page.getByLabel(new RegExp("^" + esc(label) + "( \\*)?( \\(verify\\))?$"));
 async function fill(page, label, value) { await field(page, label).fill(value); }
+// A form filled after a period is picked fills a moment later; reading the field at once can see the old or empty value. Waits up to 10 s for the value,
+// then returns whatever is there, so the assertion that follows still fails on a wrong figure.
+async function settledValue(page, label, expected, ms = 10000) {
+  const until = Date.now() + ms;
+  let v = await field(page, label).inputValue();
+  while (v !== expected && Date.now() < until) { await page.waitForTimeout(100); v = await field(page, label).inputValue(); }
+  return v;
+}
 async function stat(page, label) {
   const tile = page.locator(`[data-stat="${label}"] [data-stat-value]`);
   if (await tile.count()) return (await tile.first().textContent()).trim();
@@ -1010,14 +1018,14 @@ async function ready(page, url, waitFor) {
 
   await check("Manage Periods: editing a period you just saved shows what was saved, and an update sticks", async () => {
     await a.locator("#mp-period").selectOption({ label: "FY27 (FY, consolidated)" });
-    assert.equal(await field(a, "Revenue from operations").inputValue(), "1500.5");
+    assert.equal(await settledValue(a, "Revenue from operations", "1500.5"), "1500.5");
     assert.equal(await field(a, "Cash from investing").inputValue(), "-210");
     await fill(a, "Revenue from operations", "1,600");
     await a.getByRole("button", { name: "Update period" }).click();
     await a.waitForSelector("text=Period updated.");
     await a.getByRole("button", { name: "Back to Manage Periods" }).click();
     await a.locator("#mp-period").selectOption({ label: "FY27 (FY, consolidated)" });
-    assert.equal(await field(a, "Revenue from operations").inputValue(), "1600"); // not the stale 1500.5
+    assert.equal(await settledValue(a, "Revenue from operations", "1600"), "1600"); // not the stale 1500.5
     const rows = await db("sentinel_statements", "&period_label=eq.FY27&workspace_id=eq." + IDS.alpha);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].revenue_from_operations, 1600);
@@ -1604,7 +1612,7 @@ async function ready(page, url, waitFor) {
     await first.locator('[data-testid="decision-reason"]').fill("Management explained it on the results call");
     await first.locator('[data-testid="decision-confirm"]').click();
     await first.locator('[data-testid="decision-line"]').waitFor();
-    assert.match(await first.locator('[data-testid="decision-line"]').textContent(), /Dismissed by the analyst on \d{4}-\d{2}-\d{2}: Management explained it on the results call/);
+    assert.match(await first.locator('[data-testid="decision-line"]').textContent(), /Dismissal proposed on \d{4}-\d{2}-\d{2}: Management explained it on the results call\. It counts as dismissed only once a checker agrees\./);
     await ready(a, `/sentinel/projects/${IDS.alpha}`, '[data-testid="reading-brief"]');
     assert.match(await a.locator('[data-testid="brief-item"]').first().locator('[data-testid="decision-line"]').textContent(), /Management explained it/);
     assert.equal(await a.locator('[data-testid="concern-points"]').textContent(), pointsBefore);

@@ -37,8 +37,27 @@ const v = (s: FinancialStatement, k: keyof FinancialStatement) => {
 export const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.0005);
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
+/** Lines the reader found that no field holds but that close a sum: "Sum bridge (profit): 3769 | profit before tax from discontinued operations | p.113",
+ * written into the extraction notes by the reader (autofill/derive.ts). The value is in the units the report was printed in, which the notes do not tie
+ * to a field, so it is matched against the gap at each unit Sentinel converts between (crore, lakh, million, thousand, rupees, billion). */
+export function sumBridges(notes: string | null | undefined): { id: SumCheckId; value: number; what: string; where: string }[] {
+  const out: { id: SumCheckId; value: number; what: string; where: string }[] = [];
+  for (const m of (notes ?? "").matchAll(/Sum bridge \((income|profit|tax|balance)\): (-?\d+(?:\.\d+)?) \| ([^|]+?) \| (p\.\d+)/g)) {
+    out.push({ id: m[1] as SumCheckId, value: Number(m[2]), what: m[3].trim(), where: m[4] });
+  }
+  return out;
+}
+const UNIT_TO_CRORE = [1, 0.01, 0.1, 0.0001, 1e-7, 100];
+
 export function sumChecks(s: FinancialStatement): SumCheck[] {
   const out: SumCheck[] = [];
+  const bridges = sumBridges(s.extraction_notes);
+  // A sum that is off by exactly a printed line the reader recorded is shown as adding up, with that line named.
+  const bridged = (c: SumCheck): SumCheck => {
+    if (c.status !== "off" || c.gap == null) return c;
+    const b = bridges.find((x) => x.id === c.id && UNIT_TO_CRORE.some((u) => close(x.value * u, c.gap!)));
+    return b ? { ...c, status: "adds_up", how: `with a printed line Sentinel keeps no field for: ${b.what} (${b.where})` } : c;
+  };
   const assoc = v(s, "share_of_associates"), minority = v(s, "minority_interest");
 
   const rev = v(s, "revenue_from_operations"), oi = v(s, "other_income"), ti = v(s, "total_income");
@@ -81,5 +100,5 @@ export function sumChecks(s: FinancialStatement): SumCheck[] {
     out.push({ id: "balance", name: "Total assets = total liabilities + total equity", status: close(worked, ta) ? "adds_up" : "off", printed: ta, worked: r2(worked), gap: r2(ta - worked), check: "Check total liabilities, total equity and any minority interest printed between them." });
   } else out.push({ id: "balance", name: "Total assets = total liabilities + total equity", status: "not_on_file", check: "" });
 
-  return out;
+  return out.map(bridged);
 }

@@ -67,7 +67,9 @@ test("profit lines the reports word their own way are read", () => {
   assert.equal(matchLabel("Profit from continuing and discontinued operations", "pl")?.target, "profit_after_tax"); // Videocon
   assert.equal(matchLabel("Net Revenue from Operations", "pl")?.target, "revenue_from_operations"); // Videocon
   assert.equal(matchLabel("Profit attributable to owners", "pl"), null);
-  assert.equal(matchLabel("Profit from discontinued operations", "pl"), null);
+  // Not the profit for the year: read only as a helper, which closes the profit sum when a "Total profit before tax" includes it (Srei FY2019-20).
+  assert.equal(matchLabel("Profit from discontinued operations", "pl")?.target, "pbt_discontinued");
+  assert.equal(matchLabel("Profit from discontinued operations (after tax)", "pl"), null);
 });
 
 test("a heading split over two lines, and '& its subsidiaries', still make a primary statement", () => {

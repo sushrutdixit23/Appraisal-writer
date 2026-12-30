@@ -59,10 +59,17 @@ function ways(id: RatioId, s: S, p: S | null): Way[] | string {
         { name: "(profit before tax + finance costs) / (equity + debt)", value: div(ebit(s), ce) },
         { name: "(profit before tax + finance costs) / average (equity + debt)", value: div(ebit(s), avg(ce, ceP)) },
         { name: "(profit before tax + finance costs) / (total assets - current liabilities)", value: div(ebit(s), ta) },
+        // EBIT without the other income (Suzlon FY2024-25: 1,446.63 + 254.80 - finance income 103.39 = 1,598.04, the EBIT its directors' report prints).
+        { name: "(profit before tax + finance costs - other income) / (total assets - current liabilities)", value: div(ebit(s) != null && s.other_income != null ? ebit(s)! - s.other_income : null, ta) },
+        { name: "(profit before tax + finance costs - other income) / (equity + debt)", value: div(ebit(s) != null && s.other_income != null ? ebit(s)! - s.other_income : null, ce) },
       ];
     }
     case "inventory_turnover":
-      return [{ name: "revenue / average inventory", value: div(s.revenue_from_operations, avg(s.inventory, pv("inventory"))) }, { name: "revenue / closing inventory", value: div(s.revenue_from_operations, s.inventory) }];
+      return [
+        { name: "cost of goods sold / average inventory", value: div(s.cost_of_goods_sold, avg(s.inventory, pv("inventory"))) },
+        { name: "cost of goods sold / closing inventory", value: div(s.cost_of_goods_sold, s.inventory) },
+        { name: "revenue / average inventory", value: div(s.revenue_from_operations, avg(s.inventory, pv("inventory"))) }, { name: "revenue / closing inventory", value: div(s.revenue_from_operations, s.inventory) },
+      ];
     case "receivables_turnover":
       return [{ name: "revenue / average receivables", value: div(s.revenue_from_operations, avg(s.trade_receivables, pv("trade_receivables"))) }, { name: "revenue / closing receivables", value: div(s.revenue_from_operations, s.trade_receivables) }];
     case "net_capital_turnover": {
@@ -71,7 +78,12 @@ function ways(id: RatioId, s: S, p: S | null): Way[] | string {
       return [{ name: "revenue / (current assets - current liabilities)", value: div(s.revenue_from_operations, wc) }, { name: "revenue / average working capital", value: div(s.revenue_from_operations, avg(wc, wcP)) }];
     }
     case "net_margin":
-      return [{ name: "profit after tax / revenue", value: div(s.profit_after_tax, s.revenue_from_operations) }, { name: "profit after tax / total income", value: div(s.profit_after_tax, s.total_income) }];
+      return [
+        { name: "profit after tax / revenue", value: div(s.profit_after_tax, s.revenue_from_operations) },
+        { name: "profit after tax / total income", value: div(s.profit_after_tax, s.total_income) },
+        // "Net profit before exceptional items / Sales" (Suzlon FY2023-24: (660.35 + 53.89) / 6,496.84 = 10.99%). Exceptional items carry Sentinel's sign, a charge positive.
+        { name: "(profit after tax + exceptional items) / revenue", value: div(s.profit_after_tax != null && s.exceptional_items != null ? s.profit_after_tax + s.exceptional_items : null, s.revenue_from_operations) },
+      ];
     case "operating_margin":
       return [{ name: "EBITDA / revenue", value: div(ebitda(s), s.revenue_from_operations) }, { name: "(profit before tax + finance costs) / revenue", value: div(ebit(s), s.revenue_from_operations) }];
     case "dscr":

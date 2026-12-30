@@ -32,7 +32,13 @@ export type HelperKey =
   | "tax_earlier_years"
   | "debt_securities"
   | "lender_deposits"
-  | "subordinated_liabilities";
+  | "subordinated_liabilities"
+  | "income_extra_revenue"
+  | "income_extra_other"
+  | "share_of_jv"
+  | "bs_non_controlling"
+  | "pbt_discontinued"
+  | "below_pbt_other";
 
 export type Target = NumericField | HelperKey;
 
@@ -125,7 +131,18 @@ export const RULES: Rule[] = [
   // Group statements. "Share of profit from equity accounted investees (net of income tax)" (Coffee Day), "Share of loss of associates and joint ventures"
   // (HCC), "Add: Share in Profit of Associates" (Videocon), "SHARE OF (LOSSES) / PROFIT FROM ASSOCIATES (NET)" (JSW Steel). The sign is settled against
   // the profit lines in derive.ts.
-  R("share_of_associates", "pl", /^(add |less )?share (of|in) (net )?(profits?|loss(es)?|profit loss|loss profit|results?) (of|from|in) (its )?(associates?|joint ventures?|equity accounted investees?)( and (associates?|joint ventures?))?( for the (year|period))?$/, 3),
+  R("share_of_associates", "pl", /^(add |less )?share (of|in) (net )?(profits?|loss(es)?|profit loss|loss profit|results?) (of|from|in) (its |an )?(associates?( companies)?|joint ventures?( companies)?|equity accounted investees?)( and (associates?|joint ventures?))?( net)?( for the (year|period))?$/, 3),
+  // A joint ventures' share printed on a line of its own (IL&FS Transportation FY2017-18: associates (1.94), then joint ventures 67.83). Read as a
+  // helper and added to the associates' share in derive.ts; a statement that prints only a joint ventures' line has it used alone.
+  R("share_of_jv", "pl", /^(add |less )?share (of|in) (net )?(profits?|loss(es)?|profit loss|loss profit|results?) (of|from|in) (its |a )?joint ventures?( companies)?( net)?( for the (year|period))?$/, 4),
+  // Income printed between other income and total income on a line of its own: "Finance income" (Cigniti), "Premium from Insurance Business" and
+  // "Other Operating Income from Insurance Business" (DHFL FY2016-17 consolidated). Added only where the printed total income proves it (derive.ts).
+  R("income_extra_revenue", "pl", /^(premium|other operating (income|revenue))( income)?( from (the )?insurance business| from insurance)?$/, 2, true),
+  R("income_extra_other", "pl", /^(finance|investment|treasury) income$/, 2, true),
+  // Before Ind AS a group statement can print a gain on selling or diluting a holding between profit before tax and tax (Videocon FY2016-17: "Add:
+  // Profit/(Loss) on Disposal/Dilution of holding in Subsidiaries/Associates" 1,410.27 million). No field holds it; derive.ts records it when it closes
+  // the gap between profit before tax less tax and the profit for the year, so the sum check can say so.
+  R("below_pbt_other", "pl", /^(add |less )?profit on (disposal|dilution|sale)\b.*\b(subsidiar(y|ies)|associates?)$/, 3),
   // "SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY INTEREST, (NET)" (JSW Steel), "Add/(Less): Minority Interest" (Videocon), "Minority interest".
   // Matched in matchNormalised ahead of NEVER, which otherwise turns away every line naming a minority interest.
   R("profit_after_tax", "pl", /^profit for the (year|period)( (year|period))?$/, 5), // "Profit/(Loss) for the Period/Year" (Videocon)
@@ -216,7 +233,7 @@ export const RULES: Rule[] = [
 
 /** Phrases that mean a line is about something else even though a rule's words appear in it. */
 // "SHARE OF (LOSSES) / PROFIT ATTRIBUTABLE TO MINORITY INTEREST, (NET)" (JSW Steel), "Add/(Less): Minority Interest" (Videocon), "Minority interest" (GVK).
-const MINORITY = /^(add |less |add less )?(share of (profits?|loss(es)?|profit loss|loss profit) )?(attributable to )?minority interests?$/;
+const MINORITY = /^(add |less |add less )?(share of (profits?|loss(es)?|profit loss|loss profit) )?(attributable to )?minority interests?( profit| loss| profit loss| loss profit)?$/; // "Minority Interest - Profit" (Wockhardt FY2013-14)
 const NEVER = /\b(attributable|comprehensive|per share|non controlling|minority|discontinued|segment)\b/;
 
 export type LabelMatch = { target: Target; weight: number; sum: boolean };
@@ -227,6 +244,10 @@ export function matchLabel(label: string, statement: StatementKind | null = null
   if (found) {
     // "Revenue from operations (gross)" is before excise duty; the net line, or the excise row that prints the net figure, is the one to keep.
     if (found.target === "revenue_from_operations" && /\(\s*gross\s*\)|^\s*gross\b/i.test(label)) return { ...found, weight: 1 };
+    // "Revenue from operations (net)" under "Less: Excise duty" (Wockhardt FY2013-14) is the net line; the same words without "(net)" above it are gross.
+    if (found.target === "revenue_from_operations" && /\(\s*net\s*\)\s*$/i.test(label)) return { ...found, weight: Math.max(found.weight, 5) };
+    // Profit from discontinued operations after tax prints the same words as before tax once the brackets are dropped; only the before-tax line is wanted.
+    if (found.target === "pbt_discontinued" && /after\s+tax/i.test(label)) return null;
     return found;
   }
   // A Roman line number printed without a full stop ("VIII  Profit before tax"), tried only when the label does not match as printed.
@@ -245,6 +266,11 @@ function matchNormalised(norm: string, statement: StatementKind | null): LabelMa
   // "from continuing and discontinued operations" is the whole profit, not the discontinued part.
   // Nor is "Loss before tax, share of profits of associates and minority interest" (GVK) a minority-interest line: it is the profit before tax.
   if (statement !== "bs" && statement !== "cf" && MINORITY.test(norm)) return { target: "minority_interest", weight: 3, sum: false };
+  // The non-controlling interest printed inside a group's equity section (Unitech FY2016-17: "c) Non Controlling Interest"). A helper: derive.ts counts it
+  // with the liabilities when the balance sheet only adds up with it, as it already does for a minority-interest section.
+  if (statement === "bs" && /^non controlling interests?$|^minority interests?$/.test(norm)) return { target: "bs_non_controlling", weight: /^non/.test(norm) ? 3 : 2, sum: false };
+  // "Profit before Tax from discontinued operations" (Srei FY2019-20), "PROFIT FROM DISCONTINUED OPERATIONS" over its tax (Wockhardt FY2012-13).
+  if (statement !== "bs" && statement !== "cf" && /^(profit|loss)( loss)?( before tax)? from discontinued operations?( before tax)?$/.test(norm)) return { target: "pbt_discontinued", weight: 3, sum: false };
   if (NEVER.test(norm.replace(/\bcontinuing and discontinued operations$/, "").replace(/^((?:profit|loss) before tax\b.*) and minority interests?$/, "$1"))) return null;
   let best: LabelMatch | null = null;
   for (const rule of RULES) {
@@ -274,7 +300,7 @@ export function matchFieldHeader(header: string): NumericField | null {
   return null;
 }
 
-const HELPERS = new Set<string>(["share_capital", "other_equity", "pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities"]);
+const HELPERS = new Set<string>(["share_capital", "other_equity", "pre_exceptional_pbt", "post_exceptional_pbt", "total_non_current_liabilities", "total_equity_and_liabilities", "borrowings", "payables_micro", "payables_other", "tax_current", "tax_deferred", "tax_mat_credit", "tax_mat_reversal", "tax_earlier_years", "debt_securities", "lender_deposits", "subordinated_liabilities", "income_extra_revenue", "income_extra_other", "share_of_jv", "bs_non_controlling", "pbt_discontinued", "below_pbt_other"]);
 export const isHelper = (t: Target): t is HelperKey => HELPERS.has(t);
 
 const KEY_ALIASES: Record<string, NumericField> = {

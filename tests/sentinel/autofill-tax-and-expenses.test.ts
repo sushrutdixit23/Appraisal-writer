@@ -49,7 +49,9 @@ test("tax with MAT credit lines and no labelled total: every line of the block i
   for (const p of [cur, prior]) {
     assert.ok(Math.abs(val(p, "profit_before_tax")! - val(p, "tax_expense")! - val(p, "profit_after_tax")!) < 0.01, "profit before tax - tax = profit for the year");
   }
-  assert.match((cur.fields as Record<string, { derived?: string }>).tax_expense!.derived!, /MAT credit/);
+  // The block's own unlabelled total under "TAX EXPENSES:" is read where every line above it adds up to it (since 30 December 2026); otherwise the lines are added.
+  const tax = (cur.fields as Record<string, { derived?: string; source: string }>).tax_expense!;
+  assert.match(tax.derived ?? tax.source, /MAT credit|total printed with no label/);
 });
 
 test("a MAT credit printed as a positive figure after \"Less\" is taken off, not added", () => {
