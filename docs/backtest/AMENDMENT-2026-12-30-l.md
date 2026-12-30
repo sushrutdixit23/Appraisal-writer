@@ -1,6 +1,6 @@
 # Amendment (l), 30 December 2026: headline measures, plain checks to beat, and the freeze
 
-**Written before any PROTOCOL-v2 report has been read.** `v2/sources.md` and `v2/controls.csv` are still empty and no IBBI list has been downloaded. It adds to `PROTOCOL-v2.md` and changes nothing in it. The commit that holds this file is tagged `backtest-v2-frozen`; the tag's date is the evidence that these rules came first.
+**Written before any PROTOCOL-v2 report has been read.** `v2/sources.md` and `v2/controls.csv` are still empty and no IBBI list has been downloaded. It adds to `PROTOCOL-v2.md` and changes nothing in it. It went to GitHub in pull request #102, whose timeline GitHub keeps and nobody can backdate; that, with the tag `backtest-v2-frozen` on the same commit, is the evidence that these rules came first.
 
 ## 1. The headline measures, fixed now
 
@@ -46,4 +46,4 @@ Worked out from `tests/sentinel/fixtures/early-inputs.json` (the 37 reports' sta
 | Interest cover below 1 | 8 of 17 | 3 of 16 |
 | Altman Z'' below 1.1 | not worked out on any report | not worked out on any report |
 
-Interest cover could not be worked out on 6 cases and 4 controls (5 lenders, and reports whose finance costs or profit were not read). Over the interest-cover check, Sentinel's flag rule adds 6 cases (Brightcom, Gensol, Lanco, Monnet, Srei, Unitech) and misses 1 (Parabolic); early-v4 adds 2 (Gensol, Unitech) and misses none. In plain words: on these reports most of what the early signs catch, interest cover alone would have caught, and Sentinel's edge comes mostly from reading what the auditor and the notes say. v2 tests whether that holds on companies nobody picked.
+Interest cover could not be worked out on 6 cases and 4 controls (the 6 lenders, and 4 cases whose finance costs or profit were not read). Over the interest-cover check, Sentinel's flag rule adds 6 cases (Brightcom, Gensol, Lanco, Monnet, Srei, Unitech) and misses 1 (Parabolic); early-v4 adds 2 (Gensol, Unitech) and misses none. In plain words: on these reports most of what the early signs catch, interest cover alone would have caught, and Sentinel's edge comes mostly from reading what the auditor and the notes say. v2 tests whether that holds on companies nobody picked.
